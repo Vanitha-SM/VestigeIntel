@@ -22,6 +22,7 @@ from pathlib import Path
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+os.environ["USE_HUB_KERNELS"] = "NO"             # otherwise loading a model fetches extra GPU code from the internet
 
 import torch  # noqa: E402
 import yaml  # noqa: E402

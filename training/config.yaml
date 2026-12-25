@@ -3,8 +3,8 @@ base_model: training/models/Qwen3-4B
 base_revision: 1cfa9a7208912126459214e8b04321603b3df60c
 seed: 20261225
 epochs: 2
-batch_size: 4            # complaints on the GPU at once
-accumulate: 2            # batches per weight update
+batch_size: 2            # complaints on the GPU at once; 4 needs more memory than an 8 GB card has
+accumulate: 4            # batches per weight update
 learning_rate: 2.0e-4
 warmup_share: 0.03
 weight_decay: 0.01
@@ -12,4 +12,4 @@ max_grad_norm: 1.0
 max_tokens: 1400         # longer examples are left out and counted, never cut
 lora: {r: 16, alpha: 32, dropout: 0.05, targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]}
 save_every: 100          # updates between checkpoints, so an interrupted run can continue
-trial_updates: 40
+trial_updates: 20
