@@ -14,7 +14,8 @@ Novel parts, in order of how they change the result compared with connected comp
     similarity follow operations that rotate their UPI IDs, phones and domains.
  6. Links that rest only on similar wording are held for review; a lone complaint may still join one
     established campaign when several of its members tell the same story.
- 7. Officers can remove any link or mark any identifier as decoy/genuine; campaigns recompute.
+ 7. Officers can remove any link or mark any identifier as genuine, shared (never links alone) or decoy
+    (ignored everywhere); campaigns recompute.
     questions.py ranks what to ask them first and previews each answer.
 
 The engine is pure (no DB) so bench/ can evaluate it against baselines on synthetic data.
@@ -55,6 +56,7 @@ class Overrides:
     removed_pairs: set[tuple[str, str]] = field(default_factory=set)
     confirmed_pairs: set[tuple[str, str]] = field(default_factory=set)
     decoy_identifiers: set[str] = field(default_factory=set)      # "type:value" -> excluded from linking
+    shared_identifiers: set[str] = field(default_factory=set)     # "type:value" -> never links alone, still supports other evidence
     genuine_identifiers: set[str] = field(default_factory=set)    # "type:value" -> never causes a hold
 
 
@@ -216,8 +218,9 @@ class Linker:
                     "type": etype, "value": val, "complaints": len(members),
                     "groups": [{"size": len(g), "categories": dict(Counter(by_id[m].category for m in g).most_common(3)),
                                 "sample": g[:5]} for g in sorted(groups, key=len, reverse=True)],
+                    "payment": self.kind(etype) == "payment",
                     "holds_links": self.kind(etype) not in dec["exempt_kinds"] and key not in ov.genuine_identifiers,
-                    "officer_status": "decoy" if key in ov.decoy_identifiers else ("genuine" if key in ov.genuine_identifiers else "pending review"),
+                    "officer_status": "decoy" if key in ov.decoy_identifiers else "shared" if key in ov.shared_identifiers else ("genuine" if key in ov.genuine_identifiers else "pending review"),
                 }
 
         # 3. pairwise evidence
@@ -295,6 +298,8 @@ class Linker:
 
         def holding(e: dict) -> bool:
             key = f'{e["type"]}:{e["value"]}'
+            if key in ov.shared_identifiers:
+                return True
             return key in flagged and self.kind(e["type"]) not in dec["exempt_kinds"] and key not in ov.genuine_identifiers
 
         links = []
@@ -344,6 +349,9 @@ class Linker:
                     l["reason"] = "flagged identifier, corroborated by other links in the same campaign"
                 elif sim(a, b) >= dec["corroborating_similarity"]:
                     l["reason"] = "flagged identifier, corroborated by matching narrative script"
+                elif all(not holding(e) or f'{e["type"]}:{e["value"]}' in ov.shared_identifiers for e in l["evs"]):
+                    l["status"] = "removed"
+                    l["reason"] = "rests only on a contact or website an officer marked as shared"
                 else:
                     l["status"] = "held"
                     l["reason"] = "rests only on a flagged shared/decoy identifier with no corroborating evidence; officer review needed"

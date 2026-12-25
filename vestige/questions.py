@@ -27,15 +27,31 @@ Pair = tuple[str, str]
 Evidence = dict[Pair, list[dict]]
 
 
+def answers_for(question: dict) -> tuple[str, ...]:
+    """'exclude' is offered separately only where it differs from 'different' (shared phones and websites)."""
+    return ("same", "different", "exclude") if question["kind"] == "identifier" and not question["payment"] else ("same", "different")
+
+
+def identifier_action(question: dict, answer: str) -> str:
+    """The decision to store for an identifier question.
+
+    'different' on a shared phone or website only stops it from linking on its own: complaints of the
+    operation that really used it keep their other links. 'exclude' drops it as evidence everywhere.
+    Payment IDs have no held links to settle, so 'different' excludes them, as before."""
+    if answer == "same":
+        return "genuine"
+    return "decoy" if answer == "exclude" or question["payment"] else "shared"
+
+
 def apply_answer(ov: Overrides, question: dict, answer: str) -> Overrides:
     """Return new overrides with the answer applied (the input is not modified)."""
-    if answer not in ("same", "different"):
-        raise ValueError("answer must be 'same' or 'different'")
+    if answer not in answers_for(question):
+        raise ValueError(f"answer must be one of: {', '.join(answers_for(question))}")
     if question["kind"] == "identifier":
-        key = {question["key"]}
-        if answer == "same":
-            return replace(ov, genuine_identifiers=ov.genuine_identifiers | key, decoy_identifiers=ov.decoy_identifiers - key)
-        return replace(ov, decoy_identifiers=ov.decoy_identifiers | key, genuine_identifiers=ov.genuine_identifiers - key)
+        key, action = {question["key"]}, identifier_action(question, answer)
+        sets = {"genuine": ov.genuine_identifiers - key, "shared": ov.shared_identifiers - key, "decoy": ov.decoy_identifiers - key}
+        sets[action] = sets[action] | key
+        return replace(ov, genuine_identifiers=sets["genuine"], shared_identifiers=sets["shared"], decoy_identifiers=sets["decoy"])
     if answer == "same":
         best = {tuple(question["pairs"][0])}      # one confirmed link is enough to join two groups
         return replace(ov, confirmed_pairs=ov.confirmed_pairs | best, removed_pairs=ov.removed_pairs - best)
@@ -46,6 +62,7 @@ def apply_answer(ov: Overrides, question: dict, answer: str) -> Overrides:
 def open_questions(linker: Linker, evidence: Evidence, flagged: dict[str, dict], ov: Overrides, ids: list[str],
                    corpus: Corpus) -> tuple[list[dict], dict]:
     """List unanswered questions (unranked) and the current decision they are based on."""
+    answered = ov.genuine_identifiers | ov.shared_identifiers | ov.decoy_identifiers
     now = linker.decide(evidence, flagged, ov, ids, corpus.sim)
     comp_of = {m: ci for ci, comp in enumerate(now["components"]) for m in comp}
     members: dict[str, set[str]] = defaultdict(set)
@@ -56,10 +73,10 @@ def open_questions(linker: Linker, evidence: Evidence, flagged: dict[str, dict],
                 members[key].update(pair)
     out = []
     for key, f in flagged.items():
-        if key in ov.genuine_identifiers or key in ov.decoy_identifiers or not members[key]:
+        if key in answered or not members[key]:
             continue
         out.append({"id": _qid("identifier", key), "kind": "identifier", "key": key, "type": f["type"], "value": f["value"],
-                    "members": sorted(members[key]), "pairs": []})
+                    "payment": linker.kind(f["type"]) == "payment", "members": sorted(members[key]), "pairs": []})
     groups: dict[tuple[int, int], list[tuple[float, Pair]]] = defaultdict(list)
     for l in now["links"]:
         if l["status"] == "held" and l["rests_on"] == "script":
@@ -105,18 +122,18 @@ def _shared_phrases(comps: list[list[str]], comp_of: dict[str, int], corpus: Cor
 
 def rank_questions(linker: Linker, evidence: Evidence, flagged: dict[str, dict], ov: Overrides, ids: list[str],
                    corpus: Corpus, category: dict[str, str]) -> list[dict]:
-    """Open questions, most useful first, each with the effect of both answers. `category` maps complaint -> fraud type."""
+    """Open questions, most useful first, each with the effect of every answer. `category` maps complaint -> fraud type."""
     pool, now = open_questions(linker, evidence, flagged, ov, ids, corpus)
     cap = linker.cfg["questions"]["max_script_questions"]
     scripts = sorted((q for q in pool if q["kind"] == "script"),
                      key=lambda q: (-len(q["groups"][0]) * len(q["groups"][1]) * q["similarity"], q["id"]))
     out = []
     for q in [q for q in pool if q["kind"] != "script"] + scripts[:cap]:
-        after = {a: linker.decide(evidence, flagged, apply_answer(ov, q, a), ids, corpus.sim) for a in ("same", "different")}
+        after = {a: linker.decide(evidence, flagged, apply_answer(ov, q, a), ids, corpus.sim) for a in answers_for(q)}
         effects = {a: _effect(now, r) for a, r in after.items()}
         q["likelihood"] = round(_likelihood(linker, q, after["different"]["components"], category), 2)
         q["usefulness"] = round(q["likelihood"] * _changed(effects["same"]) + (1 - q["likelihood"]) * _changed(effects["different"]), 2)
-        if not any(_changed(e) or e["held_links_cleared"] for e in effects.values()):
+        if not any(_changed(effects[a]) or effects[a]["held_links_cleared"] for a in ("same", "different")):
             continue
         q["answers"] = effects
         q["why"] = _why(q, effects)
@@ -142,7 +159,7 @@ def _likelihood(linker: Linker, q: dict, without: list[list[str]], category: dic
         return prior[q["kind"]] * (1 if left == right else prior["other_fraud_type"])
     chosen = set(q["members"])
     joins = sum(1 for comp in without if chosen & set(comp)) - 1
-    return prior["payment" if linker.kind(q["type"]) == "payment" else "identifier"] ** max(1, joins)
+    return prior["payment" if q["payment"] else "identifier"] ** max(1, joins)
 
 
 def _effect(before: dict, after: dict) -> dict:
@@ -169,7 +186,9 @@ def _effect(before: dict, after: dict) -> dict:
 
 def _why(q: dict, effects: dict) -> str:
     parts = []
-    for answer, label in (("same", "same operation"), ("different", "not the same")):
+    for answer, label in (("same", "same operation"), ("different", "not the same"), ("exclude", "decoy")):
+        if answer not in effects:
+            continue
         e = effects[answer]
         merged, split = sum(len(g) for g in e["merges"]), sum(len(g) for g in e["splits"])
         bits = ([f"merges {merged} groups into {len(e['merges'])}"] if merged else []) + \

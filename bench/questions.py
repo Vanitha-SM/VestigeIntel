@@ -1,6 +1,6 @@
 """Does asking the ranked question first help more than asking in random order?
 
-    python -m bench.questions            # held-out seeds
+    python -m bench.questions            # held-out seeds (run once per change; never tune on them)
     python -m bench.questions --dev      # development seeds (use these when changing the ranking)
 
 A simulated officer answers from ground truth, always correctly. Every policy draws from the same open
@@ -8,6 +8,10 @@ questions and the list is rebuilt after each answer. Policies:
   ranked          usefulness order from vestige/questions.py
   most complaints question touching the most complaints first (a simple non-random rule)
   random          mean over several random orders
+
+Each policy is played twice. "not the same" about a shared phone or website can mean:
+  shared     it may no longer link complaints on its own (what the button does)
+  excluded   it is ignored everywhere (the separate "Decoy" button, and the only meaning before this change)
 """
 from __future__ import annotations
 
@@ -23,13 +27,15 @@ from pathlib import Path
 from bench.evaluate import linking_scores, to_items
 from vestige.extract import Extractor
 from vestige.linking import Linker, Overrides
-from vestige.questions import apply_answer, open_questions, rank_questions
+from vestige.questions import answers_for, apply_answer, open_questions, rank_questions
 from vestige.synth import generate
 
 DEV_SEEDS = (7, 11, 23, 42, 99)
-TEST_SEEDS = tuple(range(400, 420))      # 300-319 were used once, before the name/code rule was added
+TEST_SEEDS = tuple(range(500, 520))      # 300-319 and 400-419 were each used once for earlier versions
 BUDGETS = (0, 1, 2, 3, 5, 10)
 RANDOM_ORDERS = 10
+POLICIES = ("ranked", "most complaints", "random")
+METRICS = {"f1": "F1", "precision": "Precision", "recall": "Recall", "false_merges": "Groups mixing operations", "misplaced": "Misplaced complaints"}
 
 
 def oracle(question: dict, truth: dict[str, str]) -> str:
@@ -47,18 +53,22 @@ def run_seed(seed: int) -> dict:
     linker, ids = Linker(), [it.id for it in items]
     evidence, flagged, corpus = linker.gather(items, Overrides())
 
-    def f1(ov: Overrides) -> float:
+    def measure(ov: Overrides) -> list[float]:
         comps = linker.decide(evidence, flagged, ov, ids, corpus.sim)["components"]
-        return linking_scores(data, {m: i for i, c in enumerate(comps) for m in c})["f1"]
+        scores = linking_scores(data, {m: i for i, c in enumerate(comps) for m in c})
+        return [scores[k] for k in METRICS]
 
-    def play(pick) -> list[float]:
+    def play(pick, meaning: str) -> list[list[float]]:
         ov, curve = Overrides(), []
         for step in range(max(BUDGETS) + 1):
             if step in BUDGETS:
-                curve.append(f1(ov))
+                curve.append(measure(ov))
             q = pick(ov)
             if q is not None:
-                ov = apply_answer(ov, q, oracle(q, truth))
+                answer = oracle(q, truth)
+                if answer == "different" and meaning == "excluded" and "exclude" in answers_for(q):
+                    answer = "exclude"
+                ov = apply_answer(ov, q, answer)
         return curve
 
     def pool(ov: Overrides) -> list[dict]:
@@ -71,29 +81,36 @@ def run_seed(seed: int) -> dict:
     def largest(ov: Overrides) -> dict | None:
         return max(pool(ov), key=lambda q: (len(q["members"]), q["id"]), default=None)
 
-    randoms = []
-    for order in range(RANDOM_ORDERS):
-        r = random.Random(seed * 1000 + order)
-        randoms.append(play(lambda ov: r.choice(p) if (p := pool(ov)) else None))
-    return {"seed": seed, "open": len(pool(Overrides())), "ranked": play(ranked), "most complaints": play(largest),
-            "random": [statistics.mean(c) for c in zip(*randoms)]}
+    def average(runs: list[list[list[float]]]) -> list[list[float]]:
+        return [[statistics.mean(v) for v in zip(*step)] for step in zip(*runs)]
+
+    curves = {}
+    for meaning in ("shared", "excluded"):
+        randoms = []
+        for order in range(RANDOM_ORDERS):
+            r = random.Random(seed * 1000 + order)
+            randoms.append(play(lambda ov: r.choice(p) if (p := pool(ov)) else None, meaning))
+        curves[meaning] = {"ranked": play(ranked, meaning), "most complaints": play(largest, meaning), "random": average(randoms)}
+    return {"seed": seed, "open": len(pool(Overrides())), "curves": curves}
 
 
 def main(seeds: tuple[int, ...]) -> dict:
-    with ProcessPoolExecutor(max_workers=max(2, min(10, (os.cpu_count() or 4) // 2))) as ex:
+    with ProcessPoolExecutor(max_workers=max(2, min(12, (os.cpu_count() or 4) // 2))) as ex:
         rows = list(ex.map(run_seed, seeds))
     print(f"{len(seeds)} seeds {seeds[0]}..{seeds[-1]}; open questions per dataset: {statistics.mean(r['open'] for r in rows):.1f}")
-    print(f"{'F1 after N answers':20}" + "".join(f"{b:>8}" for b in BUDGETS))
-    curves = {}
-    for policy in ("ranked", "most complaints", "random"):
-        curves[policy] = [round(statistics.mean(c), 3) for c in zip(*(r[policy] for r in rows))]
-        print(f"{policy:20}" + "".join(f"{v:8.3f}" for v in curves[policy]))
-    k = BUDGETS.index(3)
-    wins = sum(r["ranked"][k] > r["random"][k] + 1e-9 for r in rows)
-    losses = sum(r["ranked"][k] < r["random"][k] - 1e-9 for r in rows)
-    print(f"After 3 answers ranked beats random on {wins}/{len(rows)} datasets, loses on {losses}")
-    return {"seeds": list(seeds), "budgets": list(BUDGETS), "f1": curves, "wins_at_3": wins, "losses_at_3": losses,
-            "open_questions": round(statistics.mean(r["open"] for r in rows), 1)}
+    out = {"seeds": list(seeds), "budgets": list(BUDGETS), "per_seed": rows, "mean": {}, "first_ranked_answer_hurts": {}}
+    for meaning in ("shared", "excluded"):
+        print(f"\n'Not the same' = {meaning}")
+        for mi, (metric, label) in enumerate(METRICS.items()):
+            print(f"  {label + ' after N answers':42}" + "".join(f"{b:>8}" for b in BUDGETS))
+            for policy in POLICIES:
+                mean = [statistics.mean(r["curves"][meaning][policy][b][mi] for r in rows) for b in range(len(BUDGETS))]
+                out["mean"][f"{meaning}/{policy}/{metric}"] = [round(v, 3) for v in mean]
+                print(f"    {policy:40}" + "".join(f"{v:8.3f}" for v in mean))
+        hurt = sum(r["curves"][meaning]["ranked"][1][0] < r["curves"][meaning]["ranked"][0][0] - 1e-9 for r in rows)
+        out["first_ranked_answer_hurts"][meaning] = hurt
+        print(f"  first ranked answer lowers F1 on {hurt}/{len(rows)} datasets")
+    return out
 
 
 if __name__ == "__main__":

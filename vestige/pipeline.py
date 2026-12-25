@@ -224,7 +224,7 @@ def overrides() -> Overrides:
         a, b = r["pair"].split("|")
         (ov.removed_pairs if r["action"] == "remove" else ov.confirmed_pairs).add((a, b))
     for r in db.rows("SELECT * FROM identifier_overrides"):
-        (ov.decoy_identifiers if r["action"] == "decoy" else ov.genuine_identifiers).add(r["key"])
+        {"decoy": ov.decoy_identifiers, "shared": ov.shared_identifiers, "genuine": ov.genuine_identifiers}[r["action"]].add(r["key"])
     return ov
 
 

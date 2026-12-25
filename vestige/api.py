@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from . import audit, auth, capture, config, db, domain_intel, export, ingest, llm, monitor, notices, pipeline, register
 from .extract import registrable
+from .questions import answers_for, identifier_action
 
 app = FastAPI(title="Vestige Intel", version="0.1.0")
 COOKIE = "vi_session"
@@ -382,7 +383,7 @@ def link_override(body: LinkOverride, user: dict = Depends(require("review"))):
 
 class IdentifierOverride(BaseModel):
     key: str               # "type:value", as shown in flagged identifiers
-    action: str            # decoy | genuine | clear
+    action: str            # genuine | shared | decoy | clear
     remarks: str = ""
 
 
@@ -390,17 +391,19 @@ class IdentifierOverride(BaseModel):
 def identifier_override(body: IdentifierOverride, user: dict = Depends(require("review"))):
     if body.action == "clear":
         db.run("DELETE FROM identifier_overrides WHERE key=?", (body.key,))
-    elif body.action in ("decoy", "genuine"):
+    elif body.action in ("genuine", "shared", "decoy"):
+        if body.action == "shared" and config.load("linking")["evidence"].get(body.key.split(":", 1)[0], {}).get("kind") == "payment":
+            raise HTTPException(400, "payment IDs can only be marked genuine or decoy")
         db.run(IDENTIFIER_UPSERT, (body.key, body.action, user["username"], db.now(), body.remarks))
     else:
-        raise HTTPException(400, "action must be decoy, genuine or clear")
+        raise HTTPException(400, "action must be genuine, shared, decoy or clear")
     audit.log(user["username"], f"identifier_{body.action}", body.key, body.remarks)
     out = pipeline.recompute_campaigns(user["username"])
     return {"ok": True, "stats": out["stats"]}
 
 
 class QuestionAnswer(BaseModel):
-    answer: str            # same | different
+    answer: str            # same | different | exclude (exclude: shared phones and websites only)
     remarks: str = ""
 
 
@@ -413,14 +416,14 @@ def questions(user: dict = Depends(require("view"))):
 @app.post("/api/questions/{qid}/answer")
 def answer_question(qid: str, body: QuestionAnswer, user: dict = Depends(require("review"))):
     """Store the officer's answer as ordinary overrides, so it can be reviewed and undone like any other."""
-    if body.answer not in ("same", "different"):
-        raise HTTPException(400, "answer must be same or different")
     link = db.kv_get("linking", {}) or {}
     q = next((x for x in link.get("questions", []) if x["id"] == qid), None)
     if not q:
         raise HTTPException(404, "question not found (it may already be answered; reload the list)")
+    if body.answer not in answers_for(q):
+        raise HTTPException(400, f"answer must be one of: {', '.join(answers_for(q))}")
     if q["kind"] == "identifier":
-        db.run(IDENTIFIER_UPSERT, (q["key"], "genuine" if body.answer == "same" else "decoy", user["username"], db.now(), body.remarks))
+        db.run(IDENTIFIER_UPSERT, (q["key"], identifier_action(q, body.answer), user["username"], db.now(), body.remarks))
     else:
         pairs = q["pairs"][:1] if body.answer == "same" else q["pairs"]
         action = "confirm" if body.answer == "same" else "remove"

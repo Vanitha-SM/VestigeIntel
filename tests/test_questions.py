@@ -35,7 +35,52 @@ def test_question_shows_both_answers_for_a_shared_phone():
     assert q["answers"]["different"]["merges"] == [] and q["answers"]["different"]["held_links_cleared"] > 0
 
 
-@pytest.mark.parametrize("answer", ["same", "different"])
+def corroborated_items():
+    """a1-a3 are one operation; a3 is tied to it only by the shared phone plus the same story. d1/d2 are unrelated."""
+    return [*shared_phone_items(), Item("a3", INVEST, "investment", [("phone", "+919000000001")])]
+
+
+def ask(items, ov=None):
+    return next(q for q in Linker().run(items, ov, with_questions=True)["questions"] if q["kind"] == "identifier")
+
+
+def test_not_the_same_keeps_supported_links_but_decoy_removes_them():
+    items = corroborated_items()
+    q = ask(items)
+    assert groups(Linker().run(items)) == [["a1", "a2", "a3"]]
+    shared = Linker().run(items, apply_answer(Overrides(), q, "different"))
+    assert groups(shared) == [["a1", "a2", "a3"]]
+    assert shared["stats"]["held"] == 0                       # the question is settled, nothing left waiting
+    assert shared["flagged_identifiers"][0]["officer_status"] == "shared"
+    decoy = Linker().run(items, apply_answer(Overrides(), q, "exclude"))
+    assert "+919000000001" not in [e["value"] for l in decoy["links"] for e in l["evidence"]]
+    assert ["a1", "a2", "a3"] not in groups(decoy)
+
+
+def test_shared_contact_never_links_alone_even_when_no_longer_flagged():
+    two = [Item("p", INVEST, "investment", [("phone", "+919000000002")]), Item("q", RENT, "rental", [("phone", "+919000000002")])]
+    assert groups(Linker().run(two)) == [["p", "q"]]           # too few complaints to be flagged
+    out = Linker().run(two, Overrides(shared_identifiers={"phone:+919000000002"}))
+    assert out["campaigns"] == [] and out["links"][0]["status"] == "removed"
+
+
+def test_changing_an_answer_replaces_the_previous_one():
+    q = ask(shared_phone_items())
+    ov = apply_answer(apply_answer(apply_answer(Overrides(), q, "exclude"), q, "different"), q, "same")
+    assert (ov.genuine_identifiers, ov.shared_identifiers, ov.decoy_identifiers) == ({q["key"]}, set(), set())
+
+
+def test_payment_questions_keep_the_old_meaning_and_offer_no_third_answer():
+    items = [Item("t1", INVEST, "investment", [("upi", "mule@okicici")]), Item("t2", COURIER, "courier", [("upi", "mule@okicici")]),
+             Item("t3", RENT, "rental", [("upi", "mule@okicici")])]
+    q = ask(items)
+    assert set(q["answers"]) == {"same", "different"}
+    assert apply_answer(Overrides(), q, "different").decoy_identifiers == {"upi:mule@okicici"}
+    with pytest.raises(ValueError):
+        apply_answer(Overrides(), q, "exclude")
+
+
+@pytest.mark.parametrize("answer", ["same", "different", "exclude"])
 def test_preview_matches_real_recalculation(answer):
     from bench.evaluate import to_items
     from vestige.extract import Extractor
@@ -43,7 +88,7 @@ def test_preview_matches_real_recalculation(answer):
     before = Linker().run(items, with_questions=True)
     assert {q["kind"] for q in before["questions"]} >= {"identifier", "phrase"}
     owner = {m: tuple(c["members"]) for c in before["campaigns"] for m in c["members"]}
-    for q in before["questions"]:
+    for q in [q for q in before["questions"] if answer in q["answers"]]:
         after = Linker().run(items, apply_answer(Overrides(), q, answer))
         effect = q["answers"][answer]
         got = {tuple(c["members"]) for c in after["campaigns"]}
@@ -104,3 +149,26 @@ def test_answer_endpoint_applies_audits_and_checks_permission(temp_db):
     assert c.post(f"/api/questions/{q['id']}/answer", json={"answer": "same"}).status_code == 404   # already answered
     _login(c, "adm", "admin-pass-1")
     assert c.post(f"/api/questions/{q['id']}/answer", json={"answer": "same"}).status_code == 403
+
+
+def test_api_stores_shared_and_decoy_separately_and_protects_payment_ids(temp_db):
+    from tests.test_api import _client, _login
+    from vestige import db, pipeline
+    c = _client(temp_db)
+    for it in corroborated_items():
+        db.run("INSERT INTO complaints(complaint_id,narrative,fraud_type) VALUES(?,?,?)", (it.id, it.text, it.category))
+        for t, v in it.identifiers:
+            db.run("INSERT INTO indicators(complaint_id,type,value,normalized,role) VALUES(?,?,?,?,'suspect')", (it.id, t, v, v))
+    pipeline.recompute_campaigns()
+    _login(c, "an", "analyst-pass-1")
+    members = lambda: c.get("/api/campaigns").json()["campaigns"][0]["members"]  # noqa: E731
+    q = c.get("/api/questions").json()["questions"][0]
+    assert c.post(f"/api/questions/{q['id']}/answer", json={"answer": "different"}).status_code == 200
+    assert db.one("SELECT action FROM identifier_overrides")["action"] == "shared"
+    assert members() == ["a1", "a2", "a3"]
+    override = lambda key, action: c.post("/api/identifiers/override", json={"key": key, "action": action}).status_code  # noqa: E731
+    assert override(q["key"], "clear") == 200 and c.get("/api/questions").json()["questions"][0]["id"] == q["id"]
+    assert c.post(f"/api/questions/{q['id']}/answer", json={"answer": "exclude"}).status_code == 200
+    assert db.one("SELECT action FROM identifier_overrides")["action"] == "decoy"
+    assert members() == ["a1", "a2"]
+    assert override("upi:op@ybl", "shared") == 400

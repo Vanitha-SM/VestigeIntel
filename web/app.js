@@ -332,12 +332,22 @@ function answerEffect(e) {
   if (e.held_links_cleared > 0) rows.push(`Clears ${e.held_links_cleared} held link(s).`);
   return rows.map((r) => `<div>${r}</div>`).join("");
 }
+// [answer, button, what it changes]
+const SHARED_HELP = "Links resting on it alone are dropped. It still supports links that have other evidence.";
+const EXCLUDE_HELP = "Ignored as evidence everywhere, even between complaints of one real operation.";
+function answerButtons(q) {
+  if (q.kind === "identifier" && !q.payment) return [["same", "Same operation", "Links through it count normally."],
+    ["different", "Not the same – don't link on this alone", SHARED_HELP], ["exclude", "Decoy – exclude everywhere", EXCLUDE_HELP]];
+  if (q.kind === "identifier") return [["same", "Same operation", "Links through it count normally."],
+    ["different", "Not the same – exclude everywhere", EXCLUDE_HELP]];
+  return [["same", "Same operation", "Joins the two groups."], ["different", "Not the same", "Keeps the two groups apart."]];
+}
 function questionList(qs) {
   if (!qs.length) return `<p class="muted">No open questions.</p>`;
   return `<p class="small muted">Ordered by how much an answer is expected to change the campaigns. The order is a guide; you decide.</p>${qs.slice(0, 8).map((q, i) => `
     <div class="card" style="margin-top:10px"><div><b>${i + 1}.</b> ${QUESTION_TEXT[q.kind](q)}</div>
-    <div class="grid g2" style="margin-top:8px">${[["same", "Same operation"], ["different", "Not the same"]].map(([a, label]) => `<div class="small">
-      <button data-q="${esc(q.id)}" data-answer="${a}" ${can("review") ? "" : "disabled"}>${label}</button><div style="margin-top:6px">${answerEffect(q.answers[a])}</div></div>`).join("")}</div></div>`).join("")}
+    <div class="grid ${answerButtons(q).length === 3 ? "g3" : "g2"}" style="margin-top:8px">${answerButtons(q).map(([a, label, help]) => `<div class="small">
+      <button ${label.includes("exclude") ? `class="danger"` : ""} data-q="${esc(q.id)}" data-answer="${a}" ${can("review") ? "" : "disabled"}>${label}</button><div class="muted" style="margin-top:6px">${help}</div><div style="margin-top:6px">${answerEffect(q.answers[a])}</div></div>`).join("")}</div></div>`).join("")}
     ${qs.length > 8 ? `<p class="small muted">${qs.length - 8} more after these.</p>` : ""}`;
 }
 function bindQuestions() {
@@ -373,8 +383,8 @@ function flaggedTable(fl) {
     const key = `${f.type}:${f.value}`;
     return `<tr><td><b>${esc(f.type)}</b> <span class="mono">${esc(f.value)}</span></td><td>${f.complaints}</td>
     <td class="small">${f.groups.map((g) => `${g.size}× ${esc(Object.keys(g.categories).join("/"))}`).join(" | ")}</td>
-    <td class="small">${f.officer_status === "decoy" ? "excluded from linking by officer" : f.officer_status === "genuine" ? "released by officer (links count normally)" : f.holds_links ? "uncorroborated links held" : "information only (payment IDs stay strong)"}</td><td>${esc(f.officer_status)}</td>
-    <td>${can("review") ? `<button data-key="${esc(key)}" data-a="genuine">Genuine – release</button> <button class="danger" data-key="${esc(key)}" data-a="decoy">Decoy – exclude</button> <button data-key="${esc(key)}" data-a="clear">Reset</button>` : ""}</td></tr>`;
+    <td class="small">${f.officer_status === "decoy" ? "ignored everywhere (officer)" : f.officer_status === "shared" ? "never links alone; still supports other evidence (officer)" : f.officer_status === "genuine" ? "released by officer (links count normally)" : f.holds_links ? "uncorroborated links held" : "information only (payment IDs stay strong)"}</td><td>${esc(f.officer_status)}</td>
+    <td>${can("review") ? `<button data-key="${esc(key)}" data-a="genuine" title="Links through it count normally.">Genuine – release</button> ${!f.payment ? `<button data-key="${esc(key)}" data-a="shared" title="${SHARED_HELP}">Shared – don't link on this alone</button> ` : ""}<button class="danger" data-key="${esc(key)}" data-a="decoy" title="${EXCLUDE_HELP}">Decoy – exclude everywhere</button> <button data-key="${esc(key)}" data-a="clear">Reset</button>` : ""}</td></tr>`;
   }).join("")}</table>`;
 }
 function bindIdentifierButtons() {
