@@ -61,6 +61,7 @@ Thank you. Imagine you, a friend or a relative lost money to an online fraud. Wr
 7. If two or more complaints are about the same fraud gang, give them the same letter under "Story" and reuse some of the gang's details. Otherwise leave it empty.
 8. "How was it written?": please be honest. If an AI tool wrote or helped with a row, say so. Those rows are still useful, but they are kept separately.
 9. Write the complaint first. Then choose the "Fraud type" that fits best from the list. If a website is part of the story, choose a "Website type" too, otherwise leave that empty. If you are unsure, choose the "other" or "undetermined" type. Do not change your complaint to match a type name.
+10. At least {need} of your {rows} complaints should include one of your own details (the victim's), for example the number you were called on or the account you paid from. Take it from "Your details" like the others, and list its code under "Your own details".
 
 PLEASE DO NOT
 - copy a real complaint, a news story or a message somebody sent you
@@ -136,7 +137,7 @@ def _workbook(path: Path, writer: str, issued: dict[str, str], rows: int) -> Pat
     info = wb.active
     info.title = "Read first"
     info.column_dimensions["A"].width = 120
-    for line in [f"Writer code: {writer} (please do not write your name anywhere)", ""] + INSTRUCTIONS.splitlines():
+    for line in [f"Writer code: {writer} (please do not write your name anywhere)", ""] + INSTRUCTIONS.format(need=round(rows * 0.9), rows=rows).splitlines():
         info.append([line])
         info.cell(info.max_row, 1).alignment = Alignment(wrap_text=True, vertical="top")
     write = wb.create_sheet("Write here")

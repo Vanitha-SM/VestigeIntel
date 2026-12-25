@@ -24,7 +24,7 @@ Existing generated and AI-written text can check that the test runs. It can't de
 | Data | Have | Need |
 |---|---|---|
 | Complaints written by people | 0 returned; 6 workbooks of 30 rows ready | 180 rows for a first look (about 60 locked for testing); about 15 writers for a firm answer |
-| Whose detail each value is | The workbooks already ask for it | At least 50 victim details in the test portion. Ask writers to include one of their own issued details in about every second complaint |
+| Whose detail each value is | The workbooks already ask for it | At least 50 victim details in the test portion. The instructions ask for one in at least 27 of each writer's 30 complaints |
 | Fraud type of each complaint | In the workbooks: writers choose from the 12 types, and from the 21 website types when there is a website | Nothing more |
 | Page texts for website types | 13 demo replica addresses, all written by us | A first look: 60 invented page texts, 10 types x 6, by people who haven't seen the keyword list |
 

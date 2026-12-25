@@ -114,6 +114,12 @@ def test_type_dropdowns_offer_the_full_lists(packs):
         assert [r[0].value for r in wb[sheet][cells.replace("$", "")]] == list(options) and len(options) == count
 
 
+def test_instructions_ask_for_victim_details(tmp_path):
+    path, = dataset.make_packs(tmp_path, 1, rows=30, r=random.Random(2))
+    text = " ".join(str(r[0].value) for r in load_workbook(path)["Read first"].iter_rows())
+    assert "At least 27 of your 30 complaints should include one of your own details" in text
+
+
 def test_types_are_filed_and_a_website_needs_its_type(packs):
     root, writers = packs
     w = of(writers, "human-dev")
