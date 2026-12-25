@@ -45,6 +45,13 @@ COMPLAINANT_CUE = re.compile(
     r"(?:\w+\s+){0,2}(mobile|number|no|phone|account|a/c|upi|email|mail|id|gpay|phonepe|paytm)\b[^.]{0,6}$|"
     # Tamil script: "my" + number / phone / mobile / account / e-mail
     r"(?<![\u0B80-\u0BFF])(?:என்|என்னுடைய|எனது)\s+(?:[\u0B80-\u0BFF]+\s+)?(?:எண்|தொலைபேசி|மொபைல்|கணக்கு|மின்னஞ்சல்)[^.]{0,6}$", re.I)
+# other ways of saying "this one is mine", right before the value
+OWN_CUE = re.compile(
+    r"\b(?:my|mine is|en|ennoda|ennudaya)\s*$|\bi\s+(?:have\s+)?(?:paid|sent|transferred)\b[^.]{0,25}\bfrom\s*$|"
+    r"\b(?:reach|contact|call|ring|inform|update|reply to|enna contact)\s+(?:me|panna)\s*(?:back\s*)?(?:on|at)?\s*$|\bto me (?:on|at)\s*$|"
+    r"\b(?:i|naan)\s+(?:am |was |have been )?(?:using|use|hold|own)\b[^.]{0,20}$|\b(?:naan|enakku)\s*$|"
+    r"(?<![\u0B80-\u0BFF])(?:என்|என்னுடைய|எனது)\s+(?:(?:UPI|ஐடி|கைபேசி|முகவரி|சிம்)\s+){0,2}$|"
+    r"(?<![\u0B80-\u0BFF])நான்\s+(?:பயன்படுத்தும்\s+(?:எண்\s+)?)?$|என்னைத் தொடர்பு\s?கொள்ள\s*$", re.I)
 SUSPECT_CUE = re.compile(
     r"(his|her|their|fraud(?:ster)?s?|scammer|suspect|accused|caller|avan|aval|avanga|unknown person|"
     r"sent to|transferred to|paid to|pay to|deposit(?:ed)? (?:in)?to|asked (?:me )?to pay|call(?:ed)? from|"
@@ -280,7 +287,9 @@ class Extractor:
                 ind.note = (ind.note + "; known helpline").strip("; ")
                 continue
             before = text[max(0, ind.start - 45):ind.start]
-            if COMPLAINANT_CUE.search(before):
+            earlier = text[max(0, ind.start - 160):ind.start]
+            quoted = earlier.count('"') % 2 == 1 or earlier.rfind("“") > earlier.rfind("”")     # "my number is ..." said by someone else
+            if not quoted and (COMPLAINANT_CUE.search(before) or OWN_CUE.search(before)):
                 ind.role = "complainant"
             elif SUSPECT_CUE.search(before) or ind.type in ("url", "domain", "telegram", "crypto_wallet", "payment_link", "apk"):
                 ind.role = "suspect"
