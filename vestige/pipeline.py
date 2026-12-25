@@ -7,14 +7,12 @@ import traceback
 import uuid
 from pathlib import Path
 
-from . import audit, config, db, domain_intel, kitdna, llm, page, payments, planner, register, risk
+from . import audit, config, db, domain_intel, kitdna, llm, ownership, page, payments, planner, register, risk
 from .extract import Extractor, ground, merge_proposals, page_target
-from .linking import Item, Linker, Overrides
+from .linking import LINK_TYPES, Item, Linker, Overrides
 from .normalize import canonical
 from .text import classify, mask
 
-LINK_TYPES = {"upi", "bank_account", "crypto_wallet", "payment_link", "phone", "whatsapp", "email", "telegram",
-              "instagram", "facebook", "domain"}
 PAYMENT_TYPES = ("upi", "bank_account", "crypto_wallet")
 
 
@@ -44,6 +42,7 @@ def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]
     db.many("INSERT INTO indicators(complaint_id,type,value,normalized,role,source,method,start,end,context,verified,note) "
             "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             [(cid, i.type, i.value, i.normalized, i.role, i.source, i.method, i.start, i.end, i.context, 1, i.note) for i in inds])
+    ownership.reapply(cid)
     ft = classify((c["narrative"] or "") + " " + (c["category_reported"] or ""), "fraud_types")
     db.run("UPDATE complaints SET fraud_type=?, fraud_type_name=?, fraud_type_score=?, masked_narrative=? WHERE complaint_id=?",
            (ft["id"], ft["name"], ft["score"], mask(c["narrative"] or ""), cid))
@@ -220,7 +219,7 @@ def linking_items() -> tuple[list[Item], dict]:
             ip_count[s["ip"]] = ip_count.get(s["ip"], 0) + 1
     inds = db.rows("SELECT complaint_id, type, normalized FROM indicators WHERE verified=1 AND role NOT IN ('complainant','reference')")
     by_c: dict[str, list] = {}
-    for i in inds:
+    for i in ownership.usable(inds):
         if i["type"] not in LINK_TYPES:
             continue
         t = "phone" if i["type"] == "whatsapp" else i["type"]

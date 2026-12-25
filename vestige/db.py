@@ -56,6 +56,8 @@ CREATE TABLE IF NOT EXISTS assessments(
 CREATE TABLE IF NOT EXISTS reviews(
   id INTEGER PRIMARY KEY, target_type TEXT, target_id TEXT, username TEXT, ts TEXT,
   decision TEXT, value TEXT, remarks TEXT, evidence TEXT);
+CREATE TABLE IF NOT EXISTS ownership(
+  scope TEXT, type TEXT, value TEXT, role TEXT, verified INTEGER, username TEXT, ts TEXT, PRIMARY KEY(scope, type, value));
 CREATE TABLE IF NOT EXISTS link_overrides(pair TEXT PRIMARY KEY, action TEXT, username TEXT, ts TEXT, remarks TEXT);
 CREATE TABLE IF NOT EXISTS identifier_overrides(key TEXT PRIMARY KEY, action TEXT, username TEXT, ts TEXT, remarks TEXT);
 CREATE TABLE IF NOT EXISTS evidence(

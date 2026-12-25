@@ -40,6 +40,10 @@ HUMAN = {
 }
 
 
+LINK_TYPES = {"upi", "bank_account", "crypto_wallet", "payment_link", "phone", "whatsapp", "email", "telegram",
+              "instagram", "facebook", "domain"}
+
+
 @dataclass
 class Item:
     id: str

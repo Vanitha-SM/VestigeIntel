@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import audit, config, db, pipeline
+from . import audit, config, db, ownership, pipeline
 from .audit import sha256_file
 
 
@@ -51,7 +51,8 @@ def _context(wid: int) -> dict:
     justification = tpl["templates"].get(key, tpl["templates"]["generic"])["justification"].format(classification=names.get(type_id, type_id))
     linking = db.kv_get("linking", {}) or {}
     campaign = next((c for c in linking.get("campaigns", []) if set(complaints) & set(c["members"])), None)
-    return {"w": w, "review": rv, "verified": val, "risk": risk, "pay": pay, "cap": cap, "summary": summary,
+    identifiers, withheld = ownership.for_notice(wid, (pay.get("table") or {}).get("Payment identifiers", []))
+    return {"identifiers": identifiers, "withheld": withheld, "w": w, "review": rv, "verified": val, "risk": risk, "pay": pay, "cap": cap, "summary": summary,
             "complaints": complaints, "flags": confirmed_flags, "tpl": tpl, "justification": justification,
             "type_name": names.get(type_id, type_id), "campaign": campaign}
 
@@ -72,7 +73,7 @@ def _lines(ctx: dict) -> list[tuple[str, str]]:
         ("Officer's remarks", ctx["review"]["remarks"] or "—"),
         ("Supporting evidence recorded", ctx["review"]["evidence"] or "—"),
         ("Payment methods / gateway displayed", f"{pay.get('Payment Mode') or '—'} / {pay.get('Gateway Domain') or '—'}"),
-        ("Payment identifiers displayed", ", ".join(pay.get("Payment identifiers", [])) or "—"),
+        ("Payment identifiers displayed", ", ".join(ctx["identifiers"]) or ("none confirmed by an officer" if ctx["withheld"] else "—")),
         ("Automated risk assessment (decision support)", f"{ctx['risk'].get('level')} ({ctx['risk'].get('percent')}%), {ctx['risk'].get('red_flags')} red flags"),
         ("NCRP complaint references", ", ".join(ctx["complaints"][:20])),
         ("Linked campaign", f"{ctx['campaign']['id']} ({ctx['campaign']['size']} complaints)" if ctx["campaign"] else "—"),
@@ -94,7 +95,7 @@ def generate(wid: int, username: str) -> dict:
     db.run("UPDATE notices SET docx_path=?, pdf_path=?, docx_sha256=?, pdf_sha256=? WHERE id=?",
            (config.rel_data(docx_path), config.rel_data(pdf_path), dh, ph, nid))
     audit.log(username, "draft_notice", ctx["w"]["url"], f"notice={nid} docx={dh} pdf={ph}")
-    return {"id": nid, "ref": ref, "status": "pending approval", "docx_sha256": dh, "pdf_sha256": ph}
+    return {"id": nid, "ref": ref, "status": "pending approval", "docx_sha256": dh, "pdf_sha256": ph, "withheld": ctx["withheld"]}
 
 
 def decide(nid: int, decision: str, username: str, remarks: str = "") -> dict:

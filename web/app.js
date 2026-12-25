@@ -51,7 +51,7 @@ window.addEventListener("hashchange", route);
 
 const ROUTES = {
   dashboard: viewDashboard, queue: viewQueue, website: viewWebsite, campaigns: viewCampaigns, campaign: viewCampaign,
-  complaints: viewComplaints, complaint: viewComplaint, intel: viewIntel, monitor: viewMonitor, notices: viewNotices,
+  complaints: viewComplaints, complaint: viewComplaint, ownership: viewOwnership, intel: viewIntel, monitor: viewMonitor, notices: viewNotices,
   records: viewRecords, admin: viewAdmin,
 };
 async function route() {
@@ -242,6 +242,8 @@ async function viewWebsite(v, id) {
       toast("Decision recorded"); route();
     } catch (e) { fail(e); }
   };
+  document.querySelectorAll("[data-pid]").forEach((b) => (b.onclick = async () => {
+    try { await api("/api/ownership", { method: "POST", body: { type: "page", value: b.dataset.pid, role: b.dataset.r, website_id: Number(id) } }); toast("Saved"); route(); } catch (e) { fail(e); } }));
   $("#notice").onclick = async () => { try { const n = await api(`/api/websites/${id}/notice`, { method: "POST" }); toast(`Draft ${n.ref} created – awaiting authorised officer`); route(); } catch (e) { fail(e); } };
   document.querySelectorAll("[data-flag]").forEach((b) => (b.onclick = async () => {
     try { await api(`/api/websites/${id}/flags/${b.dataset.flag}`, { method: "POST", body: { decision: b.dataset.d, remarks: "" } }); toast("Flag " + b.dataset.d + "ed; score recomputed"); route(); } catch (e) { fail(e); }
@@ -292,7 +294,7 @@ function paymentPane(p, flagRev) {
     <tr><th style="position:static">Number of payment red flags</th><td>${sc.count ?? 0} of ${sc.applicable ?? 0} applicable</td></tr>
     <tr><th style="position:static">Payment Risk Percentage</th><td>${badge(sc.level, sc.percent)}</td></tr>
     <tr><th style="position:static">Human verification</th><td><b>${esc(p.verification || "Pending")}</b> <span class="small muted">confirm or dismiss each flag</span></td></tr>
-    <tr><th style="position:static">Payment identifiers</th><td>${(t["Payment identifiers"] || []).map((x) => `<span class="tag">${esc(x)}</span>`).join("") || "—"}</td></tr>
+    <tr><th style="position:static">Payment identifiers</th><td>${(t["Payment identifiers"] || []).map((x) => `<div class="row"><span class="tag">${esc(x)}</span>${(p.notice_identifiers || {}).mode === "none" && (p.notice_identifiers.allowed || []).includes(x) ? "" : `<span class="small muted">${((p.notice_identifiers || {}).allowed || []).includes(x) ? "confirmed for notices" : "left out of notices until confirmed"}</span>${can("review") ? `<button data-pid="${esc(x)}" data-r="suspect">Suspect's</button><button data-pid="${esc(x)}" data-r="complainant">Not theirs</button>` : ""}`}</div>`).join("") || "—"}</td></tr>
     <tr><th style="position:static">Decoded QR payees</th><td>${(t["QR payees"] || []).map((q) => `<div>${esc(q.upi)} – ${esc(q.name || "no payee name")}</div>`).join("") || "—"}</td></tr></table></div>
    <div class="card"><h3>Payment red flags (16-rule set)</h3>
     ${(sc.flags || []).map((f) => `<div class="flag-item"><div class="row"><b>${esc(f.id)} ${esc(f.name)}</b> <span class="tag">w${f.weight}</span><span class="spacer"></span>${flagButtons(f, flagRev)}</div><div>${esc(f.reason)}</div></div>`).join("") || `<p class="muted">None fired.</p>`}
@@ -515,6 +517,23 @@ async function viewComplaint(v, id) {
   document.querySelectorAll("select[data-ind]").forEach((s) => (s.onchange = async () => {
     const m = { ok: { verified: true }, bad: { verified: false }, complainant: { verified: true, role: "complainant" }, suspect: { verified: true, role: "suspect" } }[s.value];
     if (!m) return; try { await api("/api/indicators/" + s.dataset.ind, { method: "POST", body: m }); toast("Saved. Recompute campaigns to apply to linking."); route(); } catch (e) { fail(e); }
+  }));
+}
+
+// ------------------------------------------------------------------ whose detail is it
+async function viewOwnership(v) {
+  const q = await api("/api/ownership");
+  const owner = (p) => (p.length > 1 ? "unclear" : p[0] === "complainant" ? "victim's" : "suspect's");
+  v.innerHTML = `<h2>Confirm whose detail it is</h2>
+  <p class="small muted">${q.mode === "none" ? "Confirmation is optional now: suggested owners are used for linking until an officer decides otherwise (ownership.confirmation in settings)." : "A detail links complaints or appears in a notice only after an officer confirms it is the suspect's."} Details named in several complaints come first, because only those can link.</p>
+  <p class="small"><b>${q.shared}</b> shared detail(s) waiting · ${q.single} named in one complaint only</p>
+  <table><tr><th>Detail</th><th>Suggested owner</th><th>Complaints</th><th>What the complaints say</th><th></th></tr>
+  ${q.items.map((x, n) => `<tr><td>${esc(x.type)}<br><span class="mono">${esc(x.value)}</span></td><td>${owner(x.proposed)}</td><td>${x.complaints.length}</td>
+   <td class="small">${x.complaints.slice(0, 3).map((c) => `<div><a href="#/complaint/${esc(c.id)}">${esc(c.id)}</a> ${esc(c.context)}</div>`).join("")}${x.complaints.length > 3 ? `<details><summary>${x.complaints.length - 3} more</summary>${x.complaints.slice(3).map((c) => `<div><a href="#/complaint/${esc(c.id)}">${esc(c.id)}</a> ${esc(c.context)}</div>`).join("")}</details>` : ""}</td>
+   <td>${can("review") ? `<span class="flag-act"><button data-own="${n}" data-r="suspect">Suspect's</button><button data-own="${n}" data-r="complainant">Victim's</button></span>` : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Nothing is waiting.</td></tr>`}</table>`;
+  document.querySelectorAll("[data-own]").forEach((b) => (b.onclick = async () => {
+    const x = q.items[b.dataset.own];
+    try { const r = await api("/api/ownership", { method: "POST", body: { type: x.type, value: x.value, role: b.dataset.r, complaint_ids: x.complaints.map((c) => c.id) } }); toast(`Saved for ${r.complaints} complaint(s); ${r.campaigns} campaigns now`); route(); } catch (e) { fail(e); }
   }));
 }
 

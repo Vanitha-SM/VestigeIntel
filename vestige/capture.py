@@ -307,5 +307,7 @@ def tls_info(host: str, port: int = 443) -> dict:
         msg = str(e)
         return {"error": msg[:200], "self_signed": "self signed" in msg or "self-signed" in msg,
                 "hostname_mismatch": "mismatch" in msg or "doesn't match" in msg, "expired": "expired" in msg}
-    except Exception as e:  # noqa: BLE001
+    except (ConnectionRefusedError, ConnectionResetError, ssl.SSLError) as e:      # the site answered, but not with TLS
         return {"error": str(e)[:200], "missing": True}
+    except Exception as e:  # noqa: BLE001 - no address or no answer says nothing about the certificate
+        return {"error": f"{type(e).__name__}: {str(e)[:180]}", "unreachable": True}

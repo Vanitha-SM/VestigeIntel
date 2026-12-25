@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import audit, auth, capture, config, db, domain_intel, export, ingest, llm, monitor, notices, payments, pipeline, register
+from . import audit, auth, capture, config, db, domain_intel, export, ingest, llm, monitor, notices, ownership, payments, pipeline, register
 from .extract import registrable
 from .questions import answers_for, identifier_action
 
@@ -190,8 +190,34 @@ def review_indicator(iid: int, body: IndicatorReview, user: dict = Depends(requi
         raise HTTPException(404, "indicator not found")
     role = body.role if body.role in ("suspect", "complainant", "unknown", "reference") else i["role"]
     db.run("UPDATE indicators SET verified=?, role=?, note=? WHERE id=?", (1 if body.verified else 0, role, body.note or i["note"], iid))
+    ownership.record(i["complaint_id"], i["type"], i["normalized"], role, body.verified, user["username"])
     audit.log(user["username"], "review_indicator", f"{i['complaint_id']}:{i['type']}:{i['normalized']}", f"verified={body.verified} role={role} {body.note}")
     return {"ok": True}
+
+
+class OwnerDecision(BaseModel):
+    type: str
+    value: str
+    role: str
+    complaint_ids: list[str] | None = None
+    website_id: int | None = None
+
+
+@app.get("/api/ownership")
+def ownership_queue(user: dict = Depends(require("view"))):
+    return ownership.queue()
+
+
+@app.post("/api/ownership")
+def confirm_owner(body: OwnerDecision, user: dict = Depends(require("review"))):
+    try:
+        n = ownership.decide(body.type, body.value, body.role, user["username"], body.complaint_ids, body.website_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    stats = pipeline.recompute_campaigns(user["username"])["stats"] if body.website_id is None else {}
+    return {"complaints": n, "campaigns": stats.get("campaigns")}
 
 
 # ------------------------------------------------------------------ websites
@@ -222,6 +248,8 @@ def website(wid: int, user: dict = Depends(require("view"))):
     site_review = notices.verification(wid)
     pay = db.unj(a.get("payment")) or {}
     if pay.get("score"):
+        ok, withheld = ownership.for_notice(wid, (pay.get("table") or {}).get("Payment identifiers", []))
+        pay["notice_identifiers"] = {"allowed": ok, "withheld": withheld, "mode": ownership.mode()}
         pay["verification"] = payments.verification(pay["score"], decisions, site_review["decision"] if site_review else None)
     return {"website": w, "flag_decisions": decisions, "facts": db.unj(a.get("facts")), "risk": db.unj(a.get("risk")), "payment": pay,
             "classification": db.unj(a.get("classification")), "llm": db.unj(a.get("llm")), "assessed_at": a.get("ts"),

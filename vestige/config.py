@@ -60,6 +60,8 @@ def validate(name: str, parsed: dict) -> None:
             host = (urlsplit(str(demo.get("base_url", ""))).hostname or "").lower()
             if host not in ("127.0.0.1", "localhost", "::1"):
                 raise ValueError("demo_hosts.base_url must point to the local replica server (loopback only)")
+    if name == "settings" and (parsed.get("ownership") or {}).get("confirmation", "none") not in ("none", "people", "all"):
+        raise ValueError("ownership.confirmation must be none, people or all")
     if name == "linking":
         gaps = [f"{section}.{key}" for section, keys in LINKING_KEYS.items() for key in keys if key not in (parsed[section] or {})]
         if gaps:
