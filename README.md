@@ -12,7 +12,7 @@ unrelated operations**. Every finding is a recommendation; officers accept, reje
 Everything runs on one machine: Python + SQLite + a browser UI. No cloud services, no paid APIs,
 no model training required.
 
----
+
 
 ## What is new (and measured)
 
