@@ -1,7 +1,26 @@
 # Test plan: qwen3:4b for fraud types and for whose detail is whose
 
-Status: **plan only, nothing built or scored.** Extraction stays on rules (see [BENCHMARK.md](BENCHMARK.md)). The model stays off unless it
-passes the limits below, and even then it only suggests: officers decide.
+Status, 25 December 2026: **the scorer is built, and untrained qwen3:4b does not pass on AI-generated text.** No human-written rows exist yet.
+Extraction stays on rules (see [BENCHMARK.md](BENCHMARK.md)). The model stays off unless it passes the limits below, and even then it only
+suggests: officers decide.
+
+## First result: AI-generated development text
+432 complaints from 117 story templates (`python -m bench.suggestions --model qwen3:4b`; see [training/README.md](../training/README.md)).
+Half use ordinary wording, half are unusual scenarios that avoid the obvious words. This is not evidence about real complaints.
+
+| | Rules | Untrained qwen3:4b |
+|---|---:|---:|
+| Fraud type right | 51% | 55% |
+| - ordinary wording | **93%** | 78% |
+| - unusual wording | 17% | 37% |
+| Website type right (when a page was captured) | **33%** | 21% |
+| Victim's details treated as the suspect's | 366 of 546 | 141 of 546 |
+| Suspect's details marked as the victim's | **0 of 560** | 241 of 560 |
+| Failed replies | 0 | 0 |
+| Typical time per complaint | about 0.01 s | 1.2 s |
+
+The fraud-type difference is too small to call: +4 points, 95% interval -4 to +13. The model fixed 66 of the rules' answers and broke 48.
+It would also hide 43% of suspect details, so it fails all three tests. The rules were improved on the training text before this run.
 
 ## The two questions
 1. **Type suggestions.** Given a complaint, and the captured page when there is one, which fraud type and website type should be suggested?
@@ -12,8 +31,8 @@ passes the limits below, and even then it only suggests: officers decide.
 | Test | Simple baseline | What we know today |
 |---|---|---|
 | Fraud type (12 types) | Keyword rules in `config/categories.yaml` | 175 of 193 right on one generated dataset. Not a fair score: that text uses the same phrases as the keyword list |
-| Website type (21 types) | The same rules plus page signals (`risk.recommend_type`) | Not measured |
-| Suspect or victim | Cue-word rules ("my number", "ennoda") in `extract.py` | On our 48 AI-generated sentences: 3 of 11 victim details missed, 0 of 46 suspect details wrongly marked as the victim's |
+| Website type (21 types) | The same rules plus page signals (`risk.recommend_type`) | See the first result above |
+| Suspect or victim | Cue-word rules ("my number", "ennoda") in `extract.py` | On our 48 AI-generated sentences: 1 of 11 victim details missed, 0 of 46 suspect details wrongly marked as the victim's |
 
 Also report the trivial answers ("always the most common type", "everything is the suspect's"), so a high score on lopsided data doesn't mislead.
 Rules may be improved on the development rows first, so the model faces the best simple version.
