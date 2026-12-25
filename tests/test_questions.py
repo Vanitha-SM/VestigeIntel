@@ -132,12 +132,13 @@ def test_linking_config_without_question_settings_is_rejected():
 
 def test_answer_endpoint_applies_audits_and_checks_permission(temp_db):
     from tests.test_api import _client, _login
-    from vestige import db, pipeline
+    from vestige import db, ownership, pipeline
     c = _client(temp_db)
     for it in shared_phone_items():
         db.run("INSERT INTO complaints(complaint_id,narrative,fraud_type) VALUES(?,?,?)", (it.id, it.text, it.category))
         for t, v in it.identifiers:
             db.run("INSERT INTO indicators(complaint_id,type,value,normalized,role) VALUES(?,?,?,?,'suspect')", (it.id, t, v, v))
+            ownership.record(it.id, t, v, "suspect", True, "an")          # confirmed, as the default setting requires
     pipeline.recompute_campaigns()
     _login(c, "an", "analyst-pass-1")
     q = c.get("/api/questions").json()["questions"][0]
@@ -153,12 +154,13 @@ def test_answer_endpoint_applies_audits_and_checks_permission(temp_db):
 
 def test_api_stores_shared_and_decoy_separately_and_protects_payment_ids(temp_db):
     from tests.test_api import _client, _login
-    from vestige import db, pipeline
+    from vestige import db, ownership, pipeline
     c = _client(temp_db)
     for it in corroborated_items():
         db.run("INSERT INTO complaints(complaint_id,narrative,fraud_type) VALUES(?,?,?)", (it.id, it.text, it.category))
         for t, v in it.identifiers:
             db.run("INSERT INTO indicators(complaint_id,type,value,normalized,role) VALUES(?,?,?,?,'suspect')", (it.id, t, v, v))
+            ownership.record(it.id, t, v, "suspect", True, "an")          # confirmed, as the default setting requires
     pipeline.recompute_campaigns()
     _login(c, "an", "analyst-pass-1")
     members = lambda: c.get("/api/campaigns").json()["campaigns"][0]["members"]  # noqa: E731

@@ -9,12 +9,14 @@ Reads training/generated/train_prompts.jsonl only (made by tools.prepare_trainin
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import importlib.metadata as versions
 import json
 import math
 import os
 import random
+import shutil
 import subprocess
 import time
 from datetime import datetime
@@ -69,11 +71,38 @@ def gpu_used_gb() -> float:
     return int(q.stdout.split()[0]) / 1024
 
 
+def keep_awake() -> None:
+    """Ask Windows not to sleep while this process runs. Changes no power setting: the request ends with the process."""
+    if os.name == "nt" and not ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001):      # continuous, system required
+        print("warning: Windows refused to stay awake; the run can still be resumed after sleep", flush=True)
+
+
+def save(run: Path, model, opt, sched, update: int, log: list[dict]) -> None:
+    """Write a whole new checkpoint before replacing the last one, so a crash at any moment leaves a usable one."""
+    new, now, old = run / "checkpoint-new", run / "checkpoint", run / "checkpoint-old"
+    shutil.rmtree(new, ignore_errors=True)
+    model.save_pretrained(new / "adapter")
+    torch.save({"opt": opt.state_dict(), "sched": sched.state_dict(), "update": update, "log": log,
+                "rng": torch.get_rng_state(), "gpu_rng": torch.cuda.get_rng_state()}, new / "state.pt")
+    if now.exists():
+        shutil.rmtree(old, ignore_errors=True)
+        now.rename(old)
+    new.rename(now)
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def last_checkpoint(run: Path) -> Path | None:
+    return next((run / n for n in ("checkpoint", "checkpoint-old") if (run / n / "state.pt").exists()), None)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--trial", action="store_true")
     ap.add_argument("--resume", type=Path)
     args = ap.parse_args()
+    if args.resume and not last_checkpoint(args.resume):
+        raise SystemExit(f"{args.resume} has no checkpoint to continue from")
+    keep_awake()
     from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
@@ -83,6 +112,8 @@ def main() -> None:
     before = gpu_used_gb()
     tok = AutoTokenizer.from_pretrained(ROOT / cfg["base_model"])
     body = DATA.read_bytes()
+    if args.resume and json.loads((args.resume / "about.json").read_text(encoding="utf-8"))["train_sha256"] != hashlib.sha256(body).hexdigest():
+        raise SystemExit("the training text has changed since this run started; it cannot be continued")
     data, dropped = encode(tok, [json.loads(x) for x in body.decode("utf-8").splitlines()], cfg["max_tokens"])
     lengths = sorted(len(t) for t, _ in data)
     plan = [b for e in range(cfg["epochs"]) for b in batches(data, cfg["batch_size"], random.Random(f"{cfg['seed']}-{e}"))]
@@ -94,19 +125,22 @@ def main() -> None:
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True, gradient_checkpointing_kwargs={"use_reentrant": False})
     lora = cfg["lora"]
     if args.resume:
-        model = PeftModel.from_pretrained(model, args.resume / "adapter", is_trainable=True)
+        model = PeftModel.from_pretrained(model, last_checkpoint(args.resume) / "adapter", is_trainable=True)
     else:
         model = get_peft_model(model, LoraConfig(r=lora["r"], lora_alpha=lora["alpha"], lora_dropout=lora["dropout"], target_modules=lora["targets"], task_type="CAUSAL_LM"))
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=cfg["learning_rate"], weight_decay=cfg["weight_decay"])
     warm = max(1, round(total * cfg["warmup_share"]))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min((s + 1) / warm, 0.5 * (1 + math.cos(math.pi * min(1.0, s / total)))))
-    start = 0
+    start, log = 0, []
     if args.resume:
-        state = torch.load(args.resume / "state.pt", weights_only=True)
+        state = torch.load(last_checkpoint(args.resume) / "state.pt", weights_only=True, map_location="cpu")
         opt.load_state_dict(state["opt"])
         sched.load_state_dict(state["sched"])
-        start = state["update"]
+        start, log = state["update"], state["log"]
+        torch.set_rng_state(state["rng"])
+        torch.cuda.set_rng_state(state["gpu_rng"])
+        print(f"continuing after update {start}", flush=True)
     print(f"model loaded: {torch.cuda.memory_allocated() / 2**30:.2f} GB, {sum(p.numel() for p in params) / 1e6:.1f} million trainable weights", flush=True)
 
     worst = 0
@@ -123,7 +157,7 @@ def main() -> None:
             "packages": {p: versions.version(p) for p in ("torch", "transformers", "peft", "bitsandbytes", "accelerate")}}, indent=1), encoding="utf-8")
 
     model.train()
-    log, tokens, peak_total, clock = [], 0, before, time.perf_counter()
+    tokens, peak_total, clock = 0, before, time.perf_counter()
     for update in range(start, total):
         if args.trial and update == worst + 2:       # the first ordinary updates still warm up the GPU
             torch.cuda.synchronize()
@@ -147,16 +181,14 @@ def main() -> None:
             peak_total = max(peak_total, gpu_used_gb())
             print(f"update {update + 1}/{total}  loss {loss_sum:.3f}  {tokens / (time.perf_counter() - clock):.0f} tokens/s  GPU {peak_total:.2f} GB in use", flush=True)
         if not args.trial and ((update + 1) % cfg["save_every"] == 0 or update + 1 == total):
-            model.save_pretrained(run / "adapter")
-            torch.save({"opt": opt.state_dict(), "sched": sched.state_dict(), "update": update + 1}, run / "state.pt")
-            with (run / "log.jsonl").open("a", encoding="utf-8") as f:
-                f.writelines(json.dumps(x) + "\n" for x in log)
-            log = []
+            save(run, model, opt, sched, update + 1, log)
+            (run / "log.jsonl").write_text("".join(json.dumps(x) + "\n" for x in log), encoding="utf-8")
+            print(f"checkpoint saved after update {update + 1}", flush=True)
     torch.cuda.synchronize()
     spent = time.perf_counter() - clock
     report = {"peak_allocated_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2), "peak_reserved_gb": round(torch.cuda.max_memory_reserved() / 2**30, 2),
               "gpu_in_use_before_gb": round(before, 2), "gpu_in_use_peak_gb": round(peak_total, 2), "gpu_total_gb": round(torch.cuda.get_device_properties(0).total_memory / 2**30, 2),
-              "tokens_per_second": round(tokens / spent), "seconds": round(spent)}
+              "tokens_per_second": round(tokens / spent), "seconds": round(spent), "updates": total}
     if args.trial:
         report |= {"first_losses": [x["loss"] for x in log[worst:worst + 5]], "last_losses": [x["loss"] for x in log[-5:]],
                    "full_run_minutes": round(sum(lengths) * cfg["epochs"] / (tokens / spent) / 60)}

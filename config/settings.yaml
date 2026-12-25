@@ -43,7 +43,7 @@ demo_hosts:
 # Must an officer confirm whose a detail is before it can link complaints or appear in a notice?
 # none | people (phones, payment IDs, accounts, e-mails, handles) | all (website domains too). See docs/BENCHMARK.md.
 ownership:
-  confirmation: none
+  confirmation: people
 
 llm:
   enabled: false            # switch on when Ollama runs locally (see docs/HANDOVER.md)

@@ -35,7 +35,7 @@ The demo uses local replica sites and labelled sample domain records. Live captu
 | Evidence integrity and role-based access | Working | `tests/test_api.py`, `tests/test_guards.py` |
 | Rules, weights and categories changed without code | Working | `config/*.yaml`, `tests/test_guards.py` |
 | Officer decides before any notice | Working | `tests/test_api.py`, `test_l_n_o_…` |
-| Officer confirms whose a detail is before it links or is noticed | Working, off by default | `tests/test_ownership.py`; `ownership.confirmation` in `settings.yaml`; effect on linking in `BENCHMARK.md` |
+| Officer confirms whose a detail is before it links or is noticed | Working, on by default for phones, payment IDs, accounts, e-mails and handles; website domains link without it | `tests/test_ownership.py`; `ownership.confirmation` in `settings.yaml`; effect on linking in `BENCHMARK.md` |
 
 ## Beyond the requirement
 

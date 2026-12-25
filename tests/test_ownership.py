@@ -10,6 +10,7 @@ def desk(temp_db, monkeypatch):
     from vestige import auth, config, db, pipeline
     from vestige.api import app
     settings = json.loads(json.dumps(config.settings()))
+    settings["ownership"] = {"confirmation": "none"}                    # each test chooses its own setting
     monkeypatch.setattr(config, "settings", lambda: settings)
     db.conn()
     auth.create_user("an", "analyst", "analyst-pass-1")
@@ -28,9 +29,15 @@ def _links():
     return {i.id: {x[1] for x in i.identifiers} for i in pipeline.linking_items()[0]}
 
 
+def test_the_shipped_default_needs_confirmation_for_peoples_details():
+    from vestige import ownership
+    assert ownership.mode() == "people"
+    assert ownership.needs_confirmation("phone") and ownership.needs_confirmation("upi") and not ownership.needs_confirmation("domain")
+
+
 def test_unconfirmed_details_do_not_link_when_confirmation_is_required(desk):
     from vestige import pipeline
-    assert all("fraud77@ybl" in v for v in _links().values())            # default: suggestions are used
+    assert all("fraud77@ybl" in v for v in _links().values())            # "none": suggestions are used
     desk.mode("people")
     assert not any(_links().values()) and pipeline.recompute_campaigns()["stats"]["campaigns"] == 0
     assert desk.get("/api/ownership").json()["shared"] == 2

@@ -11,5 +11,5 @@ weight_decay: 0.01
 max_grad_norm: 1.0
 max_tokens: 1400         # longer examples are left out and counted, never cut
 lora: {r: 16, alpha: 32, dropout: 0.05, targets: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]}
-save_every: 100          # updates between checkpoints, so an interrupted run can continue
+save_every: 50           # updates between checkpoints, so an interrupted run can continue
 trial_updates: 20

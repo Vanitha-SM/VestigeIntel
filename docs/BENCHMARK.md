@@ -103,14 +103,17 @@ values named in most complaints first. One decision covers one value in all comp
 
 | Setting | Decisions made | Precision | Recall | F1 | Complaints in campaigns |
 |---|---:|---:|---:|---:|---:|
-| `none` (today) | 0 | 0.993 | 0.838 | 0.906 | 130 |
-| `people`, before any review | 0 | 0.999 | 0.326 | 0.491 | 82 |
+| `none` | 0 | 0.993 | 0.838 | 0.906 | 130 |
+| `people` (default since 25 December 2026), before any review | 0 | 0.999 | 0.326 | 0.491 | 82 |
 | `people`, a quarter reviewed | 15 | 0.997 | 0.611 | 0.756 | 112 |
 | `people`, half reviewed | 30 | 0.993 | 0.735 | 0.842 | 121 |
 | `people`, all reviewed | 60 | 0.993 | 0.838 | 0.906 | 130 |
 | `all`, before any review | 0 | 0.000 | 0.000 | 0.000 | 0 |
 | `all`, half reviewed | 39 | 0.997 | 0.571 | 0.723 | 114 |
 | `all`, all reviewed | 78 | 0.993 | 0.838 | 0.906 | 130 |
+
+The other benchmark sections score the linking method itself, as if every detail had been confirmed. With the default setting, a new
+installation starts at the "before any review" row and reaches those figures as officers confirm shared details.
 
 `people` covers phones, payment IDs, accounts, e-mails and handles; website domains still link without confirmation. `all` includes domains.
 Confirmation doesn't improve linking here, because the generated text rarely confuses the rules. Its value is safety on real text, which this

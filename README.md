@@ -24,6 +24,7 @@ no model training required.
 | **Tiered links** | One strong identifier = *suspected*; two independent kinds of evidence = *strong*. Weak links are shown for context only. | `Linker._tier` |
 | **Following rotation** | Kit DNA (text-free page-structure fingerprint), look-alike sibling domains and identifier-masked narrative similarity link waves of an operation that rotated its identifiers. Site attributes reached through the *same* domain are not double-counted. | `kitdna.py`, `lookalike.py`, `text.py` |
 | **Ranked officer questions** | Links the system can't settle become questions, ordered by expected effect. Each shows exactly which complaints either answer would merge or split. Similar wording alone never merges two groups; it raises a question. | `vestige/questions.py`, Campaigns screen |
+| **Confirmed ownership** | A phone, payment ID, account, e-mail or handle links complaints, or appears in a notice, only after an officer confirms it is the suspect's. The most-shared details come first. Website domains link without it. | `vestige/ownership.py`, Confirm details screen |
 | **Officer control** | Remove/confirm any link; mark a contact as genuine, shared (never links alone) or decoy (ignored everywhere); campaigns recompute in well under a second. | Campaigns screen, `/api/links/override` |
 | **Bounded planner** | Every URL gets a read-only primary capture; the planner then *chooses* follow-ups (mobile profile for cloaking, same-site payment pages, QR decoding, RDAP/DNS/TLS) within caps and logs every decision with its reason. | `vestige/planner.py` |
 
@@ -94,7 +95,7 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 98 tests: requirement items (a) to (p), training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 99 tests: requirement items (a) to (p), training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
 .venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
 .venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text

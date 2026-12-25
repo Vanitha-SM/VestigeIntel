@@ -41,7 +41,7 @@ def main() -> None:
         data = generate(seed)
         items, _ = to_items(data, ex, seed=seed)
         genuine = {("phone" if t == "whatsapp" else t, v) for c in data["complaints"] for t, v in c["truth"]}
-        runs = [("today: no confirmation needed", items, 0)]
+        runs = [("no confirmation needed", items, 0)]
         for domains, label in ((False, "people's details need it"), (True, "every detail needs it")):
             order = shared_values(items, domains)
             for share in (0, 0.25, 0.5, 1):
