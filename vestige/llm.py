@@ -34,9 +34,9 @@ def enabled() -> bool:
     return bool(config.settings().get("llm", {}).get("enabled"))
 
 
-def _call(prompt: str) -> dict | None:
+def _call(prompt: str, model: str | None = None) -> dict | None:
     s = config.settings()["llm"]
-    body = json.dumps({"model": s["model"], "prompt": prompt, "stream": False, "format": "json",
+    body = json.dumps({"model": model or s["model"], "prompt": prompt, "stream": False, "format": "json",
                        "options": {"temperature": 0}}).encode()
     req = urllib.request.Request(s["base_url"].rstrip("/") + "/api/generate", data=body,
                                  headers={"Content-Type": "application/json"})
@@ -64,7 +64,12 @@ def status() -> dict:
 def propose_indicators(text: str) -> list[dict] | None:
     if not enabled() or not text:
         return None
-    out = _call(EXTRACT_PROMPT.format(text=text[:6000]))
+    return propose_with(config.settings()["llm"]["model"], text)
+
+
+def propose_with(model: str, text: str) -> list[dict] | None:
+    """Ask one named local model for indicators (also used by bench/extraction.py). None = no usable answer."""
+    out = _call(EXTRACT_PROMPT.format(text=text[:6000]), model)
     if not out or not isinstance(out.get("items"), list):
         return None
     return [i for i in out["items"] if isinstance(i, dict)]

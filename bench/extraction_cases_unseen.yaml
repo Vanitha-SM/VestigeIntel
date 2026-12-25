@@ -1,0 +1,21 @@
+# Second batch, written AFTER the rules were fixed against extraction_cases.yaml. Do not tune the rules on it:
+# once a rule is changed because of a case here, that case no longer measures anything new.
+english:
+  - {text: "Scammer gave two numbers, 98410-22334 / 7358112233, and asked for OTP", want: ["phone:+919841022334:s", "phone:+917358112233:s"]}
+  - {text: "I sent 12,000 from sunitha.r@okhdfcbank to the seller at bigbazaar.offer@axl", want: ["upi:sunitha.r@okhdfcbank:c", "upi:bigbazaar.offer@axl:s"]}
+  - {text: "the page was w w w . luckydraw-win . com and it asked card details", want: ["domain:luckydraw-win.com:s"]}
+  - {text: "Telegram ID: Rahul_Trader99 told me to deposit", want: ["telegram:rahul_trader99:s"]}
+  - {text: "Beneficiary: 007701504321 (ICIC0000077), name Mahesh", want: ["bank_account:007701504321:s"]}
+  - {text: "He called on nine eight four zero one one two two three three", want: ["phone:+919840112233:s"]}
+  - {text: "Please contact me on 9790011223. The fraud person is using 8939044556", want: ["phone:+919790011223:c", "phone:+918939044556:s"]}
+tanglish:
+  - {text: "avan number 8 9 3 9 0 1 1 2 2 3, whatsapp la DP police maari irundhuchu", want: ["phone:+918939011223:s"]}
+  - {text: "naan ennoda paytm 9500012345 la irundhu avanoda 9600098765 ku pottutten", want: ["phone:+919500012345:c", "phone:+919600098765:s"]}
+  - {text: "insta page peru chennai_deals_offl, adhula order panninen", want: ["instagram:chennai_deals_offl:s"]}
+  - {text: "link anupunaanga bit.ly/3xYzAb open panna apk download aachu", want: []}
+  - {text: "upi id kudutha: easyloan(at)ibl nu, 3 thadava anupinen", want: ["upi:easyloan@ibl:s"]}
+tamil:
+  - {text: "மோசடி நபர் 8012345678 என்ற எண்ணில் பேசினார். எனது மொபைல் எண் 9043211234", want: ["phone:+918012345678:s", "phone:+919043211234:c"]}
+  - {text: "கூகுள் பே மூலம் quickcash @ okicici க்கு பணம் அனுப்பினேன்", want: ["upi:quickcash@okicici:s"]}
+  - {text: "அவர்கள் கொடுத்த கணக்கு 60234567891 இல் பணம் செலுத்தினேன்", want: ["bank_account:60234567891:s"]}
+  - {text: "facebook.com/tnjobs.offl பக்கத்தில் வேலை விளம்பரம் வந்தது", want: ["facebook:tnjobs.offl:s"]}
