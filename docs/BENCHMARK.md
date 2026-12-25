@@ -96,8 +96,8 @@ redistributed here. Complaint text only, no website captures. We looked at these
 
 On that file the wording and look-alike evidence hurts: it joins ten noise complaints with identical text and numbered domains.
 
-## Extraction on messy hand-written text
-`python -m bench.extraction` scores rules on sentences we wrote by hand (spaced digits, `name @ bank`, Tanglish, Tamil script).
+## Extraction on messy text
+`python -m bench.extraction` scores rules on **AI-generated** sentences (spaced digits, `name @ bank`, Tanglish, Tamil script).
 
 | Set | English | Tanglish | Tamil script |
 |---|---:|---:|---:|
@@ -108,9 +108,20 @@ On that file the wording and look-alike evidence hurts: it joins ten noise compl
 Quote only the last row, with its size: 10, 5 and 5 values. It is far too small for a general accuracy claim, especially for Tamil.
 Known misses: digits spelled as words, `w w w . name . com`, handles without `@`, and account numbers introduced only by "Beneficiary:".
 
-### Untrained local model
-`python -m bench.extraction --model <name>` adds an untrained local model to the rules and scores the same sentences. It never
-downloads anything and stops with an error if the model is missing. **No model has been measured yet.**
+### Untrained local model: qwen3:4b
+`python -m bench.extraction --model qwen3:4b` (Ollama, 2.5 GB, Q4_K_M, thinking off, temperature 0, reply held to a fixed structure). Run
+once on the 16 unseen sentences, after the prompt settings and format checks were settled on the first 32.
+
+| System | English F1 | Tanglish F1 | Tamil F1 | Correct of 20 | Wrong values added |
+|---|---:|---:|---:|---:|---:|
+| **Rules alone** | 0.75 | **0.89** | **1.00** | 15 | **0** |
+| Rules + qwen3:4b | **0.82** | 0.73 | 0.91 | 16 | 3 |
+| qwen3:4b alone | 0.67 | 0.60 | 0.80 | 12 | 3 |
+
+* **The untrained model does not help overall.** It finds one more value and adds three wrong ones, so it stays switched off.
+* With 20 values the difference is a few answers. This is a reason to collect more text, not a verdict on the model.
+* About 1 second per sentence on an RTX 5070 Laptop GPU (8 GB). With its thinking step on it gave no answer within 170 seconds.
+* The model was not trained or fine-tuned. Human-written text is being collected for a fairer test: see [dataset/README.md](../dataset/README.md).
 
 ## Caveats (please keep these when quoting numbers)
 * The generator and the linker were written by the same team; the benchmark shows the mechanism works on the failure modes we know about, not real-world accuracy.

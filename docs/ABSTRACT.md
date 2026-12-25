@@ -20,8 +20,8 @@ On synthetic data with decoys, shared infrastructure and changing identifiers, l
 * Numbers come from [BENCHMARK.md](BENCHMARK.md).
 * Do not claim that the order of the questions is an advantage.
 * Do not claim "fewest questions", "learns from officers", or a benefit from rarity/specificity weighting.
-* The local language model stays "planned" until it has been measured.
-* Do not name other entries or quote the small hand-written extraction test.
+* The local language model stays "planned": the first untrained model measured (qwen3:4b) did not improve on the rules.
+* Do not name other entries or quote the small AI-generated extraction test.
 * No word limit was found. To shorten the text, cut the paragraphs on capture and scoring first.
 * "Vestige" is also a well-known Indian direct-selling brand; check the name before public use.
 * The Section 79(3)(b) wording in the tool is a placeholder for the Legal Section.

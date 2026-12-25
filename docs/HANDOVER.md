@@ -81,13 +81,14 @@ narrow functions without touching the rest:
 | Website type / fraud type recommendation | keyword + signal classifier (`risk.recommend_type`), optional LLM (`llm.recommend`) | return the same dict from a classifier; keep it a *recommendation* | `website_labels.jsonl` (officer final labels) |
 | Linking weights | hand-set in `linking.yaml` | learn per-evidence weights from officer link decisions; write them back into `linking.yaml` | `link_labels.jsonl` |
 
+Human-written complaints are collected with `tools/dataset.py` (see `dataset/README.md`).
 Export the labels at any time: `python tools/export_training_data.py` → `data/training/`.
 Rules of the road: risk scoring stays rule-based and configurable (requirement h/j); the LLM/model only
 recommends website and fraud type; every value a model proposes must be found in the source text.
 
 ### Enabling the local LLM
 1. Install Ollama, run `ollama pull llama3.1:8b` (or any instruct model; set `llm.model`).
-2. Measure it first: `python -m bench.extraction --model <name>` compares rules alone with rules plus that model.
+2. Measure it first: `python -m bench.extraction --model <name>` compares rules alone with rules plus that model. qwen3:4b, untrained, did not improve on the rules (see BENCHMARK.md).
 3. `settings.yaml → llm.enabled: true`, restart. The dashboard shows whether it is reachable.
 4. Proposed indicators not literally present in the complaint are rejected and counted on the complaint page.
 
