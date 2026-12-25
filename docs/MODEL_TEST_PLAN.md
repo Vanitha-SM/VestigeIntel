@@ -1,26 +1,53 @@
-# Test plan: qwen3:4b for fraud types and for whose detail is whose
+# Test plan: a local model for fraud types and for whose detail is whose
 
-Status, 25 December 2026: **the scorer is built, and untrained qwen3:4b does not pass on AI-generated text.** No human-written rows exist yet.
-Extraction stays on rules (see [BENCHMARK.md](BENCHMARK.md)). The model stays off unless it passes the limits below, and even then it only
-suggests: officers decide.
+Status, 26 December 2026: **on AI-generated text, the fine-tuned model passes the limits for type suggestions and fails them for suspect or
+victim.** No human-written rows exist yet, so neither result says how it does on real complaints. The model is switched off and not wired into the app.
+Extraction stays on rules (see [BENCHMARK.md](BENCHMARK.md)). Whatever a model suggests, officers decide.
 
-## First result: AI-generated development text
-432 complaints from 117 story templates (`python -m bench.suggestions --model qwen3:4b`; see [training/README.md](../training/README.md)).
-Half use ordinary wording, half are unusual scenarios that avoid the obvious words. This is not evidence about real complaints.
+## Result: AI-generated development text
+432 complaints from 117 story templates that were kept out of training; 261 also have a captured page. Scored once, on 26 December, with no change
+afterwards (see [training/README.md](../training/README.md) for the text and the training run). Half use ordinary wording, half are unusual
+scenarios that avoid the obvious words.
 
-| | Rules | Untrained qwen3:4b |
-|---|---:|---:|
-| Fraud type right | 51% | 55% |
-| - ordinary wording | **93%** | 78% |
-| - unusual wording | 17% | 37% |
-| Website type right (when a page was captured) | **33%** | 21% |
-| Victim's details treated as the suspect's | 366 of 546 | 141 of 546 |
-| Suspect's details marked as the victim's | **0 of 560** | 241 of 560 |
-| Failed replies | 0 | 0 |
-| Typical time per complaint | about 0.01 s | 1.2 s |
+| | Rules | qwen3:4b as installed | Same base, untrained | Fine-tuned |
+|---|---:|---:|---:|---:|
+| **Fraud type right** | 51% | 55% | 55% | **87%** |
+| - ordinary wording | 93% | 78% | 77% | **99.5%** |
+| - unusual wording | 17% | 37% | 37% | **77%** |
+| - English / Tamil / Tanglish | 54 / 55 / 45% | 73 / 47 / 46% | 69 / 51 / 44% | **97 / 84 / 81%** |
+| - rules' mistakes fixed / right answers broken | | 66 / 48 | 64 / 49 | **159 / 3** |
+| **Website type right** (when a page was captured) | 33% | 21% | 28% | **97%** |
+| - ordinary wording | 71% | 22% | 36% | **100%** |
+| - unusual wording | 3% | 21% | 21% | **95%** |
+| - English / Tamil / Tanglish | 37 / 30 / 33% | 25 / 17 / 23% | 37 / 22 / 24% | **100 / 94 / 97%** |
+| - rules' mistakes fixed / right answers broken | | 31 / 62 | 34 / 49 | **166 / 0** |
+| **Victim's details treated as the suspect's** (of 546) | 366 | 141 | **52** | 137 |
+| - ordinary (of 233) / unusual (of 313) | 53 / 313 | 48 / 93 | 17 / 35 | 16 / 121 |
+| - English (185) / Tamil (179) / Tanglish (182) | 115 / 129 / 122 | 20 / 54 / 67 | 7 / 18 / 27 | 21 / 50 / 66 |
+| **Suspect's details marked as the victim's** (of 560) | **0** | 241 | 365 | 5 |
+| - ordinary (of 247) / unusual (of 313) | 0 / 0 | 90 / 151 | 138 / 227 | 1 / 4 |
+| - English (202) / Tamil (171) / Tanglish (187) | 0 / 0 / 0 | 90 / 60 / 91 | 116 / 98 / 151 | 1 / 1 / 3 |
+| Failed replies | 0 | 0 | 0 | 0 |
+| Typical time per complaint | about 0.01 s | 1.18 s | 0.50 s | 0.42 s |
 
-The fraud-type difference is too small to call: +4 points, 95% interval -4 to +13. The model fixed 66 of the rules' answers and broke 48.
-It would also hide 43% of suspect details, so it fails all three tests. The rules were improved on the training text before this run.
+Against the limits below, which have not changed:
+
+| Fine-tuned model | Needed | Measured | |
+|---|---|---|---|
+| Fraud type | +10 points, interval above zero, no language over 5 points worse | +36 points (95% interval 28 to 45), every language at least 29 better | passes |
+| Website type | the same | +64 points (47 to 79), every language at least 63 better | passes |
+| Suspect or victim | a third fewer victim details missed, and no extra suspect details lost | 63% fewer missed, but 5 suspect details lost against 0 | **fails** |
+
+Neither untrained model passes anything.
+
+How to read this:
+* **It is a best case.** One author wrote the training and the development text. The wording differs (a held-out story shares at most 31% of its
+  three-word runs with the closest training story), but the style and the author's idea of each type do not. Training loss fell to almost zero.
+* **It is not free of new mistakes.** On fraud type it broke 3 answers that the rules had right.
+* **Suspect or victim stays with the rules and the officer's confirmation.** The rules' 0 lost suspect details is not skill: they treat a value as
+  the suspect's unless they see an ownership cue, and in the unusual wording they missed all 313 victim details.
+* **Two untrained models are listed** because `qwen3:4b` in Ollama is the later "Thinking 2507" version of Qwen3 4B, not the one that was
+  fine-tuned. "Same base, untrained" is the fair before-and-after comparison.
 
 ## The two questions
 1. **Type suggestions.** Given a complaint, and the captured page when there is one, which fraud type and website type should be suggested?
@@ -31,7 +58,7 @@ It would also hide 43% of suspect details, so it fails all three tests. The rule
 | Test | Simple baseline | What we know today |
 |---|---|---|
 | Fraud type (12 types) | Keyword rules in `config/categories.yaml` | 175 of 193 right on one generated dataset. Not a fair score: that text uses the same phrases as the keyword list |
-| Website type (21 types) | The same rules plus page signals (`risk.recommend_type`) | See the first result above |
+| Website type (21 types) | The same rules plus page signals (`risk.recommend_type`) | 33% on the AI-generated development text |
 | Suspect or victim | Cue-word rules ("my number", "ennoda") in `extract.py` | On our 48 AI-generated sentences: 1 of 11 victim details missed, 0 of 46 suspect details wrongly marked as the victim's |
 
 Also report the trivial answers ("always the most common type", "everything is the suspect's"), so a high score on lopsided data doesn't mislead.

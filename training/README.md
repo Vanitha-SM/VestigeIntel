@@ -19,6 +19,17 @@ python -m bench.suggestions --model qwen3:4b       # and a model already install
 
 The filled-in files (`training/generated/`) and model replies (`training/runs/`) stay out of git; they can be rebuilt.
 
+## The training run
+Run on 26 December 2026 on the project laptop (RTX 5070, 8 GB): Qwen3-4B, QLoRA, 5,729 questions from the 3,000 training complaints, two passes,
+1,432 updates, 2 h 8 min, GPU use at most 6.19 GB, no interruption. Settings and seed are in `config.yaml`. Results: [MODEL_TEST_PLAN.md](../docs/MODEL_TEST_PLAN.md).
+
+```
+python -m tools.prepare_training                                       # app environment: write the questions and answers
+python -m tools.train_adapter                                          # training environment; --trial for a short run, --resume <run> to continue
+python -m tools.build_model --name vestige-types --run training/runs/<run>   # training environment: install it in Ollama
+python -m bench.suggestions --model vestige-types:latest               # app environment: score it
+```
+
 ## Limits
 * One author wrote both sets, so development scores are kinder than real life. Only the human test rows can settle whether a model helps.
 * The Tamil and Tanglish text has not been checked by a native speaker yet.

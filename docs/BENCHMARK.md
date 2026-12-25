@@ -144,7 +144,7 @@ once on the 16 unseen sentences, after the prompt settings and format checks wer
 * **The untrained model does not help overall.** It finds one more value and adds three wrong ones, so it stays switched off.
 * With 20 values the difference is a few answers. This is a reason to collect more text, not a verdict on the model.
 * About 1 second per sentence on an RTX 5070 Laptop GPU (8 GB). With its thinking step on it gave no answer within 170 seconds.
-* The model was not trained or fine-tuned. Human-written text is being collected for a fairer test: see [dataset/README.md](../dataset/README.md).
+* The model was not trained or fine-tuned. In Ollama, `qwen3:4b` is the "Thinking 2507" version of Qwen3 4B. Human-written text is being collected for a fairer test: see [dataset/README.md](../dataset/README.md).
 
 ## Caveats (please keep these when quoting numbers)
 * The generator and the linker were written by the same team; the benchmark shows the mechanism works on the failure modes we know about, not real-world accuracy.

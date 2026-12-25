@@ -30,7 +30,7 @@ The demo uses local replica sites and labelled sample domain records. Live captu
 | Condition | Status | Proof |
 |---|---|---|
 | Runs locally | Working | Demo needs no internet; `settings.yaml` keeps live capture off |
-| Local language model | Partial | `llm.py` connects to a local model and is off by default. No model has been adopted; see `MODEL_TEST_PLAN.md` |
+| Local language model | Partial | `llm.py` connects to a local model and is off by default. A fine-tuned model passes the limits for type suggestions on AI-generated text only, fails them for suspect or victim, and is not switched on or wired in; see `MODEL_TEST_PLAN.md` |
 | Reasons shown for every score and suggestion | Working | `test_i_j_…`, `test_k_…` |
 | Evidence integrity and role-based access | Working | `tests/test_api.py`, `tests/test_guards.py` |
 | Rules, weights and categories changed without code | Working | `config/*.yaml`, `tests/test_guards.py` |
