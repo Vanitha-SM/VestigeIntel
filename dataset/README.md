@@ -20,13 +20,15 @@ test portion. Back that folder up yourself.
    ```
    python tools/dataset.py pack --writers 6
    ```
+   After a change to the workbook layout, `python tools/dataset.py rebuild` rewrites the blank ones with the same writers, details and
+   split. It stops if any of them has writing in it.
 2. Send each person their own file from `dataset/private/packs/`. Give each file to one person only. Do not tell writers which portion
    they are in: `dataset/private/registry.json` records it.
 3. Check each returned file. Rows with problems are listed and left out until fixed; checking the same file again replaces its rows.
    ```
    python tools/dataset.py check path/to/W01.xlsx
    ```
-   * *Must be fixed by the writer*: a missing choice, a wrong code, or a repeated text.
+   * *Must be fixed by the writer*: a missing choice (language, how it was written, fraud type, or website type when a fraudster's website is used), a wrong code, or a repeated text.
    * *Please look*: something looks like a detail that was not issued, or a code does not match the text. If it is a real detail, ask the
      writer to replace it. If it is harmless (digits spelled as words, for example), accept it with `--reviewed 4,9`.
      Do not ask writers to tidy up messy spelling: that is what we want to measure.
@@ -40,7 +42,8 @@ only 50 values in a language a score can easily be off by 10 points, so always q
 
 ## For writers
 The full instructions are on the first sheet of the workbook. In short: write the way you really type, take every number and ID from the
-sheet "Your details", type the codes you used, and be honest about AI help. There is no example complaint, so that people do not copy its style.
+sheet "Your details", type the codes you used, choose the fraud type (and website type, if there is a website) after writing, and be
+honest about AI help. There is no example complaint, so that people do not copy its style.
 
 ## Measuring
 ```

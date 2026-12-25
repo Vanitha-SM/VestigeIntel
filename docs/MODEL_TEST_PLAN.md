@@ -25,11 +25,12 @@ Existing generated and AI-written text can check that the test runs. It can't de
 |---|---|---|
 | Complaints written by people | 0 returned; 6 workbooks of 30 rows ready | 180 rows for a first look (about 60 locked for testing); about 15 writers for a firm answer |
 | Whose detail each value is | The workbooks already ask for it | At least 50 victim details in the test portion. Ask writers to include one of their own issued details in about every second complaint |
-| Fraud type of each complaint | **Missing from the workbooks** | One extra column with the 12 types |
+| Fraud type of each complaint | In the workbooks: writers choose from the 12 types, and from the 21 website types when there is a website | Nothing more |
 | Page texts for website types | 13 demo replica addresses, all written by us | A first look: 60 invented page texts, 10 types x 6, by people who haven't seen the keyword list |
 
-**The fraud-type column should be added before the workbooks go out.** If each writer picks the type, nobody has to read the test rows to label them.
-It should come after the complaint column, with the instruction to write the story first, so the type names don't shape the wording.
+**The writers pick the types themselves**, so nobody has to read the test rows to label them. The columns come last, and the instructions say to
+write the story first, so the type names don't shape the wording. The 21 website types are the list in the requirement; it gives no list of
+fraud types, so those 12 are ours.
 
 How big a difference each test size can show (paired comparison, 80% power, 5% level; rough, because one writer's rows resemble each other):
 
