@@ -87,7 +87,7 @@ async function viewDashboard(v) {
     <span class="tag">${m.live_lookups ? "Live domain lookups ON" : "Offline: domain intel from labelled fixtures"}</span>
     <span class="tag">${m.external_capture ? "External capture ON" : "External capture OFF"}</span>
     ${m.demo_replicas ? `<span class="tag">Demo replica sites enabled</span>` : ""}
-    <span class="tag">${m.browser ? "Screenshots: Chromium available" : "Screenshots: browser not installed"}</span>
+    <span class="tag">${m.browser.available ? "Screenshots: working" : "Screenshots not working: " + esc(m.browser.reason)}</span>
     <span class="tag">Local LLM: ${m.llm.enabled ? (m.llm.reachable ? "reachable (" + esc(m.llm.model) + ")" : "enabled but not reachable") : "off (rules carry all results)"}</span>
   </div>
   <div class="grid g6">

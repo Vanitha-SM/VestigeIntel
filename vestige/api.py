@@ -100,7 +100,7 @@ def summary(user: dict = Depends(require("view"))):
         "notices_pending": db.one("SELECT COUNT(*) n FROM notices WHERE status='pending approval'")["n"],
         "last_run": db.kv_get("last_run"), "last_monitor": db.kv_get("last_monitor"),
         "mode": {"live_lookups": s["network"]["allow_live_lookups"], "external_capture": s["network"]["allow_external_capture"],
-                 "demo_replicas": bool((s.get("demo_hosts") or {}).get("enabled")), "browser": capture.browser_available(),
+                 "demo_replicas": bool((s.get("demo_hosts") or {}).get("enabled")), "browser": capture.browser_status(),
                  "llm": llm.status()},
         "batches": db.rows("SELECT id, filename, sha256, ingested_at, imported, skipped, username FROM batches ORDER BY id DESC LIMIT 10"),
     }

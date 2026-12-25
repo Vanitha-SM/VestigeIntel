@@ -160,12 +160,39 @@ def http_fetch(url: str, mode: str, profile: str = "desktop") -> dict:
             "elapsed": time.perf_counter() - t0, "headers": {}, "error": "too many redirects"}
 
 
-def browser_available() -> bool:
+BROWSER_ARGS = ["--disable-extensions", "--no-first-run"]
+_browser_check: dict = {"at": 0.0, "result": None}
+
+
+def _launch_test() -> str | None:
+    """Start and close the browser captures use. None = it works, otherwise the reason it does not."""
     try:
-        import playwright.sync_api  # noqa: F401
-        return True
+        from playwright.sync_api import sync_playwright
     except ImportError:
-        return False
+        return "Playwright is not installed"
+    try:
+        with sync_playwright() as p:
+            p.chromium.launch(headless=True, args=BROWSER_ARGS).close()
+        return None
+    except Exception as e:  # noqa: BLE001
+        if "Executable doesn't exist" in str(e):
+            return "Chromium is missing or the wrong version; run: python -m playwright install chromium"
+        return f"Chromium did not start: {str(e)[:200]}"
+
+
+def browser_status(retry_after: float = 60) -> dict:
+    """Can screenshots be taken? Launches the browser, because the package alone does not prove it is there.
+
+    A working browser is remembered until restart; a failure is checked again after `retry_after` seconds.
+    """
+    if not config.settings()["planner"].get("use_browser_screenshots", True):
+        return {"available": False, "reason": "switched off in settings"}
+    last = _browser_check["result"]
+    if last is None or (not last["available"] and time.monotonic() - _browser_check["at"] >= retry_after):
+        reason = _launch_test()
+        last = {"available": reason is None, "reason": reason}
+        _browser_check.update(at=time.monotonic(), result=last)
+    return last
 
 
 def browser_capture(url: str, mode: str, profile: str = "desktop") -> dict:
@@ -175,9 +202,12 @@ def browser_capture(url: str, mode: str, profile: str = "desktop") -> dict:
     redirect hops through route handlers, so the guard follows redirects itself, checks every hop,
     and fulfils the final response. Only GET/HEAD leave the browser; WebSockets are closed.
     """
-    if not config.settings()["planner"].get("use_browser_screenshots", True) or not browser_available():
-        return {"error": "browser not available (install Playwright + Chromium to capture screenshots)"}
-    from playwright.sync_api import sync_playwright
+    if not config.settings()["planner"].get("use_browser_screenshots", True):
+        return {"error": "browser screenshots are switched off in settings"}
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return {"error": "Playwright is not installed"}
     s = config.settings()["network"]
     mobile = profile == "mobile"
     max_hops = int(s.get("max_redirects", 8))
@@ -206,7 +236,7 @@ def browser_capture(url: str, mode: str, profile: str = "desktop") -> dict:
 
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True, args=["--disable-extensions", "--no-first-run"])
+            browser = p.chromium.launch(headless=True, args=BROWSER_ARGS)
             ctx = browser.new_context(user_agent=s["user_agents"].get(profile), accept_downloads=False,
                                       viewport={"width": 412, "height": 915} if mobile else {"width": 1366, "height": 900},
                                       is_mobile=mobile, java_script_enabled=True, service_workers="block")
