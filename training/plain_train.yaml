@@ -1,0 +1,43 @@
+# AI-GENERATED TEXT, training only: the ordinary wording most people use. Joined to templates_train.yaml.
+stories:
+  investment: {english: ["I invested Rs {amt} in online trading after they promised high profit. Now withdrawal is not possible.", "They cheated me in a share market investment and IPO scheme."], tanglish: ["Share market la invest panna double aagum nu sonnaanga, Rs {amt} poten, profit um illa panamum illa."], tamil: ["ஆன்லைன் டிரேடிங்கில் முதலீடு செய்து ரூ {amt} இழந்தேன். லாபம் தருவதாக ஏமாற்றினார்கள்."]}
+  task_job: {english: ["I was offered a part time job with daily tasks. I paid Rs {amt} for prepaid task and they did not return it.", "Work from home job offer, they collected registration fee and cheated."], tanglish: ["Part time job nu solli task kuduthaanga, prepaid task ku Rs {amt} katti emaandhuten."], tamil: ["பகுதி நேர வேலை என்று டாஸ்க் கொடுத்து ரூ {amt} வாங்கி ஏமாற்றிவிட்டார்கள்."]}
+  loan: {english: ["I applied for a loan in a loan app. They took processing fee of Rs {amt} but loan was not given.", "Loan app people are harassing me and my contacts for EMI."], tanglish: ["Loan app la loan apply pannen, processing fee Rs {amt} vaangitu loan kudukala."], tamil: ["லோன் ஆப்பில் கடன் கேட்டேன். செயலாக்கக் கட்டணம் ரூ {amt} வாங்கிவிட்டு கடன் தரவில்லை."]}
+  kyc_banking: {english: ["I got a call from bank manager asking to update KYC. I shared OTP and Rs {amt} was debited.", "They said my debit card is blocked and took OTP."], tanglish: ["KYC update pannanum nu bank la irundhu call, OTP sonnen, Rs {amt} debit aachu."], tamil: ["வங்கி மேலாளர் என்று கூறி KYC புதுப்பிக்க OTP கேட்டார். ரூ {amt} எடுக்கப்பட்டது."]}
+  digital_arrest: {english: ["Fake CBI officer kept me under digital arrest on video call and took Rs {amt}.", "Police and customs officer called and said money laundering case is there on my name."], tanglish: ["CBI officer nu solli digital arrest nu video call la mirattinaanga, Rs {amt} anupiten."], tamil: ["போலி CBI அதிகாரி டிஜிட்டல் கைது என்று மிரட்டி ரூ {amt} வாங்கினார்."]}
+  courier: {english: ["They said my courier parcel is held and asked delivery charge. Rs {amt} was lost.", "Fake parcel delivery message with link, I paid and money was deducted."], tanglish: ["Courier parcel delivery aagala nu message, link la pay panna Rs {amt} pochu."], tamil: ["கூரியர் பார்சல் நிறுத்தப்பட்டுள்ளது என்று கூறி ரூ {amt} வாங்கிவிட்டார்கள்."]}
+  ecommerce: {english: ["I ordered a mobile in online shopping website and paid Rs {amt}. Product not delivered.", "Online shopping fraud, wrong product was sent and no refund."], tanglish: ["Online shopping la order potten, Rs {amt} katten, product varala."], tamil: ["ஆன்லைன் ஷாப்பிங்கில் ரூ {amt} கட்டி ஆர்டர் செய்தேன், பொருள் வரவில்லை."]}
+  customer_care: {english: ["I searched customer care number in Google. He asked me to install AnyDesk and Rs {amt} was debited.", "Fake customer care person said he will give refund and took my money."], tanglish: ["Google la customer care number eduthu call pannen, refund tharen nu solli Rs {amt} eduthutaan."], tamil: ["கஸ்டமர் கேர் எண்ணை கூகுளில் தேடி அழைத்தேன், ரீஃபண்ட் என்று ரூ {amt} எடுத்துவிட்டார்."]}
+  sextortion: {english: ["I got a nude video call and they are doing blackmail for Rs {amt}.", "They made a morphed video of me and blackmail me."], tanglish: ["Nude video call record panni blackmail panraanga, Rs {amt} kekuraanga."], tamil: ["நிர்வாண வீடியோ காலை பதிவு செய்து பிளாக்மெயில் செய்து ரூ {amt} கேட்கிறார்கள்."]}
+  lottery: {english: ["They said I won KBC lottery and took Rs {amt} as tax.", "Lucky draw prize fraud, I paid to get the gift."], tanglish: ["KBC lottery la prize vizhundhuchu nu solli Rs {amt} vaangitaanga."], tamil: ["லாட்டரியில் பரிசு விழுந்தது என்று கூறி ரூ {amt} வாங்கி ஏமாற்றினார்கள்."]}
+  rental: {english: ["I saw a flat for rent and paid advance of Rs {amt}. The house owner is fake.", "Army officer said his house is for rent and took advance."], tanglish: ["Veedu rent ku nu paathu advance Rs {amt} anupinen, owner fake."], tamil: ["வாடகை வீட்டுக்கு முன்பணம் ரூ {amt} அனுப்பினேன், வீட்டு உரிமையாளர் போலி."]}
+  other: {english: ["I was cheated by a person from a matrimony site, lost Rs {amt}.", "My social media account was hacked and they ask money from my friends."], tanglish: ["Matrimony la pazhagi Rs {amt} emaathitaan."], tamil: ["திருமண இணையதளத்தில் பழகி ரூ {amt} ஏமாற்றிவிட்டார்."]}
+pages:
+  phishing: ["Verify your account | Your account is suspended. Login to continue. [password]"]
+  fake_gov: ["Cyber cell refund | Government of India police department challan refund form."]
+  fake_bank: ["{brand} net banking KYC | Your account blocked. Complete KYC and PAN update. [password]"]
+  fake_investment: ["{brand} trading | Guaranteed profit, daily returns, join VIP group. Invest now."]
+  fake_loan: ["{brand} instant loan | Loan approved with no CIBIL. Pay processing fee."]
+  fake_job: ["{brand} part time job | Work from home, like and earn, prepaid task. Registration fee applies."]
+  fake_ecommerce: ["{brand} big sale | 90% off festive offer. Add to cart."]
+  fake_support: ["{brand} customer care | Toll free helpline and refund desk."]
+  fake_service: ["{brand} courier | Parcel delivery failed. Pay customs charge."]
+  fake_social_login: ["Instagram login | Copyright violation. Sign in for blue tick. [password]"]
+  malware: ["Install app | Download APK and enable unknown sources."]
+  gambling: ["{brand} casino | Online betting, colour prediction, rummy and aviator."]
+  crypto_scam: ["{brand} crypto mining | Deposit USDT or bitcoin to the wallet address."]
+  fraud_payment: ["Pay now | Payment pending. Scan and pay to this UPI ID."]
+  impersonation: ["{brand} official website | Authorised dealer and franchise application."]
+  scam_landing: ["Congratulations you have won | Lucky draw, claim now, limited slots."]
+  illegal_content: ["Adult videos | Watch banned videos after payment."]
+  benign: ["{brand} Stores | About us, contact, opening hours and store address."]
+details:
+  victim:
+    phone: {english: ["My mobile number is {phone}.", "My number {phone}."], tanglish: ["En mobile number {phone}."], tamil: ["என் மொபைல் எண் {phone}."]}
+    upi: {english: ["My UPI ID is {upi}."], tanglish: ["En UPI ID {upi}."], tamil: ["என் UPI ஐடி {upi}."]}
+    account: {english: ["My account number is {account}."], tanglish: ["En account number {account}."], tamil: ["என் வங்கி கணக்கு எண் {account}."]}
+    email: {english: ["My email id is {email}."], tanglish: ["En email id {email}."], tamil: ["என் மின்னஞ்சல் {email}."]}
+  suspect:
+    phone: {english: ["Fraud person called from {phone}.", "His number is {phone}."], tanglish: ["Avan number {phone}."], tamil: ["மோசடி செய்தவரின் எண் {phone}."]}
+    upi: {english: ["I paid to UPI ID {upi}."], tanglish: ["UPI ID {upi} ku pay pannen."], tamil: ["UPI ஐடி {upi} க்கு பணம் கட்டினேன்."]}
+    account: {english: ["I transferred to account number {account}."], tanglish: ["Account number {account} ku transfer pannen."], tamil: ["கணக்கு எண் {account} க்கு மாற்றினேன்."]}

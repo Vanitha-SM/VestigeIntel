@@ -1,0 +1,241 @@
+# AI-GENERATED TEXT, used for training only. Invented stories and page texts, not real complaints.
+# {amt} {days} {name} {brand} and the detail slots ({phone} {upi} {account} {web} {email} {telegram} {instagram}) are filled by tools/make_training_text.py.
+# Development templates are in templates_dev.yaml. No template, and no scenario, is meant to appear in both files.
+stories:
+  investment:
+    english:
+      - "A woman named {name} added me to a group where everybody posted photos of their gains. I put in Rs {amt} and the app showed it had become three times that. When I wanted my cash back they said I must first clear a tax."
+      - "I was following a finance teacher online. His assistant opened a demat style account for me and I bought shares of a company about to list. After {days} days the balance could not be moved out at all."
+      - "My colleague told me about a gold and forex plan that pays every Friday. I got two Fridays, so I put my provident fund money also. Then the office was found locked."
+      - "They showed a dashboard where my capital was growing each hour. I sold my jewels to top it up with Rs {amt}. The manager now says my portfolio is under audit and nothing can be released."
+    tanglish:
+      - "Oru group la serthu vittaanga, daily screenshot poduvaanga yaaru evlo sambadichaanga nu. Naanum Rs {amt} potten, app la nalla ethi kaatuchu, eduka ponaa tax kattu nu solraanga."
+      - "{name} nu oruthar share vaangi vikka solli thararen nu sonnaar. First week la Rs 2000 vandhuchu, adhanaala nagai adagu vechu innum poten. Ippo account freeze nu varudhu."
+      - "Friend sonna scheme, maasam 10 percent kedaikum nu. {days} naal kazhichu office ye kaali, yaarum phone edukala."
+    tamil:
+      - "பங்குச் சந்தையில் பணம் போட்டால் இரட்டிப்பாகும் என்று {name} என்பவர் கூறினார். நான் ரூ {amt} செலுத்தினேன். செயலியில் லாபம் காட்டியது, ஆனால் எடுக்க முடியவில்லை."
+      - "ஒரு குழுவில் என்னைச் சேர்த்து தினமும் லாபக் கணக்குகளைக் காட்டினார்கள். நம்பி {days} நாட்களில் சேமிப்பு முழுவதையும் போட்டேன். இப்போது வரி கட்டச் சொல்கிறார்கள்."
+      - "மாதம் பத்து சதவீதம் வட்டி தருவதாகச் சொன்ன நிறுவனத்தில் பணம் கட்டினேன். இரண்டு மாதம் கொடுத்தார்கள், பிறகு அலுவலகத்தை மூடிவிட்டார்கள்."
+  task_job:
+    english:
+      - "I got a message about earning from home by giving five stars to restaurants. The first three gave me Rs 150 each. After that every set needed a deposit, and my wallet went negative by Rs {amt}."
+      - "A recruiter said I was selected for data entry in a company abroad. They took money for training, laptop courier and visa file. There is no such opening in that company."
+      - "I had to follow some pages and send a screenshot to the receptionist {name}. Then they put me in a merchant round where I must pay first and get it back with commission. I never got it back."
+      - "My daughter was looking for a typing job. They made her sign an agreement, and later said she made errors and must pay a penalty of Rs {amt} or face a court case."
+    tanglish:
+      - "Veetla irundhe sambadikalam nu message vandhuchu, hotel ku star rating kudukanum avlo dhaan. Modhal 3 ku panam vandhuchu, aprom merchant round nu solli Rs {amt} katta vechaanga."
+      - "Foreign la velai vaangi tharen nu {name} sonnaan, training fees, medical fees nu thaniya thaniya vaanginaan. Offer letter ye poi nu therinjadhu."
+      - "Typing velai nu sonnaanga, {days} naal pannen, mistake irukku fine kattu illana case poduvom nu mirattraanga."
+    tamil:
+      - "வீட்டிலிருந்தே சம்பாதிக்கலாம் என்று செய்தி வந்தது. உணவகங்களுக்கு மதிப்பீடு கொடுத்தால் பணம் என்றார்கள். முதலில் கொடுத்துவிட்டு பிறகு ரூ {amt} முன்பணம் கட்ட வைத்தார்கள்."
+      - "வெளிநாட்டில் வேலை வாங்கித் தருவதாக {name} கூறினார். பயிற்சிக் கட்டணம், மருத்துவக் கட்டணம் என்று வாங்கிக்கொண்டு காணாமல் போய்விட்டார்."
+      - "தட்டச்சு வேலை என்று ஒப்பந்தம் போட்டார்கள். {days} நாட்களுக்குப் பிறகு தவறு இருக்கிறது, அபராதம் கட்டு என்று மிரட்டுகிறார்கள்."
+  loan:
+    english:
+      - "I needed urgent money for hospital and filled a form on my phone. Only Rs 3000 came but they want Rs {amt} within {days} days. They sent edited pictures of me to my relatives."
+      - "The agent said Rs 5 lakh is sanctioned at two percent and showed a letter with a stamp. I paid for file charge, then stamp duty, then insurance. The sanctioned money never came."
+      - "I had already closed the borrowed amount in the app, still they call my office people and use bad words saying I am a cheat."
+      - "I uploaded my identity proof to check if I am eligible. Without asking me they credited a small sum and now demand double."
+    tanglish:
+      - "Avasarathukku phone la form fill pannen, Rs 3000 dhaan vandhuchu, aana Rs {amt} thiruppi kudu nu mirattraanga. En photo va edit panni sondhakaaranga ku anupitaanga."
+      - "5 lakh kadan sanction aayiduchu nu letter kaatinaanga. File charge, stamp charge nu vaanginaanga, kadan varave illa."
+      - "Naan vaangina kadan ah already kattiten, innum office ku call panni asingama pesuraanga."
+    tamil:
+      - "மருத்துவச் செலவுக்காக செயலியில் கடன் கேட்டேன். மூவாயிரம் மட்டுமே வந்தது, ஆனால் ரூ {amt} கட்டச் சொல்லி உறவினர்களுக்கு என் படத்தை மாற்றி அனுப்பினார்கள்."
+      - "ஐந்து லட்சம் கடன் கிடைத்துவிட்டது என்று கடிதம் காட்டினார்கள். கோப்புக் கட்டணம், முத்திரைக் கட்டணம் வாங்கினார்கள். கடன் வரவே இல்லை."
+      - "கேட்காமலேயே என் கணக்கில் சிறு தொகை போட்டுவிட்டு {days} நாளில் இரண்டு மடங்கு கேட்கிறார்கள்."
+  kyc_banking:
+    english:
+      - "I received a text that my net access will stop tonight unless I renew my identity papers. The page it opened asked my card number and PIN. Within minutes Rs {amt} left my account."
+      - "A man claiming to be from head office of {brand} said my card points expire today. He asked me to read out the code that came on my phone."
+      - "Someone called about linking my identity card with my savings account. I typed what he said and three withdrawals happened."
+      - "The caller already knew my name and branch. He said my card limit will be raised and needed the six digits I received. Rs {amt} was spent in another state."
+    tanglish:
+      - "Inniku night kulla details update pannala na account close aagidum nu sms. Link la card number, pin potten, udane Rs {amt} poiduchu."
+      - "{brand} head office la irundhu pesuren nu sonnaan, card points expire aagudhu nu solli code ketaan, sollitten."
+      - "Card limit eththi tharen nu call. Six digit number sonna udane vera state la Rs {amt} selavu aagirukku."
+    tamil:
+      - "இன்று இரவுக்குள் விவரங்களைப் புதுப்பிக்காவிட்டால் வங்கிக் கணக்கு முடங்கும் என்று குறுஞ்செய்தி வந்தது. அட்டை எண்ணைக் கொடுத்ததும் ரூ {amt} போய்விட்டது."
+      - "{brand} தலைமை அலுவலகத்திலிருந்து பேசுவதாகக் கூறி, அட்டைப் புள்ளிகள் காலாவதியாகும் என்று ரகசிய எண்ணைக் கேட்டார்."
+      - "அட்டை வரம்பை உயர்த்துவதாகச் சொல்லி ஆறு இலக்க எண்ணை வாங்கினார். உடனே மூன்று முறை பணம் எடுக்கப்பட்டது."
+  digital_arrest:
+    english:
+      - "A person in uniform appeared on my screen and said a SIM in my name was used for a crime. I was told not to leave the room or tell my wife. For {days} days I had to keep the camera on."
+      - "They sent a letter with a court seal saying my property will be seized. The inspector said my savings must be checked by the reserve bank and will come back after checking. I moved Rs {amt}."
+      - "I am a retired teacher. A so called officer said I am part of a human trafficking file and only a deposit can keep me out of jail."
+      - "The voice said it is the telecom department and my line will be cut, then connected me to a station in Mumbai. A fake judge gave an order against me online."
+    tanglish:
+      - "Uniform pota oruthan screen la vandhu un per la oru sim la crime nadandhirukku nu sonnaan. {days} naal camera off panna koodadhu, yaarkittayum solla koodadhu nu mirattinaan."
+      - "Court seal potta letter anupinaanga, un sothu ellam jappthi nu. Check panna Rs {amt} maathu, thirumba varum nu inspector sonnaan."
+      - "Mumbai station nu connect pannaanga, online laye judge madhiri oruthan order potaan. Jail ku poga koodadhu na deposit kattu nu sonnaan."
+    tamil:
+      - "சீருடையில் ஒருவர் திரையில் தோன்றி என் பெயரில் உள்ள சிம் குற்றத்தில் பயன்பட்டது என்றார். {days} நாட்கள் கேமராவை அணைக்கக் கூடாது என்று மிரட்டினார்."
+      - "நீதிமன்ற முத்திரையுடன் கடிதம் அனுப்பி சொத்து பறிமுதல் என்றார்கள். சரிபார்க்க ரூ {amt} மாற்றச் சொன்னார் அந்த ஆய்வாளர்."
+      - "நான் ஓய்வுபெற்ற ஆசிரியர். கடத்தல் வழக்கில் என் பெயர் இருப்பதாகவும் சிறைக்குச் செல்லாமல் இருக்க வைப்புத்தொகை கட்டவும் சொன்னார்கள்."
+  courier:
+    english:
+      - "I was waiting for a package from my sister. A message said the house number is wrong and a small fee of Rs 25 is needed to send it again. After I filled the page, Rs {amt} was taken."
+      - "The delivery boy called and said he is unable to find my street, and told me to dial a code with star and hash. After that all my calls went to somebody else."
+      - "They said a box from Taiwan addressed to me is stuck at the airport and I should pay storage and clearance. I had not ordered anything."
+      - "I booked a cycle to be sent to Salem by a transport service found online. They kept asking for packing money, then insurance, and the cycle is gone."
+    tanglish:
+      - "Akka anupina package ku address thappu, 25 rupees kattuna thirumba anupuvom nu message. Page la fill panna udane Rs {amt} poiduchu."
+      - "Delivery boy nu call panni star hash pota oru code dial panna sonnaan, aprom en call ellam veraththanukku pogudhu."
+      - "Airport la unga peru la box nikkudhu, storage charge kattunga nu sonnaanga. Naan edhuvume order pannala."
+    tamil:
+      - "முகவரி தவறு, மீண்டும் அனுப்ப இருபத்தைந்து ரூபாய் கட்டவும் என்று செய்தி வந்தது. பக்கத்தை நிரப்பியதும் ரூ {amt} எடுக்கப்பட்டது."
+      - "விமான நிலையத்தில் உங்கள் பெயரில் பெட்டி நிற்கிறது, சேமிப்புக் கட்டணம் கட்டுங்கள் என்றார்கள். நான் எதுவும் வரவழைக்கவில்லை."
+      - "மிதிவண்டியை சேலத்துக்கு அனுப்ப ஆன்லைனில் ஒரு சேவையைப் பிடித்தேன். பொதி கட்டணம், காப்பீடு என்று வாங்கிவிட்டு வண்டியையே தரவில்லை."
+  ecommerce:
+    english:
+      - "I bought a washing machine at half price from a page with many good comments. They sent an old brick wrapped in paper. Nobody picks the phone now."
+      - "I was selling my sofa. The buyer said he is sending me money and asked me to scan a square code. Instead of getting, I lost Rs {amt}."
+      - "Saree seller on social media took full amount and showed a fake tracking number. After {days} days she blocked me."
+      - "The site had branded shoes for Rs 499. I paid by card. No confirmation came and next week the page itself was missing."
+    tanglish:
+      - "Washing machine paadhi vilai nu paathu vaanginen, vandha box la sengal dhaan irundhuchu. Ippo phone eduka maatraanga."
+      - "En sofa va vikka potten. Vaangaravan panam anupuren nu solli oru code scan panna sonnaan, Rs {amt} enkitta irundhu poiduchu."
+      - "Saree kaari full amount vaangitu poi tracking number kuduthaa, {days} naal kazhichu block pannitaa."
+    tamil:
+      - "பாதி விலையில் சலவை இயந்திரம் என்று வாங்கினேன். வந்த பெட்டியில் செங்கல் தான் இருந்தது. இப்போது யாரும் பதில் சொல்வதில்லை."
+      - "என் சோபாவை விற்க விளம்பரம் கொடுத்தேன். வாங்குபவர் குறியீட்டை ஸ்கேன் செய்யச் சொன்னார். பணம் வருவதற்குப் பதில் ரூ {amt} போய்விட்டது."
+      - "சேலை விற்பவர் முழுத் தொகையும் வாங்கிக்கொண்டு போலி கண்காணிப்பு எண் கொடுத்தார். {days} நாட்களுக்குப் பிறகு என்னைத் தடுத்துவிட்டார்."
+  customer_care:
+    english:
+      - "My train ticket money had not come back so I looked up the contact number of the company. The man made me install an app to see my screen and then I saw Rs {amt} going out."
+      - "I complained on social media about a failed recharge. An account with the same name replied and asked me to fill a complaint sheet with my card details."
+      - "My fridge was not cooling. The service person I found by searching asked Rs 10 for booking on a page, and after that two big debits came."
+      - "I called the number printed in a map listing for my gas agency. It was not them. He said he will reverse the double payment if I enter my secret PIN."
+    tanglish:
+      - "Train ticket panam thirumba varala nu company number thedi call pannen. Screen paakura app podu nu sonnaan, kannu munnadiye Rs {amt} pochu."
+      - "Recharge aagala nu social media la complaint potten. Adhe peru la oru account reply panni card details form anupuchu."
+      - "Fridge repair ku search panni oruthana pudichen, booking ku 10 rupees kattunga nu link, aprom rendu periya debit."
+    tamil:
+      - "பயணச்சீட்டுப் பணம் திரும்ப வரவில்லை என்று நிறுவனத்தின் எண்ணைத் தேடி அழைத்தேன். திரையைப் பார்க்கும் செயலியைப் போடச் சொன்னார். ரூ {amt} போய்விட்டது."
+      - "ரீசார்ஜ் ஆகவில்லை என்று சமூக வலைத்தளத்தில் புகார் எழுதினேன். அதே பெயரில் ஒரு கணக்கு பதில் அளித்து அட்டை விவரம் கேட்டது."
+      - "குளிர்சாதனப் பெட்டி பழுதுக்கு தேடிக் கிடைத்த நபர் பதிவுக்கு பத்து ரூபாய் கட்டச் சொன்னார். பிறகு இரண்டு பெரிய தொகை எடுக்கப்பட்டது."
+  sextortion:
+    english:
+      - "An unknown girl started chatting and called me with camera at night. She recorded me. Now a man says he will send the clip to my family unless I give Rs {amt}."
+      - "I shared private photos with a person I trusted online. He is asking for money each week to not post them."
+      - "They took my face from my profile picture and put it on a dirty clip. They have the list of all my friends and are counting the hours."
+      - "After {days} days of friendly chat she asked me to undress. Next morning somebody claiming to be a video site officer wanted a removal fee."
+    tanglish:
+      - "Theriyaadha ponnu chat panni night la camera on panna sonnaa. Record pannitaanga, Rs {amt} kudukalana family ku anupuven nu mirattraan."
+      - "En profile photo va vechu asinga clip senju, friends list ellam eduthu vechirukaan. Vaaram vaaram panam kekuraan."
+      - "Personal photos ah nambi share pannen, ippo poduven nu solli {days} naala panam pudungaraan."
+    tamil:
+      - "அறிமுகமில்லாத பெண் இரவில் கேமராவில் அழைத்துப் பதிவு செய்துவிட்டாள். ரூ {amt} தராவிட்டால் குடும்பத்துக்கு அனுப்புவேன் என்று ஒருவர் மிரட்டுகிறார்."
+      - "என் முகத்தை ஆபாசக் காட்சியில் ஒட்டி நண்பர்களுக்கு அனுப்புவதாகச் சொல்லி வாரா வாரம் பணம் கேட்கிறார்கள்."
+      - "நம்பிப் பகிர்ந்த அந்தரங்கப் படங்களை வெளியிடுவேன் என்று {days} நாட்களாகப் பணம் பறிக்கிறார்."
+  lottery:
+    english:
+      - "A letter came home with a scratch card saying I got a car. To receive it I should pay road tax and transfer charge of Rs {amt}."
+      - "They said my SIM number was picked in a television quiz and Rs 25 lakh is waiting. The manager {name} kept asking for one more fee."
+      - "A pop up said I am the millionth visitor and can spin a wheel for a phone. I paid the shipping and never saw any phone."
+      - "A foreign foundation wrote that my mail was selected for a donation of two million dollars. I paid the lawyer and conversion charges."
+    tanglish:
+      - "Veetuku oru scratch card vandhuchu, car vizhundhirukku nu. Car vaanga road tax Rs {amt} kattu nu sonnaanga."
+      - "TV quiz la unga sim number ku 25 lakh vizhundhuchu nu {name} sonnaar, onnu maathi onnu fees kettutte irundhaar."
+      - "Chakkaram suththunga phone kedaikum nu vandhuchu, anupura kaasu kattinen, phone varala."
+    tamil:
+      - "வீட்டுக்கு ஒரு சுரண்டல் அட்டை வந்தது, கார் விழுந்திருக்கிறது என்று. அதைப் பெற சாலை வரி ரூ {amt} கட்டச் சொன்னார்கள்."
+      - "தொலைக்காட்சிப் போட்டியில் உங்கள் எண்ணுக்கு இருபத்தைந்து லட்சம் என்று {name} கூறினார். ஒன்றன் பின் ஒன்றாகக் கட்டணம் கேட்டார்."
+      - "சக்கரத்தைச் சுழற்றினால் கைபேசி என்று வந்தது. அனுப்பும் செலவைக் கட்டினேன், எதுவும் வரவில்லை."
+  rental:
+    english:
+      - "I found a two bedroom house near the IT park with nice photos. The person said he is transferred to Assam and will send the keys by post once I pay two months. The real owner never put any ad."
+      - "I booked a beach cottage for my family for Pongal. On reaching there the watchman said no such booking exists."
+      - "I wanted a room for my son near his college. The broker took token money of Rs {amt} from many parents for the same room."
+      - "I gave my shop for lease. A person said he will pay six months together and sent me a request to accept. Money went from my side."
+    tanglish:
+      - "IT park pakkathula 2bhk photo paathu pesinen. Assam ku transfer aagiten, rendu maasa kaasu anupunga saavi post la varum nu sonnaan. Unmaiyaana owner ku theriyave theriyaadhu."
+      - "Pongal ku beach cottage book pannen, anga pona appadi oru booking ye illa nu watchman sonnaar."
+      - "Paiyan college pakkathula room ku broker Rs {amt} token vaanginaan, adhe room ku innum pathu per kitta vaangirukaan."
+    tamil:
+      - "இரண்டு படுக்கையறை வீட்டின் படங்களைப் பார்த்துப் பேசினேன். அசாமுக்கு மாற்றலாகிவிட்டேன், இரண்டு மாதப் பணம் அனுப்பினால் சாவி தபாலில் வரும் என்றார். உண்மையான உரிமையாளருக்கு எதுவும் தெரியாது."
+      - "பொங்கலுக்கு கடற்கரை விடுதி முன்பதிவு செய்தேன். அங்கே போனால் அப்படி ஒரு பதிவே இல்லை என்றார்கள்."
+      - "மகனின் கல்லூரி அருகே அறைக்குத் தரகர் ரூ {amt} வாங்கினார். அதே அறைக்குப் பலரிடம் வாங்கியிருக்கிறார்."
+  other:
+    english:
+      - "I met {name} on a marriage site. We spoke for {days} days about our wedding, then his mother was suddenly in hospital and I sent Rs {amt}. The profile is deleted."
+      - "Somebody took over my photo sharing account and is asking my friends for money in my name."
+      - "They collected donations with a photo of a sick child. The hospital says no such child was admitted."
+      - "I put money in an online card game. I was winning, but the winnings are locked until I play for a bigger amount."
+    tanglish:
+      - "Kalyana site la {name} ah paathen, {days} naal pesinom, thideernu amma hospital la nu solli Rs {amt} vaanginaan. Ippo profile ye illa."
+      - "En account ah hack panni en friends kitta en peru la kaasu kekuraanga."
+      - "Kozhandhaiku operation nu photo pottu donation vaanginaanga, hospital la appadi yaarum illa."
+    tamil:
+      - "திருமணத் தளத்தில் {name} அறிமுகமானார். {days} நாட்கள் பேசிவிட்டு அம்மா மருத்துவமனையில் என்று ரூ {amt} வாங்கினார். இப்போது அவர் பக்கமே இல்லை."
+      - "என் சமூக வலைத்தளக் கணக்கைக் கைப்பற்றி நண்பர்களிடம் என் பெயரில் பணம் கேட்கிறார்கள்."
+      - "நோயுற்ற குழந்தையின் படத்தைக் காட்டி நன்கொடை வாங்கினார்கள். மருத்துவமனையில் அப்படி யாரும் இல்லை."
+# title | page text. fraud lists the kinds of complaint the page can belong to.
+pages:
+  phishing: {fraud: [kyc_banking, other], texts: ["Sign in to continue | Your mailbox is almost full. Enter your email address and password to keep receiving mail. [password]", "Security check | We noticed a new device. Confirm it is you: user name, password, one time code. [password]", "Document shared with you | Someone shared a file. Log in with your mail account to open it. [password]", "Renew membership | Your streaming plan could not be renewed. Update your login and card to go on watching. [password]"]}
+  fake_gov: {fraud: [digital_arrest, other], texts: ["Traffic fine portal | State Transport Authority. Vehicle found over speed limit. Settle the penalty within 24 hours to avoid court. Enter vehicle number.", "Citizen benefit scheme | Ministry notice: families may claim Rs 15,000 under the new welfare order. Submit identity number and account.", "Tax department - pending refund | A refund of Rs 18,420 has been approved for you. Submit bank details to receive it.", "Warrant verification cell | National crime bureau. Enter your case number to view the order issued against you."]}
+  fake_bank: {fraud: [kyc_banking], texts: ["{brand} online | Dear customer, your debit card will be stopped today. Enter card number, expiry, CVV and PIN. [password]", "{brand} rewards | Redeem 9,850 points as cash. Card number and code required.", "{brand} netbanking | Customer ID and login password. Update your PAN to avoid closure. [password]", "{brand} card services | Increase your credit limit instantly. Enter card details and the code sent to you."]}
+  fake_investment: {fraud: [investment], texts: ["{brand} Capital | Our traders grow your money by 8% each day. Plans: Silver, Gold, Diamond. Deposit now.", "{brand} Wealth | Pre-listing shares for selected members. Allotment assured. Open account in two minutes.", "{brand} Markets | Copy expert trades automatically. Weekly payouts. Refer friends and earn more.", "{brand} Gold Fund | Put Rs 10,000 and receive Rs 30,000 in 20 days. No risk. Register."]}
+  fake_loan: {fraud: [loan], texts: ["{brand} Finance | Personal loan up to Rs 10 lakh in 5 minutes. No documents. Pay file charge to release amount.", "{brand} Cash | Borrow without credit score. Upload identity card and selfie. Money in your account today.", "Sanction letter | Congratulations, your loan of Rs 5,00,000 is sanctioned. Pay insurance of Rs 4,999 first.", "{brand} Credit | Low interest business loan. Allow access to contacts to continue."]}
+  fake_job: {fraud: [task_job], texts: ["{brand} Careers | Earn Rs 3,000 a day from your phone. Rate hotels and shops. Start first set now.", "Overseas recruitment | Packing staff wanted in Canada. Free stay. Pay registration of Rs 2,500 to book interview.", "{brand} Merchant Tasks | Today's combination order: pay Rs 5,000, receive Rs 6,800. Complete all orders to withdraw.", "Typing work at home | 600 pages per month, Rs 40,000 salary. Agreement and security deposit needed."]}
+  fake_ecommerce: {fraud: [ecommerce], texts: ["{brand} Mart | Clearance: washing machine Rs 3,999, television Rs 4,999. Only online payment. Add to basket.", "{brand} Sarees | Silk sarees at 80% less. Prepaid orders only. No returns.", "{brand} Shoes | Branded shoes Rs 499. Offer ends in 09:59. Buy now.", "{brand} Electronics | New phones at one tenth price for first 100 buyers. Prepaid only."]}
+  fake_support: {fraud: [customer_care], texts: ["{brand} help centre | Talk to our agent any time. For failed ticket money call now. Agent will guide you.", "Appliance service near you | Fridge, washing machine, AC repair. Book visit for Rs 10.", "{brand} complaint cell | Fill this sheet to get your money back: name, card number, code.", "Gas booking assistance | Official contact number for double payment and delivery problems."]}
+  fake_service: {fraud: [courier, other], texts: ["{brand} Express | Your package is on hold due to wrong address. Pay Rs 25 for a new attempt.", "Power board notice | Your supply will be cut at 9.30 tonight as last bill was not updated. Pay here.", "{brand} Movers | Send bikes and furniture anywhere. Pay packing charge in advance.", "Airport cargo release | Shipment held. Pay storage and clearance to release the box."]}
+  fake_social_login: {fraud: [other], texts: ["Photo app login | Your page broke our rules and will be removed. Log in to appeal. [password]", "Get the verified tick | Sign in with your profile name and password to apply. [password]", "See who viewed your profile | Connect your social account to continue. [password]", "Vote for my niece | Log in with your social account to vote in the dance contest. [password]"]}
+  malware: {fraud: [customer_care, loan], texts: ["Update required | Your phone needs the new service app. Tap to get service.apk and allow installation from this source.", "Screen helper | Get the remote viewing tool so our agent can fix your problem. Download file.", "Wedding invitation | Open the invitation by installing invite.apk", "Video player missing | Install codec to watch. Turn off protection before installing."]}
+  gambling: {fraud: [other], texts: ["{brand} Play | Guess red or green every minute and win nine times. Add cash.", "{brand} Cards | Live teen patti and roulette. First deposit bonus 200%.", "{brand} Book | Get your match ID. Bet on every over. Quick withdrawal.", "{brand} Plane | Cash out before the plane flies away! Play with real money."]}
+  crypto_scam: {fraud: [investment], texts: ["{brand} Coin | Presale stage 3. Send tether to the address below and receive double tokens.", "{brand} Mining | Rent our machines and collect bitcoin every hour. Minimum 100 USDT.", "Connect wallet | Claim your free tokens. Enter the 12 word recovery phrase.", "{brand} Exchange | Your coins are locked. Pay 15% in tether to unlock withdrawal."]}
+  fraud_payment: {fraud: [rental, ecommerce], texts: ["Complete payment | Amount due Rs 12,000. Scan the code with any app and upload the receipt.", "Payment request | Pay token amount to hold the booking. Personal account only. Share screenshot.", "Receive money | Enter your PIN to accept Rs 8,000 from the buyer.", "Dues settlement | Pay the balance by the code below within 15 minutes."]}
+  impersonation: {fraud: [ecommerce, rental], texts: ["{brand} official store | We are the only approved seller of {brand} in India. Apply for dealership today.", "{brand} dealership | Become a petrol pump partner. Head office approval letter in two days.", "{brand} Hotels - official booking | Best price direct from the hotel. Pay in full to confirm.", "{brand} foundation | Official page of the {brand} group. Contact our director directly."]}
+  scam_landing: {fraud: [lottery], texts: ["You are visitor 1,000,000 | Spin the wheel to get your gift. Pay only the shipping.", "Winner notice | Your number was picked in the TV quiz. Rs 25,00,000 is waiting. Confirm today.", "Anniversary gift | Answer 3 questions, share with 20 friends and get a free phone.", "Scratch and win | You got a car! Pay road tax to receive the keys."]}
+  illegal_content: {fraud: [sextortion, other], texts: ["Private videos | Adults only. Leaked clips of local girls. Pay to view full.", "Night chat | Live camera with girls near you. Buy minutes.", "Documents made to order | Degree certificates and identity cards printed and delivered.", "No prescription needed | Restricted tablets sent in plain cover."]}
+  benign: {fraud: [investment, task_job, loan, ecommerce, courier, rental], texts: ["Sri Vinayaga Hardware | Paints, pipes and tools since 1988. Open 9 to 8, Sunday holiday. Visit our shop in Karur.", "Government Higher Secondary School | Admission notice, exam time table and staff list.", "Local classifieds | Post free advertisements for houses, vehicles and jobs. Never pay strangers in advance.", "City library | Search books, renew membership at the counter, reading hall timings."]}
+# Sentences that carry one detail. "suspect" = the other side's detail, "victim" = the complainant's own.
+details:
+  suspect:
+    phone:
+      english: ["The calls came from {phone}.", "He told me to save {phone} as the office number.", "\"My number is {phone}, ring me after paying,\" he said.", "I still have the chat with {phone}.", "Their senior used {phone}, now switched off.", "She gave me her personal number {phone} to win my trust."]
+      tanglish: ["{phone} la irundhu dhaan call vandhuchu.", "\"En number {phone}, save pannikonga\" nu sonnaan.", "{phone} ku call panna ippo switch off.", "Avan kudutha number {phone}.", "{phone} nu oru number la pesinaanga."]
+      tamil: ["{phone} என்ற எண்ணிலிருந்து அழைப்பு வந்தது.", "\"என் எண் {phone}, சேமித்துக்கொள்ளுங்கள்\" என்று அவர் சொன்னார்.", "அவர்கள் பயன்படுத்திய எண் {phone}.", "{phone} இப்போது அணைக்கப்பட்டுள்ளது."]
+    upi:
+      english: ["I was told to send it to {upi}.", "The money went to {upi}.", "Their code opened the ID {upi}.", "He typed {upi} on my phone himself.", "\"Pay to my ID {upi},\" she messaged."]
+      tanglish: ["{upi} ku anupa sonnaanga.", "Panam pona ID {upi}.", "\"En ID {upi} ku podunga\" nu message pannaan.", "Scan pannadhum {upi} nu kaatuchu."]
+      tamil: ["{upi} என்ற முகவரிக்குப் பணம் அனுப்பச் சொன்னார்கள்.", "பணம் சென்ற முகவரி {upi}.", "\"என் ஐடி {upi} க்குப் போடுங்கள்\" என்று செய்தி அனுப்பினார்."]
+    account:
+      english: ["The receiving account number was {account}.", "They gave account number {account} in the name of a trader.", "I made the transfer to account no {account}.", "His \"company\" account no is {account}."]
+      tanglish: ["Avanga kudutha account number {account}.", "Panam pona account no {account}.", "Company account nu solli account number {account} kuduthaanga."]
+      tamil: ["அவர்கள் கொடுத்த வங்கி கணக்கு எண் {account}.", "பணம் சென்ற கணக்கு எண் {account}."]
+    web:
+      english: ["The page was {web}.", "They made me open {web}.", "I typed everything on {web}."]
+      tanglish: ["{web} nu oru page open panna sonnaanga.", "Link {web} anupinaanga."]
+      tamil: ["{web} என்ற பக்கத்தைத் திறக்கச் சொன்னார்கள்.", "அவர்கள் அனுப்பிய இணைப்பு {web}."]
+    email:
+      english: ["The letter came from {email}.", "They answered only from {email}."]
+      tanglish: ["{email} la irundhu mail vandhuchu.", "Avanga mail id {email}."]
+      tamil: ["{email} என்ற மின்னஞ்சலிலிருந்து கடிதம் வந்தது."]
+    telegram:
+      english: ["The Telegram contact was @{telegram}.", "All orders came through Telegram @{telegram}."]
+      tanglish: ["Telegram la @{telegram} nu irundhuchu."]
+      tamil: ["டெலிகிராமில் @{telegram} என்ற பெயரில் இருந்தார்கள்."]
+  victim:
+    phone:
+      english: ["You can reach me on {phone}.", "The code came to {phone}, which I have used for ten years.", "They somehow had my number {phone}.", "I was using {phone} at that time.", "My registered mobile is {phone}.", "Please call me back at {phone} after 6 pm."]
+      tanglish: ["Enna contact panna {phone}.", "Naan use panra number {phone}.", "En number {phone} avanukku epdi therinjadhu nu theriyala.", "OTP vandhadhu en {phone} ku.", "Ennoda phone {phone}, evening ku mela kupidunga."]
+      tamil: ["என்னைத் தொடர்புகொள்ள {phone}.", "நான் பயன்படுத்தும் எண் {phone}.", "என்னுடைய கைபேசி {phone} க்கு ரகசிய எண் வந்தது.", "எனது எண் {phone}."]
+    upi:
+      english: ["I paid from {upi}.", "The amount was cut from my ID {upi}.", "Mine is {upi}.", "I normally receive salary on {upi}."]
+      tanglish: ["Naan {upi} la irundhu dhaan anupinen.", "Ennoda ID {upi}.", "En {upi} la irundhu cut aachu."]
+      tamil: ["நான் {upi} இலிருந்து பணம் செலுத்தினேன்.", "என்னுடைய ஐடி {upi}."]
+    account:
+      english: ["Rs {amt} was debited from account number {account}, which is my salary account.", "My savings account no is {account}.", "I hold account number {account} at the local branch."]
+      tanglish: ["Ennoda account number {account} la irundhu pochu.", "En salary account no {account}."]
+      tamil: ["என் சேமிப்புக் கணக்கு எண் {account}.", "என்னுடைய வங்கி கணக்கு எண் {account} இலிருந்து பணம் போனது."]
+    email:
+      english: ["I got the bank alert at {email}.", "Send updates to me at {email}.", "I had signed up with {email}."]
+      tanglish: ["En mail {email} ku alert vandhuchu.", "Enakku {email} la reply pannunga."]
+      tamil: ["எனது மின்னஞ்சல் {email}.", "{email} என்ற என் முகவரிக்கு எச்சரிக்கை வந்தது."]
+  # one sentence with both sides: _s = suspect's, _v = victim's
+  both:
+    english: ["I sent Rs {amt} from {upi_v} to {upi_s}.", "He called {phone_v} from {phone_s} eleven times.", "From my account no {account_v} it moved to account no {account_s}.", "{phone_s} kept messaging me on {phone_v}.", "The request came from {upi_s} and my {upi_v} was charged.", "They wrote from {email_s} to {email_v}."]
+    tanglish: ["{upi_v} la irundhu {upi_s} ku Rs {amt} anupinen.", "{phone_s} la irundhu en {phone_v} ku call pannaan.", "En account no {account_v} la irundhu account no {account_s} ku pochu.", "{upi_s} nu request vandhuchu, en {upi_v} la cut aachu."]
+    tamil: ["{upi_v} இலிருந்து {upi_s} க்கு ரூ {amt} அனுப்பினேன்.", "{phone_s} இலிருந்து என் {phone_v} க்கு அழைத்தார்.", "என் கணக்கு எண் {account_v} இலிருந்து கணக்கு எண் {account_s} க்குச் சென்றது."]
