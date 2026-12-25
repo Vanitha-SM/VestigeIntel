@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vestige Intel – Cyber Patrolling</title>
+<link rel="stylesheet" href="styles.css?v=0.1.2">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="loginForm" class="login-card">
+    <h1>Vestige Intel</h1>
+    <p class="muted">Evidence-explained campaign intelligence for cyber patrolling</p>
+    <label>Username <input name="username" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">Sign in</button>
+    <p id="loginErr" class="err"></p>
+    <p class="muted small">First-run passwords are in <code>data/initial_credentials.txt</code>.</p>
+  </form>
+</div>
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="brand">Vestige <span>Intel</span></div>
+    <nav id="nav">
+      <a href="#/dashboard">Dashboard</a>
+      <a href="#/queue">Patrol queue</a>
+      <a href="#/campaigns">Campaigns</a>
+      <a href="#/complaints">Complaints</a>
+      <a href="#/intel">Intelligence</a>
+      <a href="#/monitor">Monitoring</a>
+      <a href="#/notices">Notices</a>
+      <a href="#/records">Records</a>
+      <a href="#/admin">Admin</a>
+    </nav>
+    <div class="who"><span id="who"></span> <button id="logout" class="link">Sign out</button></div>
+  </header>
+  <div id="banner" class="banner"></div>
+  <main id="view"></main>
+</div>
+<div id="toast" class="toast hidden"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <form id="modalForm" class="modal-card">
+    <h3 id="modalTitle"></h3>
+    <label>Remarks <textarea id="modalText" rows="3"></textarea></label>
+    <div class="row"><span class="spacer"></span><button type="button" id="modalCancel">Cancel</button><button class="primary" type="submit">Confirm</button></div>
+  </form>
+</div>
+<script src="app.js?v=0.1.2"></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+# Known legitimate values and common infrastructure. These count for little in linking
+# and are never treated as suspect indicators on their own. Extend freely.
+
+helplines:
+  - "1930"          # National cyber crime helpline
+  - "100"
+  - "112"
+  - "+911800111109"
+  - "+911800112211"
+  - "+911800425000"
+  - "+918040448888"
+
+platform_domains:
+  - google.com
+  - youtube.com
+  - facebook.com
+  - instagram.com
+  - whatsapp.com
+  - wa.me
+  - t.me
+  - telegram.me
+  - telegram.org
+  - twitter.com
+  - x.com
+  - linkedin.com
+  - gmail.com
+  - yahoo.com
+  - outlook.com
+  - hotmail.com
+  - rediffmail.com
+  - cybercrime.gov.in
+  - gov.in
+  - nic.in
+  - bit.ly
+  - tinyurl.com
+  - play.google.com
+  - apps.apple.com
+
+# Webmail providers: an email on these domains is still a suspect identifier, but the DOMAIN is not.
+webmail_domains: [gmail.com, yahoo.com, outlook.com, hotmail.com, rediffmail.com, proton.me, protonmail.com, yandex.com]
+
+# Recognised UPI PSP handles (suffix after @). Used to tell UPI IDs from emails.
+upi_handles: [ybl, ibl, axl, okaxis, okhdfcbank, okicici, oksbi, paytm, ptyes, ptaxis, pthdfc, ptsbi, apl, yapl, upi, sbi, icici, hdfcbank, axisbank, kotak, idfcfirst, indus, federal, boi, pnb, cnrb, barodampay, unionbank, jupiteraxis, fbl, freecharge, ikwik, mbk, airtel, jio, slice, naviaxis, superyes, abfspay, waicici, wahdfcbank, wasbi, axisb]
+
+# Recognised payment gateways / processors (domain -> display name)
+payment_gateways:
+  razorpay.com: Razorpay
+  rzp.io: Razorpay
+  razorpay.me: Razorpay
+  payu.in: PayU
+  payumoney.com: PayU
+  cashfree.com: Cashfree
+  instamojo.com: Instamojo
+  imjo.in: Instamojo
+  ccavenue.com: CCAvenue
+  paytm.com: Paytm
+  paytm.me: Paytm
+  phonepe.com: PhonePe
+  stripe.com: Stripe
+  paypal.com: PayPal
+  billdesk.com: BillDesk
+  juspay.in: Juspay
+  easebuzz.in: Easebuzz
+
+# Common infrastructure: shared by countless unrelated sites.
+cdn_ip_prefixes:     # simple prefix match on dotted IPv4
+  - "104.16."
+  - "104.17."
+  - "104.18."
+  - "104.19."
+  - "104.20."
+  - "104.21."
+  - "172.64."
+  - "172.65."
+  - "172.66."
+  - "172.67."
+  - "188.114."
+  - "151.101."
+  - "13.32."
+  - "13.224."
+  - "99.84."
+cdn_ns_suffixes: [ns.cloudflare.com, domaincontrol.com, registrar-servers.com, awsdns, googledomains.com, hostinger.com, dns-parking.com, nsone.net]
+
+# Brands that look-alike detection protects (label -> official domains)
+protected_brands:
+  sbi: [sbi.co.in, onlinesbi.sbi]
+  hdfcbank: [hdfcbank.com]
+  icicibank: [icicibank.com]
+  axisbank: [axisbank.com]
+  paytm: [paytm.com]
+  phonepe: [phonepe.com]
+  amazon: [amazon.in, amazon.com]
+  flipkart: [flipkart.com]
+  tnpolice: [tnpolice.gov.in]
+  incometax: [incometax.gov.in]
+  uidai: [uidai.gov.in]
+  npci: [npci.org.in]
+  irctc: [irctc.co.in]
+  epfo: [epfindia.gov.in]
+  indiapost: [indiapost.gov.in]
+  bluedart: [bluedart.com]
+  fedex: [fedex.com]
+  zerodha: [zerodha.com]

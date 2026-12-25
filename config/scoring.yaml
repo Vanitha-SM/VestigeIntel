@@ -1,0 +1,102 @@
+# Website risk profile rules. Configurable by authorised Cyber Crime Wing personnel (Admin > Config).
+#
+# Each rule:  id, group, name, weight, requires (facts that must be known for the rule to be
+# APPLICABLE), when (condition), reason (template; {fact.name} is filled in).
+# Condition ops: lt lte gt gte eq ne in contains truthy falsy ; combinators: all / any / not.
+# "Not assessed is not clean": a rule whose required facts are unknown is excluded from the
+# denominator and listed under "could not be assessed".
+
+groups:            # group -> weight in the overall score
+  domain: 0.25
+  content: 0.30
+  payment: 0.25
+  intel: 0.20
+
+levels:            # lower bound of each risk level (percent)
+  Low: 0
+  Medium: 30
+  High: 55
+  Critical: 75
+
+# Recommended action per risk level (always subject to officer verification)
+actions:
+  Low: Monitor
+  Medium: Verify
+  High: Verify / Notice
+  Critical: Block / Notice
+
+# Decisive signals raise the overall percentage to at least this floor (listed in the UI and notice).
+# Floors never apply to domains the Wing has whitelisted as benign.
+floors:
+  - {id: F1, when: {fact: blacklist.status, op: eq, value: Confirmed Blacklisted}, min_percent: 75, reason: "Domain is on an authorised blacklist."}
+  - {id: F2, when: {fact: intel.prior_action, op: truthy}, min_percent: 60, reason: "Previous blocking/takedown action recorded."}
+  - {id: F3, when: {all: [{fact: domain.lookalike, op: truthy}, {fact: page.credential_form, op: truthy}]}, min_percent: 75, reason: "Look-alike domain collecting credentials."}
+  - {id: F4, when: {all: [{fact: intel.repeated_payment_ids, op: gte, value: 1}, {fact: intel.register_status, op: ne, value: Whitelisted or Benign}]}, min_percent: 55, reason: "Payment identifier also appears in other complaints/sites."}
+  - {id: F5, when: {all: [{fact: intel.prior_complaints, op: gte, value: 3}, {fact: intel.register_status, op: ne, value: Whitelisted or Benign}, {not: {fact: intel.shared_identifier_flag, op: truthy}}]}, min_percent: 55, reason: "Domain named in 3 or more complaints (and not flagged as a shared/decoy identifier)."}
+
+rules:
+  # ---------------- Domain & infrastructure ----------------
+  - {id: D1, group: domain, name: Domain recently registered, weight: 3, requires: [domain.age_days],
+     when: {fact: domain.age_days, op: lt, value: 90}, reason: "Domain registered {domain.age_days} days ago (threshold 90)."}
+  - {id: D2, group: domain, name: Registration details hidden / privacy protected, weight: 1, requires: [domain.privacy_protected],
+     when: {fact: domain.privacy_protected, op: truthy}, reason: "Registrant details are redacted or privacy protected."}
+  - {id: D3, group: domain, name: Suspicious or frequently changing infrastructure, weight: 2, requires: [infra.change_count],
+     when: {fact: infra.change_count, op: gte, value: 2}, reason: "Infrastructure changed {infra.change_count} times across monitoring captures."}
+  - {id: D4, group: domain, name: Hosting/IP associated with known malicious infrastructure, weight: 3, requires: [infra.malicious_ip],
+     when: {fact: infra.malicious_ip, op: truthy}, reason: "Hosting IP also serves blacklisted or actioned domains."}
+  - {id: D5, group: domain, name: Multiple suspicious domains on common infrastructure, weight: 2, requires: [infra.suspicious_neighbours],
+     when: {fact: infra.suspicious_neighbours, op: gte, value: 1}, reason: "{infra.suspicious_neighbours} other suspicious domain(s) share IP, nameservers or certificate."}
+  - {id: D6, group: domain, name: Look-alike / typosquatting domain, weight: 3, requires: [domain.lookalike],
+     when: {fact: domain.lookalike, op: truthy}, reason: "Resembles protected brand '{domain.lookalike_brand}' ({domain.lookalike_method})."}
+  - {id: D7, group: domain, name: Blacklist / threat-intelligence match, weight: 4, requires: [blacklist.status],
+     when: {fact: blacklist.status, op: in, value: [Confirmed Blacklisted, Reported, Suspected]}, reason: "Blacklist status: {blacklist.status} ({blacklist.source})."}
+  - {id: D8, group: domain, name: Suspicious SSL/certificate characteristics, weight: 1, requires: [tls.checked],
+     when: {any: [{fact: tls.self_signed, op: truthy}, {fact: tls.hostname_mismatch, op: truthy}, {fact: tls.expired, op: truthy}, {fact: tls.cert_age_days, op: lt, value: 14}, {fact: tls.missing, op: truthy}]},
+     reason: "Certificate issue: {tls.summary}."}
+  - {id: D9, group: domain, name: Frequent DNS/IP changes, weight: 1, requires: [infra.ip_change_count],
+     when: {fact: infra.ip_change_count, op: gte, value: 2}, reason: "Resolved IP changed {infra.ip_change_count} times."}
+
+  # ---------------- Website content ----------------
+  - {id: C1, group: content, name: False or misleading claims, weight: 2, requires: [page.available],
+     when: {fact: page.misleading_claims, op: truthy}, reason: "Page text: {page.misleading_claims}."}
+  - {id: C2, group: content, name: Fake government / financial / institutional identity, weight: 4, requires: [page.available],
+     when: {fact: page.impersonated_entity, op: truthy}, reason: "Presents itself as '{page.impersonated_entity}' on a non-official domain."}
+  - {id: C3, group: content, name: Unrealistic offers or returns, weight: 3, requires: [page.available],
+     when: {fact: page.unrealistic_offer, op: truthy}, reason: "Offer text: {page.unrealistic_offer}."}
+  - {id: C4, group: content, name: Urgent payment demands, weight: 2, requires: [page.available],
+     when: {fact: page.urgent_payment, op: truthy}, reason: "Urgency language: {page.urgent_payment}."}
+  - {id: C5, group: content, name: Requests for sensitive information, weight: 3, requires: [page.available],
+     when: {fact: page.sensitive_fields, op: truthy}, reason: "Form asks for: {page.sensitive_fields}."}
+  - {id: C6, group: content, name: Fake customer-support / contact information, weight: 2, requires: [page.available],
+     when: {all: [{fact: page.impersonated_entity, op: truthy}, {fact: page.personal_contact, op: truthy}]}, reason: "Support contact is a personal number/handle: {page.personal_contact}."}
+  - {id: C7, group: content, name: Fake login or credential collection page, weight: 4, requires: [page.available],
+     when: {fact: page.credential_form, op: truthy}, reason: "Page contains a password/OTP collection form."}
+  - {id: C8, group: content, name: Inconsistent branding / domain identity, weight: 2, requires: [page.available],
+     when: {fact: page.brand_mismatch, op: truthy}, reason: "Branding '{page.brand_mismatch}' does not match the domain."}
+  - {id: C9, group: content, name: Suspicious redirects or cloaking, weight: 2, requires: [page.redirect_checked],
+     when: {any: [{fact: page.cross_domain_redirect, op: truthy}, {fact: page.cloaking, op: truthy}]}, reason: "{page.redirect_summary}"}
+  - {id: C10, group: content, name: Newly created website with high-risk content, weight: 2, requires: [domain.age_days, page.available],
+     when: {all: [{fact: domain.age_days, op: lt, value: 180}, {fact: page.high_risk_content, op: truthy}]}, reason: "Domain under 180 days old and serves high-risk content."}
+  - {id: C11, group: content, name: Content matches previously reported fraudulent websites, weight: 3, requires: [kit.checked],
+     when: {fact: kit.matches_known_fraud, op: truthy}, reason: "Kit DNA matches known fraudulent site(s): {kit.matches_known_fraud}."}
+
+  # ---------------- Payment (website view; detailed 16-flag score in payment_flags.yaml) ----------------
+  - {id: P1, group: payment, name: Anonymous fund transfer, weight: 3, requires: [payment.evaluated], when: {fact: payment.anonymous, op: truthy}, reason: "{payment.anonymous}"}
+  - {id: P2, group: payment, name: Personal account/UPI used for commercial claims, weight: 3, requires: [payment.evaluated], when: {fact: payment.personal_account, op: truthy}, reason: "{payment.personal_account}"}
+  - {id: P3, group: payment, name: Unrelated beneficiary, weight: 2, requires: [payment.evaluated], when: {fact: payment.unrelated_beneficiary, op: truthy}, reason: "{payment.unrelated_beneficiary}"}
+  - {id: P4, group: payment, name: Suspicious payment gateway, weight: 2, requires: [payment.evaluated], when: {fact: payment.unidentified_gateway, op: truthy}, reason: "{payment.unidentified_gateway}"}
+  - {id: P5, group: payment, name: Illegal/unauthorised gateway integration, weight: 2, requires: [payment.evaluated], when: {fact: payment.unauthorised_gateway, op: truthy}, reason: "{payment.unauthorised_gateway}"}
+  - {id: P6, group: payment, name: Payment-domain mismatch, weight: 2, requires: [payment.evaluated], when: {fact: payment.gateway_domain_mismatch, op: truthy}, reason: "{payment.gateway_domain_mismatch}"}
+  - {id: P7, group: payment, name: Cryptocurrency-only payment, weight: 3, requires: [payment.evaluated], when: {fact: payment.crypto_only, op: truthy}, reason: "{payment.crypto_only}"}
+  - {id: P8, group: payment, name: Gift-card payment request, weight: 3, requires: [payment.evaluated], when: {fact: payment.gift_card, op: truthy}, reason: "{payment.gift_card}"}
+  - {id: P9, group: payment, name: Suspicious QR/payment link, weight: 2, requires: [payment.evaluated], when: {any: [{fact: payment.qr_unidentified, op: truthy}, {fact: payment.link_suspicious_domain, op: truthy}]}, reason: "{payment.qr_or_link_summary}"}
+  - {id: P10, group: payment, name: Multiple unexplained payment identifiers, weight: 2, requires: [payment.evaluated], when: {fact: payment.multiple_ids, op: truthy}, reason: "{payment.multiple_ids}"}
+
+  # ---------------- Intelligence correlation ----------------
+  - {id: I1, group: intel, name: Previous NCRP complaints, weight: 3, requires: [intel.prior_complaints], when: {fact: intel.prior_complaints, op: gte, value: 2}, reason: "Named in {intel.prior_complaints} complaints."}
+  - {id: I2, group: intel, name: Previous internal reports, weight: 2, requires: [intel.register_status], when: {fact: intel.register_status, op: in, value: [Previously Reported, Under Monitoring]}, reason: "Register status: {intel.register_status}."}
+  - {id: I3, group: intel, name: Previous blocking/takedown action, weight: 4, requires: [intel.register_status], when: {fact: intel.prior_action, op: truthy}, reason: "Previously actioned: {intel.prior_action}."}
+  - {id: I4, group: intel, name: Association with blacklisted domains, weight: 3, requires: [intel.related_checked], when: {fact: intel.related_blacklisted, op: truthy}, reason: "Related blacklisted domains: {intel.related_blacklisted}."}
+  - {id: I5, group: intel, name: Association with known malicious infrastructure, weight: 2, requires: [infra.malicious_ip], when: {fact: infra.malicious_ip, op: truthy}, reason: "Shares hosting with actioned/blacklisted domains."}
+  - {id: I6, group: intel, name: Similarity to known fraudulent websites, weight: 3, requires: [kit.checked], when: {fact: kit.matches_known_fraud, op: truthy}, reason: "Kit family match: {kit.matches_known_fraud}."}
+  - {id: I7, group: intel, name: Repeated use of the same payment identifiers, weight: 4, requires: [intel.repeated_payment_checked], when: {fact: intel.repeated_payment_ids, op: gte, value: 1}, reason: "{intel.repeated_payment_detail}"}

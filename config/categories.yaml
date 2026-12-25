@@ -1,0 +1,40 @@
+# Website types (requirement k) and fraud types. Add categories here; no code change needed.
+# Keyword lists match page text, complaint narrative and URL (lowercased). English + common Tanglish.
+# `signals` are facts that add evidence for the category.
+
+website_types:
+  - {id: phishing, name: Phishing website, keywords: [verify your account, kyc update, login to continue, account suspended, re-activate], signals: [page.credential_form]}
+  - {id: fake_gov, name: Fake government website, keywords: [government of india, police department, cyber cell, refund of fine, challan, income tax refund, ministry], signals: [page.gov_impersonation]}
+  - {id: fake_bank, name: Fake banking/financial website, keywords: [net banking, kyc, debit card, account blocked, pan update, reward points, sbi, hdfc, icici], signals: [page.bank_impersonation]}
+  - {id: fake_investment, name: Fake investment/trading website, keywords: [daily returns, guaranteed profit, trading, ipo, stock tips, double your money, roi, vip group, invest]}
+  - {id: fake_loan, name: Fake loan website, keywords: [instant loan, loan approved, processing fee, no cibil, loan app, emi]}
+  - {id: fake_job, name: Fake job/recruitment website, keywords: [part time job, work from home, task, like and earn, recharge task, prepaid task, salary per day, registration fee]}
+  - {id: fake_ecommerce, name: Fake e-commerce/shopping website, keywords: [big sale, 90% off, add to cart, cash on delivery not available, festive offer, iphone at]}
+  - {id: fake_support, name: Fake customer-care/support website, keywords: [customer care, helpline, toll free, support number, refund desk]}
+  - {id: fake_service, name: Fake service-provider website, keywords: [electricity bill, connection will be disconnected, courier, parcel, delivery failed, customs]}
+  - {id: fake_social_login, name: Fake social-media/login page, keywords: [instagram login, facebook login, copyright violation, blue tick, verify badge]}
+  - {id: malware, name: Malware/malicious download website, keywords: [download apk, install app, .apk, enable unknown sources, screen share, anydesk]}
+  - {id: gambling, name: Gambling/betting-related website, keywords: [betting, casino, colour prediction, aviator, satta, rummy, cricket id]}
+  - {id: crypto_scam, name: Cryptocurrency/virtual-asset scam website, keywords: [usdt, bitcoin, crypto mining, wallet address, trc20, token presale]}
+  - {id: fraud_payment, name: Fraudulent payment website, keywords: [pay now, scan and pay, upi id, payment pending, clear dues]}
+  - {id: impersonation, name: Impersonation website, keywords: [official website, authorised dealer, franchise], signals: [page.impersonated_entity]}
+  - {id: scam_landing, name: Scam/fraud landing page, keywords: [congratulations, you have won, claim now, lucky draw, limited slots]}
+  - {id: illegal_content, name: Illegal content website, keywords: []}
+  - {id: fake_website, name: Fake website, keywords: []}
+  - {id: other_fraud, name: Other cyber-fraud website, keywords: []}
+  - {id: undetermined, name: Suspicious website – category undetermined, keywords: []}
+  - {id: benign, name: Benign/legitimate website, keywords: []}
+
+fraud_types:
+  - {id: investment, name: Investment/trading fraud, keywords: [invest, trading, profit, returns, ipo, stock, share market, vip group, double, crypto trading, panam double, laabam]}
+  - {id: task_job, name: Part-time job / task fraud, keywords: [part time, part-time, task, like and earn, rating task, youtube like, prepaid task, work from home, job offer, velai, registration fee]}
+  - {id: loan, name: Loan app / loan fraud, keywords: [loan, processing fee, emi, cibil, loan app, morphed, harass]}
+  - {id: kyc_banking, name: KYC / banking impersonation, keywords: [kyc, pan update, account blocked, otp, debit card, credit card, reward points, bank manager, net banking]}
+  - {id: digital_arrest, name: Digital arrest / authority impersonation, keywords: [digital arrest, cbi, police, customs, narcotics, money laundering, arrest warrant, ed officer, video call]}
+  - {id: courier, name: Courier / parcel fraud, keywords: [courier, parcel, delivery, shipment, fedex, bluedart, customs duty, re-delivery]}
+  - {id: ecommerce, name: Online shopping fraud, keywords: [order, shopping, sale, product, cash on delivery, ordered, mobile phone offer, website la order]}
+  - {id: customer_care, name: Fake customer care, keywords: [customer care, helpline number, refund, google search number, toll free]}
+  - {id: sextortion, name: Sextortion / video call blackmail, keywords: [nude, video call, blackmail, morphed video, viral pannuven]}
+  - {id: lottery, name: Lottery / prize fraud, keywords: [lottery, prize, lucky draw, won, kbc, gift]}
+  - {id: rental, name: Rental / accommodation fraud, keywords: [rent, house owner, advance, flat, accommodation, pg, army officer rent]}
+  - {id: other, name: Other cyber fraud, keywords: []}

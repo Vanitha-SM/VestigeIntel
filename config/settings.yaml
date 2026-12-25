@@ -1,0 +1,70 @@
+# Vestige Intel runtime settings. Paths are relative to the project root.
+app:
+  name: Vestige Intel
+  host: 127.0.0.1
+  port: 8000
+  data_dir: data            # SQLite DB, evidence vault and exports live here (git-ignored)
+  session_hours: 8
+
+network:
+  # Live lookups send requests to third parties. Keep false on air-gapped desks;
+  # the demo then uses clearly labelled fixture data (sample_data/intel_fixtures.json).
+  allow_live_lookups: false
+  # Live capture visits suspect sites. Only enable with legal authorisation and controlled egress.
+  allow_external_capture: false
+  timeout_seconds: 12
+  max_redirects: 8
+  max_body_bytes: 3000000
+  user_agents:
+    desktop: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+    mobile: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
+
+# Offline demo: these suspect domains are served by mock_sites/server.py on loopback.
+# Records captured this way are marked capture_mode=demo_replica. Remove the block for live use.
+demo_hosts:
+  enabled: true
+  base_url: http://127.0.0.1:8765
+  map:
+    tnpolice-refund.in: /tnpolice-refund
+    sbi-kyc-update.co: /sbi-kyc
+    sbl-kyc-update.co: /sbi-kyc
+    quickprofit-trade.xyz: /quickprofit
+    quickprofit-trade.top: /quickprofit-v2
+    parttime-taskhub.site: /taskhub
+    taskhub-earn.online: /taskhub-v2
+    instaloan-now.in: /instaloan
+    shared-info-portal.in: /info-portal
+    amazon-festive-deals.shop: /shop
+    cloak-rewards.click: /cloak
+    secure-verify.site: /captcha
+    mega-offer-expired.in: /expired
+
+llm:
+  enabled: false            # switch on when Ollama runs locally (see docs/HANDOVER.md)
+  base_url: http://127.0.0.1:11434
+  model: llama3.1:8b
+  timeout_seconds: 60
+
+planner:
+  # Bounded follow-up planner: every URL gets the primary capture; these caps limit extra steps.
+  max_followups_per_url: 5
+  max_same_site_pages: 2
+  enable_second_profile: true
+  enable_qr_decode: true
+  enable_domain_lookups: true
+  use_browser_screenshots: true   # uses Playwright Chromium when installed; recorded when absent
+
+monitoring:
+  interval_minutes: 0       # 0 = officer-triggered only; >0 starts a background scheduler
+
+# Public threat feeds pulled on demand (only when network.allow_live_lookups is true).
+# Authorised internal lists can be uploaded instead in the UI (Intelligence > Import blacklist).
+threat_feeds:
+  - {name: OpenPhish (community), url: "https://openphish.com/feed.txt", confidence: 0.7, status: Reported, reason: "phishing URL feed"}
+  - {name: Phishing Army, url: "https://phishing.army/download/phishing_army_blocklist.txt", confidence: 0.6, status: Reported, reason: "phishing domain blocklist"}
+
+roles:
+  # Role -> permissions. Add roles here without code changes.
+  analyst: [ingest, view, review, capture, export, view_evidence]
+  authorised_officer: [ingest, view, review, capture, export, view_evidence, approve_notice, view_complainant_pii]
+  admin: [view, manage_users, view_audit, edit_config]

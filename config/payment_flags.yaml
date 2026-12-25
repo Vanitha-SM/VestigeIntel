@@ -1,0 +1,21 @@
+# The 16 payment red flags from requirement (g), scored per requirement (h).
+# Weights are relative; percentage = fired weight / applicable weight. Not-evaluable flags are listed, not counted.
+levels: {Low: 0, Medium: 25, High: 50, Critical: 75}
+
+flags:
+  - {id: PF1,  name: Anonymous fund transfer mechanisms, weight: 4, requires: [payment.evaluated], when: {fact: payment.anonymous, op: truthy}, reason: "{payment.anonymous}"}
+  - {id: PF2,  name: Payment to personal/individual bank account, weight: 4, requires: [payment.evaluated], when: {fact: payment.personal_account, op: truthy}, reason: "{payment.personal_account}"}
+  - {id: PF3,  name: Payment to unrelated third-party account, weight: 3, requires: [payment.evaluated], when: {fact: payment.unrelated_beneficiary, op: truthy}, reason: "{payment.unrelated_beneficiary}"}
+  - {id: PF4,  name: UPI ID inconsistent with claimed business/entity, weight: 3, requires: [payment.has_upi], when: {fact: payment.upi_brand_mismatch, op: truthy}, reason: "{payment.upi_brand_mismatch}"}
+  - {id: PF5,  name: Multiple unrelated UPI IDs/accounts, weight: 2, requires: [payment.evaluated], when: {fact: payment.multiple_ids, op: truthy}, reason: "{payment.multiple_ids}"}
+  - {id: PF6,  name: Payment links redirecting to unknown/suspicious domains, weight: 3, requires: [payment.evaluated], when: {fact: payment.link_suspicious_domain, op: truthy}, reason: "{payment.link_suspicious_domain}"}
+  - {id: PF7,  name: Suspicious or unidentified payment gateway, weight: 2, requires: [payment.evaluated], when: {fact: payment.unidentified_gateway, op: truthy}, reason: "{payment.unidentified_gateway}"}
+  - {id: PF8,  name: Illegal or unauthorised gateway integration, weight: 3, requires: [payment.evaluated], when: {fact: payment.unauthorised_gateway, op: truthy}, reason: "{payment.unauthorised_gateway}"}
+  - {id: PF9,  name: Payment gateway/domain mismatch, weight: 2, requires: [payment.evaluated], when: {fact: payment.gateway_domain_mismatch, op: truthy}, reason: "{payment.gateway_domain_mismatch}"}
+  - {id: PF10, name: Payment page hosted on a different suspicious domain, weight: 3, requires: [payment.evaluated], when: {fact: payment.offsite_payment_page, op: truthy}, reason: "{payment.offsite_payment_page}"}
+  - {id: PF11, name: Cryptocurrency-only or difficult-to-trace payment, weight: 4, requires: [payment.evaluated], when: {fact: payment.crypto_only, op: truthy}, reason: "{payment.crypto_only}"}
+  - {id: PF12, name: Payment through gift cards/vouchers, weight: 4, requires: [payment.evaluated], when: {fact: payment.gift_card, op: truthy}, reason: "{payment.gift_card}"}
+  - {id: PF13, name: QR code with unidentified beneficiary, weight: 3, requires: [payment.has_qr], when: {fact: payment.qr_unidentified, op: truthy}, reason: "{payment.qr_unidentified}"}
+  - {id: PF14, name: Payment method inconsistent with claimed business, weight: 3, requires: [payment.evaluated], when: {fact: payment.method_business_mismatch, op: truthy}, reason: "{payment.method_business_mismatch}"}
+  - {id: PF15, name: Repeated changes in payment identifiers, weight: 2, requires: [payment.change_checked], when: {fact: payment.identifier_changes, op: truthy}, reason: "{payment.identifier_changes}"}
+  - {id: PF16, name: Payment details embedded in images/text instead of a payment interface, weight: 2, requires: [payment.evaluated], when: {fact: payment.details_in_image_or_text, op: truthy}, reason: "{payment.details_in_image_or_text}"}

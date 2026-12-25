@@ -1,0 +1,489 @@
+{
+  "quickprofit-trade.xyz": {
+    "rdap": {
+      "registrar": "NameCheapish Registrar (sample)",
+      "created_days_ago": 41,
+      "expires_in_days": 324,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "203.0.113.10"
+      ],
+      "NS": [
+        "ns1.bulkdns-host.net",
+        "ns2.bulkdns-host.net"
+      ],
+      "MX": []
+    },
+    "ip": "203.0.113.10",
+    "asn": {
+      "asn": "AS64500",
+      "org": "Sample VPS Hosting",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 20,
+      "fingerprint": "aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "quickprofit-trade.top": {
+    "rdap": {
+      "registrar": "NameCheapish Registrar (sample)",
+      "created_days_ago": 6,
+      "expires_in_days": 359,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "203.0.113.10"
+      ],
+      "NS": [
+        "ns1.bulkdns-host.net",
+        "ns2.bulkdns-host.net"
+      ],
+      "MX": []
+    },
+    "ip": "203.0.113.10",
+    "asn": {
+      "asn": "AS64500",
+      "org": "Sample VPS Hosting",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 5,
+      "fingerprint": "aa22aa22aa22aa22aa22aa22aa22aa22aa22aa22aa22aa22aa22aa22aa22aa22",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "parttime-taskhub.site": {
+    "rdap": {
+      "registrar": "Budget Domains (sample)",
+      "created_days_ago": 75,
+      "expires_in_days": 290,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "198.51.100.20"
+      ],
+      "NS": [
+        "ns1.cheapdnshost.net",
+        "ns2.cheapdnshost.net"
+      ],
+      "MX": []
+    },
+    "ip": "198.51.100.20",
+    "asn": {
+      "asn": "AS64501",
+      "org": "Offshore Hosting (sample)",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 30,
+      "fingerprint": "bb11bb11bb11bb11bb11bb11bb11bb11bb11bb11bb11bb11bb11bb11bb11bb11",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "taskhub-earn.online": {
+    "rdap": {
+      "registrar": "Budget Domains (sample)",
+      "created_days_ago": 12,
+      "expires_in_days": 353,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "198.51.100.21"
+      ],
+      "NS": [
+        "ns1.cheapdnshost.net",
+        "ns2.cheapdnshost.net"
+      ],
+      "MX": []
+    },
+    "ip": "198.51.100.21",
+    "asn": {
+      "asn": "AS64501",
+      "org": "Offshore Hosting (sample)",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 10,
+      "fingerprint": "bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22bb22",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "sbi-kyc-update.co": {
+    "rdap": {
+      "registrar": "Budget Domains (sample)",
+      "created_days_ago": 9,
+      "expires_in_days": 356,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "192.0.2.44"
+      ],
+      "NS": [
+        "ana.ns.cloudflare.com",
+        "rick.ns.cloudflare.com"
+      ],
+      "MX": []
+    },
+    "ip": "192.0.2.44",
+    "asn": {
+      "asn": "AS64502",
+      "org": "Sample Cloud Hosting",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 8,
+      "fingerprint": "cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "sbl-kyc-update.co": {
+    "rdap": {
+      "registrar": "Budget Domains (sample)",
+      "created_days_ago": 3,
+      "expires_in_days": 362,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "192.0.2.44"
+      ],
+      "NS": [
+        "ana.ns.cloudflare.com",
+        "rick.ns.cloudflare.com"
+      ],
+      "MX": []
+    },
+    "ip": "192.0.2.44",
+    "asn": {
+      "asn": "AS64502",
+      "org": "Sample Cloud Hosting",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 2,
+      "fingerprint": "cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11cc11",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "tnpolice-refund.in": {
+    "rdap": {
+      "registrar": "IN Registrar (sample)",
+      "created_days_ago": 18,
+      "expires_in_days": 347,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "104.21.44.10"
+      ],
+      "NS": [
+        "ana.ns.cloudflare.com",
+        "rick.ns.cloudflare.com"
+      ],
+      "MX": []
+    },
+    "ip": "104.21.44.10",
+    "asn": {
+      "asn": "AS13335",
+      "org": "Cloudflare, Inc.",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "Google Trust Services (sample)",
+      "issued_days_ago": 15,
+      "fingerprint": "dd11dd11dd11dd11dd11dd11dd11dd11dd11dd11dd11dd11dd11dd11dd11dd11",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "instaloan-now.in": {
+    "rdap": {
+      "registrar": "IN Registrar (sample)",
+      "created_days_ago": 120,
+      "expires_in_days": 245,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "104.21.87.3"
+      ],
+      "NS": [
+        "ana.ns.cloudflare.com",
+        "rick.ns.cloudflare.com"
+      ],
+      "MX": []
+    },
+    "ip": "104.21.87.3",
+    "asn": {
+      "asn": "AS13335",
+      "org": "Cloudflare, Inc.",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "Google Trust Services (sample)",
+      "issued_days_ago": 60,
+      "fingerprint": "ee11ee11ee11ee11ee11ee11ee11ee11ee11ee11ee11ee11ee11ee11ee11ee11",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "shared-info-portal.in": {
+    "rdap": {
+      "registrar": "IN Registrar (sample)",
+      "created_days_ago": 2900,
+      "expires_in_days": 20,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": false,
+      "registrant": {
+        "org": "Sample Org"
+      }
+    },
+    "dns": {
+      "A": [
+        "198.51.100.200"
+      ],
+      "NS": [
+        "ns1.portalhost.net",
+        "ns2.portalhost.net"
+      ],
+      "MX": [
+        "mail.shared-info-portal.in"
+      ]
+    },
+    "ip": "198.51.100.200",
+    "asn": {
+      "asn": "AS64510",
+      "org": "Portal Hosting (sample)",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "DigiCert-like CA (sample)",
+      "issued_days_ago": 200,
+      "fingerprint": "ff11ff11ff11ff11ff11ff11ff11ff11ff11ff11ff11ff11ff11ff11ff11ff11",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "amazon-festive-deals.shop": {
+    "rdap": {
+      "registrar": "Budget Domains (sample)",
+      "created_days_ago": 14,
+      "expires_in_days": 351,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "104.21.87.3"
+      ],
+      "NS": [
+        "ana.ns.cloudflare.com",
+        "rick.ns.cloudflare.com"
+      ],
+      "MX": []
+    },
+    "ip": "104.21.87.3",
+    "asn": {
+      "asn": "AS13335",
+      "org": "Cloudflare, Inc.",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 13,
+      "fingerprint": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "cloak-rewards.click": {
+    "rdap": {
+      "registrar": "Budget Domains (sample)",
+      "created_days_ago": 5,
+      "expires_in_days": 360,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "203.0.113.77"
+      ],
+      "NS": [
+        "ns1.bulkdns-host.net",
+        "ns2.bulkdns-host.net"
+      ],
+      "MX": []
+    },
+    "ip": "203.0.113.77",
+    "asn": {
+      "asn": "AS64500",
+      "org": "Sample VPS Hosting",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 4,
+      "fingerprint": "ac12ac12ac12ac12ac12ac12ac12ac12ac12ac12ac12ac12ac12ac12ac12ac12",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "secure-verify.site": {
+    "rdap": {
+      "registrar": "Budget Domains (sample)",
+      "created_days_ago": 30,
+      "expires_in_days": 335,
+      "status": [
+        "client transfer prohibited"
+      ],
+      "abuse_email": "abuse@registrar.example",
+      "privacy_protected": true,
+      "registrant": {
+        "org": "Privacy service (sample)"
+      }
+    },
+    "dns": {
+      "A": [
+        "203.0.113.90"
+      ],
+      "NS": [
+        "ns1.bulkdns-host.net",
+        "ns2.bulkdns-host.net"
+      ],
+      "MX": []
+    },
+    "ip": "203.0.113.90",
+    "asn": {
+      "asn": "AS64500",
+      "org": "Sample VPS Hosting",
+      "country": "US"
+    },
+    "tls": {
+      "issuer": "R3 Free CA (sample)",
+      "issued_days_ago": 25,
+      "fingerprint": "ad12ad12ad12ad12ad12ad12ad12ad12ad12ad12ad12ad12ad12ad12ad12ad12",
+      "self_signed": false,
+      "hostname_mismatch": false
+    }
+  },
+  "mega-offer-expired.in": {
+    "rdap": {
+      "registrar": "IN Registrar (sample)",
+      "created_days_ago": 400,
+      "expires_in_days": -10,
+      "status": [
+        "redemption period"
+      ]
+    },
+    "dns": {
+      "A": [
+        "192.0.2.250"
+      ],
+      "NS": [
+        "ns1.parking-sample.net"
+      ],
+      "MX": []
+    },
+    "ip": "192.0.2.250",
+    "asn": {
+      "asn": "AS64511",
+      "org": "Parking Service (sample)",
+      "country": "US"
+    },
+    "tls": {
+      "missing": true,
+      "error": "no certificate"
+    }
+  }
+}

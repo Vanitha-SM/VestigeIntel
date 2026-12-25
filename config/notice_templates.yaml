@@ -1,0 +1,45 @@
+# Draft notice templates. Wording is a placeholder for the Legal Section to replace.
+# Vestige Intel never sends a notice; it produces a DRAFT for the specially authorised officer.
+watermark: "DRAFT – for review by the specially authorised officer and legal vetting. Not sent."
+authority_block: |
+  [Designation of the specially authorised officer]
+  Cyber Crime Wing, Tamil Nadu Police
+  [Address / contact]
+header: "Notice under Section 79(3)(b) of the Information Technology Act, 2000"
+default_template: generic
+templates:
+  generic:
+    justification: >-
+      The resource identified below has been examined by the Cyber Crime Wing in connection with
+      complaints received through the National Cyber Crime Reporting Portal. On human verification it
+      has been classified as "{classification}". The material is being used to facilitate an unlawful act.
+  phishing:
+    justification: >-
+      The resource below imitates a legitimate service to collect credentials or one-time passwords
+      from members of the public. Verified classification: "{classification}".
+  fake_investment:
+    justification: >-
+      The resource below solicits deposits with promises of unrealistic returns and directs payments
+      to accounts not associated with any registered entity. Verified classification: "{classification}".
+  fake_gov:
+    justification: >-
+      The resource below falsely presents itself as a Government or law-enforcement authority.
+      Verified classification: "{classification}".
+  fake_job:
+    justification: >-
+      The resource below recruits members of the public into paid "tasks" and collects fees or deposits
+      under false pretences. Verified classification: "{classification}".
+  fake_loan:
+    justification: >-
+      The resource below offers loans subject to advance fees and is linked to complaints of extortion.
+      Verified classification: "{classification}".
+# website_type id -> template key (unlisted types fall back to default_template)
+type_map:
+  phishing: phishing
+  fake_bank: phishing
+  fake_social_login: phishing
+  fake_investment: fake_investment
+  crypto_scam: fake_investment
+  fake_gov: fake_gov
+  fake_job: fake_job
+  fake_loan: fake_loan
