@@ -40,26 +40,49 @@ Linking time: ~0.25 s per 193 complaints. Capture on the demo replicas: ~4.6 s p
 * **Specificity weighting** has no measurable effect here, because the generator's shared infrastructure is already neutralised by the "same-domain attributes are not independent evidence" rule and its helplines are not phone-shaped. It matters on real data with CDN-hosted unrelated sites reached through different domains; we did not tune the generator to show it.
 * Remaining recall loss: complaints that report **no identifier at all**, and an operation whose two scripts make its Telegram handle look like a shared contact (held for review by design: one officer click on *Genuine* releases it).
 
-## Officer questions: does the order matter?
-`python -m bench.questions` simulates an officer who answers from ground truth and is always right. F1 after N answers,
-20 held-out datasets (seeds 400-419, about 13 open questions each). The ordering was set on seeds 7, 11, 23, 42, 99.
+## Officer questions
+`python -m bench.questions` simulates an officer who answers from ground truth and is always right. Results are means over 20
+held-out datasets (seeds 500-519, about 12 open questions each), run once after the code was committed. The ordering was set on
+seeds 7, 11, 23, 42, 99.
 
-| Order | 0 | 1 | 2 | 3 | 5 | 10 |
-|---|---:|---:|---:|---:|---:|---:|
-| **Ranked by expected effect** | 0.922 | 0.913 | 0.926 | 0.932 | **0.943** | **0.955** |
-| Largest group first (simple rule) | 0.922 | 0.932 | 0.933 | 0.943 | 0.946 | 0.958 |
-| Random (mean of 10 orders) | 0.922 | 0.924 | 0.925 | 0.927 | 0.929 | 0.939 |
+"Not the same" about a shared phone or website has two possible meanings, on two buttons:
+* **Shared** ("Not the same - don't link on this alone"): links resting only on it are dropped; it still supports other evidence.
+* **Excluded** ("Decoy - exclude everywhere"): it is ignored as evidence everywhere. This was the only meaning before.
 
-* From the second answer on, the ranked order beats random order on average. After 3 answers it is ahead on 14 of 20 datasets and behind on 6.
-* **The first ranked answer lowers F1 on average (0.922 to 0.913).** The likely cause is that answering "not the same" for a shared
-  phone or portal removes it everywhere, including between complaints of the operation that really used it. Not yet investigated per dataset.
-* **It does not beat the simple "largest group first" rule**, which is ahead at every step. What the ranking adds over
-  that rule is the preview of each answer, not a better score.
-* Questions about names and codes shared by two groups (a group name, code word or agent name) matter most for the gain. Our
-  generator gives operations such names and writes them in capitals; how often real complaints do is unknown.
-* An earlier version counted any rare word, not only names and codes. On its own held-out seeds (300-319) it scored 0.937 after five
-  answers against 0.923 for random. It was replaced because it asked about ordinary words such as "sent" on the small demo dataset.
+| After N answers | Metric | Shared: ranked | Shared: largest first | Shared: random | Excluded: ranked | Excluded: largest first | Excluded: random |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 0 | F1 | 0.922 | 0.922 | 0.922 | 0.922 | 0.922 | 0.922 |
+| | Precision | 0.995 | 0.995 | 0.995 | 0.995 | 0.995 | 0.995 |
+| | Recall | 0.861 | 0.861 | 0.861 | 0.861 | 0.861 | 0.861 |
+| | False merges | 1.25 | 1.25 | 1.25 | 1.25 | 1.25 | 1.25 |
+| 1 | F1 | 0.940 | 0.938 | 0.925 | 0.940 | 0.938 | 0.924 |
+| | Precision | 0.995 | 0.995 | 0.995 | 0.997 | 0.995 | 0.996 |
+| | Recall | 0.893 | 0.889 | 0.867 | 0.890 | 0.889 | 0.865 |
+| | False merges | 1.25 | 1.25 | 1.25 | 1.05 | 1.25 | 1.16 |
+| 5 | F1 | 0.961 | 0.960 | 0.941 | 0.960 | 0.951 | 0.936 |
+| | Precision | 0.996 | 0.996 | 0.996 | 0.999 | 0.997 | 0.998 |
+| | Recall | 0.931 | 0.928 | 0.895 | 0.925 | 0.912 | 0.886 |
+| | False merges | 1.25 | 1.25 | 1.25 | 0.70 | 0.55 | 0.84 |
+| 10 | F1 | **0.971** | 0.968 | 0.958 | 0.965 | 0.961 | 0.950 |
+| | Precision | 0.996 | 0.996 | 0.996 | **1.000** | 1.000 | 0.999 |
+| | Recall | **0.948** | 0.943 | 0.924 | 0.934 | 0.928 | 0.908 |
+| | False merges | 1.25 | 1.25 | 1.25 | **0.00** | 0.00 | 0.31 |
+
+False merges = predicted groups that contain complaints from more than one operation, per dataset. "Excluded: ranked" uses today's
+ordering, which differs slightly from the ordering before this change.
+
+* **The shared meaning keeps more true links; exclusion removes false merges.** With "shared", F1 and recall are equal or higher, but
+  answering questions never reduces the 1.25 false merges per dataset. With exclusion they reach zero after ten answers.
+* The F1 gain is small: 0.001 after five ranked answers and 0.006 after ten.
+* The first ranked answer lowers F1 on 0 of 20 datasets with "shared" and 2 of 20 with exclusion.
+* Ranked order and largest-group-first are practically tied. Both beat random order. Do not claim a ranking advantage.
+* **Payment IDs keep the exclusion meaning, and that path is untested here:** the generator never shares a payment ID between
+  different operations, so the simulated officer never answers "not the same" for one.
+* Questions about names and codes shared by two groups matter most for the gain. Our generator gives operations such names and writes
+  them in capitals; how often real complaints do is unknown.
 * A real officer will sometimes answer wrongly or not know. That is not simulated.
+* Earlier versions used seeds 300-319 and 400-419 once each. On 400-419 the first ranked answer lowered mean F1 from 0.922 to 0.913,
+  because "not the same" then deleted the contact as evidence inside the operation that really used it. That led to this change.
 
 ## External check: CYBERTRACE hard mode
 We ran our linker on the 100-complaint "hard mode" file that a rival project publishes with ground truth. The file is not
@@ -92,4 +115,4 @@ downloads anything and stops with an error if the model is missing. **No model h
 ## Caveats (please keep these when quoting numbers)
 * The generator and the linker were written by the same team; the benchmark shows the mechanism works on the failure modes we know about, not real-world accuracy.
 * Extraction F1 on generated text is near-perfect by construction. Measure it on an annotated sample of real NCRP narratives before quoting.
-* Thresholds in `config/linking.yaml` were set once and then evaluated across five seeds; they were not grid-searched against these seeds. The question settings were chosen on these five seeds and tested on seeds 400-419.
+* Thresholds in `config/linking.yaml` were set once and then evaluated across five seeds; they were not grid-searched against these seeds. The question settings were chosen on these five seeds and tested on held-out seeds.

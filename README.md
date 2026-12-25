@@ -24,7 +24,7 @@ no model training required.
 | **Tiered links** | One strong identifier = *suspected*; two independent kinds of evidence = *strong*. Weak links are shown for context only. | `Linker._tier` |
 | **Following rotation** | Kit DNA (text-free page-structure fingerprint), look-alike sibling domains and identifier-masked narrative similarity link waves of an operation that rotated its identifiers. Site attributes reached through the *same* domain are not double-counted. | `kitdna.py`, `lookalike.py`, `text.py` |
 | **Ranked officer questions** | Links the system can't settle become questions, ordered by expected effect. Each shows exactly which complaints either answer would merge or split. Similar wording alone never merges two groups; it raises a question. | `vestige/questions.py`, Campaigns screen |
-| **Officer control** | Remove/confirm any link; mark any identifier decoy/genuine; campaigns recompute in well under a second. | Campaigns screen, `/api/links/override` |
+| **Officer control** | Remove/confirm any link; mark a contact as genuine, shared (never links alone) or decoy (ignored everywhere); campaigns recompute in well under a second. | Campaigns screen, `/api/links/override` |
 | **Bounded planner** | Every URL gets a read-only primary capture; the planner then *chooses* follow-ups (mobile profile for cloaking, same-site payment pages, QR decoding, RDAP/DNS/TLS) within caps and logs every decision with its reason. | `vestige/planner.py` |
 
 ### Benchmark (synthetic, 5 seeds, ~193 complaints each) — `python -m bench.evaluate`
@@ -36,8 +36,8 @@ no model training required.
 | Connected-component (complaint identifiers only) | 0.687 | 0.814 | 0.745 | 18.8 |
 | Infrastructure-only | 0.079 | 0.288 | 0.123 | 75.8 |
 
-In a simulation on 20 held-out datasets, five officer answers in ranked order lifted F1 from 0.922 to 0.943, against 0.929 in random order.
-A simple largest-group-first order did slightly better (0.946). Ablations, method and caveats (we wrote the generator too) are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+In a simulation on 20 held-out datasets, five officer answers in ranked order lifted F1 from 0.922 to 0.961, against 0.941 in random order.
+A simple largest-group-first order did the same (0.960). Ablations, method and caveats (we wrote the generator too) are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ---
 
@@ -94,7 +94,7 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 38 tests: extraction, linking, officer questions, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 44 tests: extraction, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
 .venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
 .venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text
