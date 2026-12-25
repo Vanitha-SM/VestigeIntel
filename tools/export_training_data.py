@@ -7,7 +7,7 @@ Files:
                           AI recommendation, the officer's FINAL website/fraud type, decision, remarks.
   indicator_labels.jsonl  extraction corrections: indicator value, type, role, context, verified flag
                           (officer-rejected extractions have verified=0 -> negative examples).
-  link_labels.jsonl       officer link decisions (remove/confirm) and identifier decisions (decoy/genuine)
+  link_labels.jsonl       officer link decisions (remove/confirm) and identifier decisions (genuine/shared/decoy)
                           with the evidence the linker used -> supervision for the linking weights.
 Only decisions made by people are exported; nothing here is a model output presented as ground truth.
 Complainant personal details are never exported.

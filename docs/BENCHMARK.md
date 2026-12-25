@@ -28,7 +28,7 @@ multi-complaint cluster dominated by a different true group; **splits** = extra 
 | Infrastructure-only (domain, IP, NS, certificate) | 0.079 | 0.288 | 0.123 | 1.0 | 75.8 | 52.4 |
 | ablation: without decoy hold | 0.716 | 0.934 | 0.810 | 2.0 | 18.8 | 5.0 |
 | ablation: without kit / method / look-alike | 0.992 | 0.616 | 0.754 | 1.6 | 1.6 | 11.6 |
-| ablation: without specificity weighting | 0.992 | 0.838 | 0.906 | 2.0 | 2.2 | 6.8 |
+| ablation: without specificity weighting | 0.993 | 0.838 | 0.906 | 1.6 | 1.6 | 6.8 |
 
 Extraction on the same synthetic text: P 0.998, R 0.998 (UPI, phone/WhatsApp, domain, Telegram, bank account).
 Linking time: ~0.25 s per 193 complaints. Capture on the demo replicas: ~4.6 s per website including Chromium screenshots and planner follow-ups.
@@ -37,10 +37,82 @@ Linking time: ~0.25 s per 193 complaints. Capture on the demo replicas: ~4.6 s p
 * The **decoy hold** is worth +0.28 precision: without it the decoy line and the shared portal merge operations (18.8 misplaced complaints).
 * **Kit DNA, look-alike siblings and script similarity** are worth +0.22 recall: without them rotated waves split (11.6 splits).
 * "Mixed clusters" is low for the baselines only because they collapse almost everything into one giant cluster; "misplaced" shows the real damage.
-* **Specificity weighting** has almost no effect here, because the generator's shared infrastructure is already neutralised by the "same-domain attributes are not independent evidence" rule and its helplines are not phone-shaped. It matters on real data with CDN-hosted unrelated sites reached through different domains; we did not tune the generator to show it.
+* **Specificity weighting** has no measurable effect here, because the generator's shared infrastructure is already neutralised by the "same-domain attributes are not independent evidence" rule and its helplines are not phone-shaped. It matters on real data with CDN-hosted unrelated sites reached through different domains; we did not tune the generator to show it.
 * Remaining recall loss: complaints that report **no identifier at all**, and an operation whose two scripts make its Telegram handle look like a shared contact (held for review by design: one officer click on *Genuine* releases it).
+
+## Officer questions
+`python -m bench.questions` simulates an officer who answers from ground truth and is always right. Results are means over 20
+held-out datasets (seeds 500-519, about 12 open questions each), run once after the code was committed. The ordering was set on
+seeds 7, 11, 23, 42, 99.
+
+"Not the same" about a shared phone or website has two possible meanings, on two buttons:
+* **Shared** ("Not the same - don't link on this alone"): links resting only on it are dropped; it still supports other evidence.
+* **Excluded** ("Decoy - exclude everywhere"): it is ignored as evidence everywhere. This was the only meaning before.
+
+| After N answers | Metric | Shared: ranked | Shared: largest first | Shared: random | Excluded: ranked | Excluded: largest first | Excluded: random |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 0 | F1 | 0.922 | 0.922 | 0.922 | 0.922 | 0.922 | 0.922 |
+| | Precision | 0.995 | 0.995 | 0.995 | 0.995 | 0.995 | 0.995 |
+| | Recall | 0.861 | 0.861 | 0.861 | 0.861 | 0.861 | 0.861 |
+| | False merges | 1.25 | 1.25 | 1.25 | 1.25 | 1.25 | 1.25 |
+| 1 | F1 | 0.940 | 0.938 | 0.925 | 0.940 | 0.938 | 0.924 |
+| | Precision | 0.995 | 0.995 | 0.995 | 0.997 | 0.995 | 0.996 |
+| | Recall | 0.893 | 0.889 | 0.867 | 0.890 | 0.889 | 0.865 |
+| | False merges | 1.25 | 1.25 | 1.25 | 1.05 | 1.25 | 1.16 |
+| 5 | F1 | 0.961 | 0.960 | 0.941 | 0.960 | 0.951 | 0.936 |
+| | Precision | 0.996 | 0.996 | 0.996 | 0.999 | 0.997 | 0.998 |
+| | Recall | 0.931 | 0.928 | 0.895 | 0.925 | 0.912 | 0.886 |
+| | False merges | 1.25 | 1.25 | 1.25 | 0.70 | 0.55 | 0.84 |
+| 10 | F1 | **0.971** | 0.968 | 0.958 | 0.965 | 0.961 | 0.950 |
+| | Precision | 0.996 | 0.996 | 0.996 | **1.000** | 1.000 | 0.999 |
+| | Recall | **0.948** | 0.943 | 0.924 | 0.934 | 0.928 | 0.908 |
+| | False merges | 1.25 | 1.25 | 1.25 | **0.00** | 0.00 | 0.31 |
+
+False merges = predicted groups that contain complaints from more than one operation, per dataset. "Excluded: ranked" uses today's
+ordering, which differs slightly from the ordering before this change.
+
+* **The shared meaning keeps more true links; exclusion removes false merges.** With "shared", F1 and recall are equal or higher, but
+  answering questions never reduces the 1.25 false merges per dataset. With exclusion they reach zero after ten answers.
+* The F1 gain is small: 0.001 after five ranked answers and 0.006 after ten.
+* The first ranked answer lowers F1 on 0 of 20 datasets with "shared" and 2 of 20 with exclusion.
+* Ranked order and largest-group-first are practically tied. Both beat random order. Do not claim a ranking advantage.
+* **Payment IDs keep the exclusion meaning, and that path is untested here:** the generator never shares a payment ID between
+  different operations, so the simulated officer never answers "not the same" for one.
+* Questions about names and codes shared by two groups matter most for the gain. Our generator gives operations such names and writes
+  them in capitals; how often real complaints do is unknown.
+* A real officer will sometimes answer wrongly or not know. That is not simulated.
+* Earlier versions used seeds 300-319 and 400-419 once each. On 400-419 the first ranked answer lowered mean F1 from 0.922 to 0.913,
+  because "not the same" then deleted the contact as evidence inside the operation that really used it. That led to this change.
+
+## External check: CYBERTRACE hard mode
+We ran our linker on the 100-complaint "hard mode" file that a rival project publishes with ground truth. The file is not
+redistributed here. Complaint text only, no website captures. We looked at these results during development, so this is not a blind test.
+
+| System | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| Their published result (reproduced by our identifier-only baseline) | 0.623 | 0.854 | 0.720 |
+| **Vestige** | 0.869 | 0.854 | **0.861** |
+| Vestige without kit / wording / look-alike evidence | 0.954 | 0.854 | 0.901 |
+
+On that file the wording and look-alike evidence hurts: it joins ten noise complaints with identical text and numbered domains.
+
+## Extraction on messy hand-written text
+`python -m bench.extraction` scores rules on sentences we wrote by hand (spaced digits, `name @ bank`, Tanglish, Tamil script).
+
+| Set | English | Tanglish | Tamil script |
+|---|---:|---:|---:|
+| First 32 sentences, before the fixes (F1) | 0.67 | 0.86 | 0.70 |
+| Same sentences after fixing the rules against them | 1.00 | 1.00 | 1.00 |
+| **16 new sentences, rules not tuned on them** | **0.75** | **0.89** | **1.00** |
+
+Quote only the last row, with its size: 10, 5 and 5 values. It is far too small for a general accuracy claim, especially for Tamil.
+Known misses: digits spelled as words, `w w w . name . com`, handles without `@`, and account numbers introduced only by "Beneficiary:".
+
+### Untrained local model
+`python -m bench.extraction --model <name>` adds an untrained local model to the rules and scores the same sentences. It never
+downloads anything and stops with an error if the model is missing. **No model has been measured yet.**
 
 ## Caveats (please keep these when quoting numbers)
 * The generator and the linker were written by the same team; the benchmark shows the mechanism works on the failure modes we know about, not real-world accuracy.
 * Extraction F1 on generated text is near-perfect by construction. Measure it on an annotated sample of real NCRP narratives before quoting.
-* Thresholds in `config/linking.yaml` were set once and then evaluated across five seeds; they were not grid-searched against these seeds.
+* Thresholds in `config/linking.yaml` were set once and then evaluated across five seeds; they were not grid-searched against these seeds. The question settings were chosen on these five seeds and tested on held-out seeds.

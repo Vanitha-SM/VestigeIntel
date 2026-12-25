@@ -46,3 +46,37 @@ def test_llm_proposals_are_grounded_against_source():
     accepted, rejected = ground([{"type": "telegram", "value": "quickprofit_vip"}, {"type": "upi", "value": "invented@ybl"}], text)
     assert [a.normalized for a in accepted] == ["quickprofit_vip"]
     assert rejected[0]["value"] == "invented@ybl"
+
+
+def test_messy_forms_are_read_with_correct_source_spans():
+    text = "gpay 9 8 4 0 0 1 2 3 4 5 ku, then loanhelp22 @ ybl, or ௯௮௪௦௦௧௨௩௪௬"
+    inds = Extractor().extract(text)
+    assert by_type(inds)["phone"] == {"+919840012345", "+919840012346"}
+    upi = next(i for i in inds if i.type == "upi")
+    assert upi.normalized == "loanhelp22@ybl" and text[upi.start:upi.end] == "loanhelp22 @ ybl"
+
+
+def test_numbers_that_only_look_like_phones_are_ignored():
+    for text in ("reference 624512345678 for Rs 45000", "card 6521 984 001 2345 11", "paid 9 8 4 0 0 1 2 3 4 5 6 7 units",
+                 "order 9988776655443 lost"):
+        assert not {"phone", "whatsapp"} & by_type(Extractor().extract(text)).keys(), text
+
+
+def test_bare_social_links_become_handles_not_suspect_domains():
+    t = by_type(Extractor().extract("see t.me/goldvip, instagram.com/gold.vip and fb.com/goldpage."))
+    assert t["telegram"] == {"goldvip"} and t["instagram"] == {"gold.vip"} and t["facebook"] == {"goldpage"}
+    assert "domain" not in t
+
+
+def test_tamil_script_own_number_is_complainant():
+    roles = {i.normalized: i.role for i in Extractor().extract("என் எண் 9876500033. அவர் எண் 9123400044")}
+    assert roles["+919876500033"] == "complainant" and roles["+919123400044"] != "complainant"
+
+
+def test_model_benchmark_refuses_to_score_a_missing_model(monkeypatch):
+    import pytest
+    from bench import extraction
+    from vestige import llm
+    monkeypatch.setattr(llm, "_call", lambda prompt, model=None: None)
+    with pytest.raises(SystemExit, match="no usable answer"):
+        extraction.with_model(Extractor(), "absent:1b")("pay x@ybl")

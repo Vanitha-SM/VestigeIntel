@@ -1,4 +1,4 @@
-﻿"""Evidence-explained campaign linking.
+"""Evidence-explained campaign linking.
 
 Novel parts, in order of how they change the result compared with connected components:
  1. Each link is weighted by evidence TYPE and SPECIFICITY. Known helplines, platform domains and
@@ -12,7 +12,11 @@ Novel parts, in order of how they change the result compared with connected comp
  4. Tiers: one strong identifier -> "suspected"; two independent evidence kinds -> "strong".
  5. Kit DNA (site fingerprints), look-alike sibling domains and identifier-masked narrative
     similarity follow operations that rotate their UPI IDs, phones and domains.
- 6. Officers can remove any link or mark any identifier as decoy/genuine; campaigns recompute.
+ 6. Links that rest only on similar wording are held for review; a lone complaint may still join one
+    established campaign when several of its members tell the same story.
+ 7. Officers can remove any link or mark any identifier as genuine, shared (never links alone) or decoy
+    (ignored everywhere); campaigns recompute.
+    questions.py ranks what to ask them first and previews each answer.
 
 The engine is pure (no DB) so bench/ can evaluate it against baselines on synthetic data.
 """
@@ -20,6 +24,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from . import config
@@ -51,6 +56,7 @@ class Overrides:
     removed_pairs: set[tuple[str, str]] = field(default_factory=set)
     confirmed_pairs: set[tuple[str, str]] = field(default_factory=set)
     decoy_identifiers: set[str] = field(default_factory=set)      # "type:value" -> excluded from linking
+    shared_identifiers: set[str] = field(default_factory=set)     # "type:value" -> never links alone, still supports other evidence
     genuine_identifiers: set[str] = field(default_factory=set)    # "type:value" -> never causes a hold
 
 
@@ -100,8 +106,75 @@ class Linker:
         return self.cfg["evidence"].get(etype, {}).get("kind", "other")
 
     # ------------------------------------------------------------------- core
-    def run(self, items: list[Item], overrides: Overrides | None = None, ip_domain_count: dict | None = None) -> dict:
+    def run(self, items: list[Item], overrides: Overrides | None = None, ip_domain_count: dict | None = None,
+            with_questions: bool = False) -> dict:
         ov = overrides or Overrides()
+        tiers, by_id, ids = self.cfg["tiers"], {it.id: it for it in items}, [it.id for it in items]
+        evidence, flagged, corpus = self.gather(items, ov, ip_domain_count)
+        # 4-5. score, tier, and decide which links merge, which are held for an officer
+        decided = self.decide(evidence, flagged, ov, ids, corpus.sim)
+        links = []
+        for d in decided["links"]:
+            evs = d["evs"]
+            links.append({
+                "a": d["a"], "b": d["b"], "score": round(d["score"], 3), "tier": d["tier"], "status": d["status"], "hold_reason": d["reason"],
+                "kinds": sorted({e["kind"] for e in evs if e["weight"] >= tiers["min_kind_weight"]}),
+                "evidence": sorted(evs, key=lambda e: -e["weight"]),
+                "narrative_similarity": round(corpus.sim(d["a"], d["b"]), 3),
+                "explanation": _explain(evs, d["tier"], d["score"]), "confirmed": bool(d.get("confirmed")),
+            })
+
+        # 6. campaigns = connected components over active suspected/strong links
+        usable = [l for l in links if l["status"] == "active" and (l["tier"] != "weak" or l["confirmed"])]
+        comps = _components(ids, [(l["a"], l["b"]) for l in usable])
+        member_of = {m: ci for ci, comp in enumerate(comps) for m in comp}
+        campaigns = []
+        for ci, comp in enumerate(comps):
+            if len(comp) < 2:
+                continue
+            cl = [l for l in usable if member_of[l["a"]] == ci]
+            held = [l for l in links if l["status"] == "held" and (member_of.get(l["a"]) == ci or member_of.get(l["b"]) == ci)]
+            shared_ids = Counter()
+            for l in cl:
+                for e in l["evidence"]:
+                    if e["type"] not in ("method", "kit_near", "lookalike_sibling") and e["weight"] >= tiers["min_kind_weight"]:
+                        shared_ids[(e["type"], e["value"])] += 1
+            rotating = defaultdict(set)
+            for m in comp:
+                for ident in by_id[m].identifiers:
+                    t, v = ident[0], ident[1]
+                    if t in ("upi", "domain", "phone", "telegram", "bank_account", "crypto_wallet") and \
+                            self.weight(t, v, ip_domain_count)[0] >= tiers["min_kind_weight"] and f"{t}:{v}" not in flagged:
+                        rotating[t].add(v)
+            members = sorted(comp)
+            campaigns.append({
+                "id": "CMP-" + hashlib.sha1(members[0].encode()).hexdigest()[:6].upper(),
+                "members": members, "size": len(members),
+                "links": len(cl), "strong_links": sum(1 for l in cl if l["tier"] == "strong"),
+                "confidence": round(sum(1 for l in cl if l["tier"] == "strong") / max(1, len(cl)), 2),
+                "categories": dict(Counter(by_id[m].category for m in comp).most_common(3)),
+                "key_identifiers": [{"type": t, "value": v, "links": n} for (t, v), n in shared_ids.most_common(8)],
+                "rotation": {t: sorted(vs) for t, vs in rotating.items() if len(vs) > 1},
+                "evidence_kinds": sorted({k for l in cl for k in l["kinds"]}),
+                "pending_bridges": [{"a": l["a"], "b": l["b"], "via": [e["value"] for e in l["evidence"] if e["flagged"]][:3]} for l in held][:20],
+            })
+        campaigns.sort(key=lambda c: -c["size"])
+        out = {
+            "links": links, "campaigns": campaigns, "flagged_identifiers": list(flagged.values()),
+            "assignment": {m: ci for m, ci in member_of.items()},
+            "stats": {"complaints": len(items), "links": len(links), "active": len(usable),
+                      "held": sum(1 for l in links if l["status"] == "held"),
+                      "removed": sum(1 for l in links if l["status"] == "removed"),
+                      "campaigns": len(campaigns), "flagged_identifiers": len(flagged)},
+        }
+        if with_questions:
+            from .questions import rank_questions
+            out["questions"] = rank_questions(self, evidence, flagged, ov, ids, corpus, {it.id: it.category for it in items})
+            out["stats"]["questions"] = len(out["questions"])
+        return out
+
+    def gather(self, items: list[Item], ov: Overrides, ip_domain_count: dict | None = None) -> tuple[dict, dict, Corpus]:
+        """Collect pairwise evidence and flagged identifiers (independent of confirm/remove/decoy decisions)."""
         tiers, dec, ms = self.cfg["tiers"], self.cfg["decoy"], self.cfg["method_similarity"]
         by_id = {it.id: it for it in items}
         corpus = Corpus({it.id: it.text for it in items})
@@ -145,8 +218,9 @@ class Linker:
                     "type": etype, "value": val, "complaints": len(members),
                     "groups": [{"size": len(g), "categories": dict(Counter(by_id[m].category for m in g).most_common(3)),
                                 "sample": g[:5]} for g in sorted(groups, key=len, reverse=True)],
+                    "payment": self.kind(etype) == "payment",
                     "holds_links": self.kind(etype) not in dec["exempt_kinds"] and key not in ov.genuine_identifiers,
-                    "officer_status": "decoy" if key in ov.decoy_identifiers else ("genuine" if key in ov.genuine_identifiers else "pending review"),
+                    "officer_status": "decoy" if key in ov.decoy_identifiers else "shared" if key in ov.shared_identifiers else ("genuine" if key in ov.genuine_identifiers else "pending review"),
                 }
 
         # 3. pairwise evidence
@@ -165,8 +239,6 @@ class Linker:
             if etype == "kit" or len(members) < 2:
                 continue
             key = f"{etype}:{val}"
-            if key in ov.decoy_identifiers:
-                continue
             w, note = self.weight(etype, val, ip_domain_count)
             ms_list = sorted(members)
             if len(ms_list) > 200:  # very large groups: chain instead of full clique (same components)
@@ -209,88 +281,89 @@ class Linker:
                 w = 0.25 + (wmax - 0.25) * min(1.0, (s - smin) / max(1e-6, 1 - smin))
                 add(a, b, "method", f"similarity {s:.2f}", w, "narrative script matches after masking identifiers")
 
-        # 4. score and tier each pair; find links that rest only on flagged (holding) identifiers
-        links = []
-        for (a, b), evs in evidence.items():
-            score = _noisy_or(e["weight"] for e in evs)
-            unflagged = [e for e in evs if not (e["flagged"] and flagged.get(f'{e["type"]}:{e["value"]}', {}).get("holds_links"))]
-            tier = self._tier(evs, score)
-            rests_on_flag = tier != "weak" and self._tier(unflagged, _noisy_or(e["weight"] for e in unflagged)) == "weak"
-            links.append({
-                "a": a, "b": b, "score": round(score, 3), "tier": tier, "status": "active", "hold_reason": "",
-                "kinds": sorted({e["kind"] for e in evs if e["weight"] >= tiers["min_kind_weight"]}),
-                "evidence": sorted(evs, key=lambda e: -e["weight"]),
-                "narrative_similarity": round(corpus.sim(a, b), 3),
-                "explanation": _explain(evs, tier, score), "_flag_only": rests_on_flag,
-            })
-        for l in links:
-            pair = (l["a"], l["b"])
-            if pair in ov.removed_pairs:
-                l["status"], l["hold_reason"] = "removed", "removed by officer"
-            elif pair in ov.confirmed_pairs:
-                l["hold_reason"] = "confirmed by officer"
+        return evidence, flagged, corpus
 
-        # 5. corroboration: a flag-only link merges only if its endpoints are already joined by other
-        #    evidence, or their narratives share the same script. Otherwise it is a pending-review bridge.
-        base = [l for l in links if l["status"] == "active" and l["tier"] != "weak"
-                and (not l["_flag_only"] or (l["a"], l["b"]) in ov.confirmed_pairs)]
-        base_comp = {m: ci for ci, comp in enumerate(_components([it.id for it in items], [(l["a"], l["b"]) for l in base])) for m in comp}
-        for l in links:
-            if l["status"] != "active" or l["tier"] == "weak" or not l["_flag_only"] or (l["a"], l["b"]) in ov.confirmed_pairs:
+    def decide(self, evidence: dict[tuple[str, str], list[dict]], flagged: dict[str, dict], ov: Overrides,
+               ids: list[str], sim: Callable[[str, str], float]) -> dict:
+        """Decide every link from its evidence and the officer overrides, and return the resulting groups.
+
+        Question previews call this with a hypothetical override, so a preview cannot disagree with the
+        recalculation that follows the real answer.
+
+        Held for review unless something else supports them:
+          * links resting only on a flagged shared/decoy identifier
+          * links resting only on similar wording (common phrases make unrelated victims sound alike)
+        """
+        dec, ms, tiers = self.cfg["decoy"], self.cfg["method_similarity"], self.cfg["tiers"]
+
+        def holding(e: dict) -> bool:
+            key = f'{e["type"]}:{e["value"]}'
+            if key in ov.shared_identifiers:
+                return True
+            return key in flagged and self.kind(e["type"]) not in dec["exempt_kinds"] and key not in ov.genuine_identifiers
+
+        links = []
+        known = set(ids)
+        # an officer-confirmed pair always joins, even when the system found no evidence of its own
+        extra = {p: [] for p in ov.confirmed_pairs if p not in evidence and known.issuperset(p)}
+        for (a, b), evs in (evidence | extra).items():
+            if ov.decoy_identifiers:
+                evs = [e for e in evs if f'{e["type"]}:{e["value"]}' not in ov.decoy_identifiers]
+            if not evs and (a, b) not in ov.confirmed_pairs:
                 continue
-            if base_comp[l["a"]] == base_comp[l["b"]]:
-                l["hold_reason"] = "flagged identifier, corroborated by other links in the same campaign"
-            elif l["narrative_similarity"] >= dec["corroborating_similarity"]:
-                l["hold_reason"] = "flagged identifier, corroborated by matching narrative script"
+            score = _noisy_or(e["weight"] for e in evs)
+            tier = self._tier(evs, score)
+            flag_only = script_only = False
+            if tier != "weak":
+                free = [e for e in evs if not holding(e)]
+                flag_only = len(free) < len(evs) and self._tier(free, _noisy_or(e["weight"] for e in free)) == "weak"
+                script_only = {e["kind"] for e in evs if e["weight"] >= tiers["min_kind_weight"]} == {"method"}
+            pair = (a, b)
+            link = {"a": a, "b": b, "evs": evs, "score": score, "tier": tier, "status": "active", "reason": "",
+                    "rests_on": "flag" if flag_only else "script" if script_only else ""}
+            if pair in ov.removed_pairs:
+                link["status"], link["reason"] = "removed", "removed by officer"
+            elif pair in ov.confirmed_pairs:
+                link["reason"], link["rests_on"], link["confirmed"] = "confirmed by officer", "", True
+            links.append(link)
+
+        live = [l for l in links if l["status"] == "active" and (l["tier"] != "weak" or l.get("confirmed"))]
+        base = _components(ids, [(l["a"], l["b"]) for l in live if not l["rests_on"]])
+        comp_of = {m: ci for ci, comp in enumerate(base) for m in comp}
+        # a lone complaint may join ONE established campaign when several of its members tell the same story
+        matches: dict[str, dict[int, set[str]]] = defaultdict(lambda: defaultdict(set))
+        for l in live:
+            if l["rests_on"] == "script":
+                for one, other in ((l["a"], l["b"]), (l["b"], l["a"])):
+                    if len(base[comp_of[one]]) == 1 and len(base[comp_of[other]]) >= ms["attach_min_campaign"]:
+                        matches[one][comp_of[other]].add(other)
+        attach = {one: next(iter(t)) for one, t in matches.items()
+                  if len(t) == 1 and len(next(iter(t.values()))) >= ms["attach_min_matches"]}
+        for l in live:
+            a, b = l["a"], l["b"]
+            if not l["rests_on"]:
+                continue
+            same = comp_of[a] == comp_of[b]
+            if l["rests_on"] == "flag":
+                if same:
+                    l["reason"] = "flagged identifier, corroborated by other links in the same campaign"
+                elif sim(a, b) >= dec["corroborating_similarity"]:
+                    l["reason"] = "flagged identifier, corroborated by matching narrative script"
+                elif all(not holding(e) or f'{e["type"]}:{e["value"]}' in ov.shared_identifiers for e in l["evs"]):
+                    l["status"] = "removed"
+                    l["reason"] = "rests only on a contact or website an officer marked as shared"
+                else:
+                    l["status"] = "held"
+                    l["reason"] = "rests only on a flagged shared/decoy identifier with no corroborating evidence; officer review needed"
+            elif same:
+                l["reason"] = "similar wording, already joined by other evidence"
+            elif attach.get(a) == comp_of[b] or attach.get(b) == comp_of[a]:
+                l["reason"] = "similar wording to several complaints of one established campaign"
             else:
                 l["status"] = "held"
-                l["hold_reason"] = "rests only on a flagged shared/decoy identifier with no corroborating evidence; officer review needed"
-        for l in links:
-            l.pop("_flag_only", None)
-
-        # 6. campaigns = connected components over active suspected/strong links
-        usable = [l for l in links if l["status"] == "active" and l["tier"] in ("suspected", "strong")]
-        comps = _components([it.id for it in items], [(l["a"], l["b"]) for l in usable])
-        member_of = {m: ci for ci, comp in enumerate(comps) for m in comp}
-        campaigns = []
-        for ci, comp in enumerate(comps):
-            if len(comp) < 2:
-                continue
-            cl = [l for l in usable if member_of[l["a"]] == ci]
-            held = [l for l in links if l["status"] == "held" and (member_of.get(l["a"]) == ci or member_of.get(l["b"]) == ci)]
-            ids = Counter()
-            for l in cl:
-                for e in l["evidence"]:
-                    if e["type"] not in ("method", "kit_near", "lookalike_sibling") and e["weight"] >= tiers["min_kind_weight"]:
-                        ids[(e["type"], e["value"])] += 1
-            rotating = defaultdict(set)
-            for m in comp:
-                for ident in by_id[m].identifiers:
-                    t, v = ident[0], ident[1]
-                    if t in ("upi", "domain", "phone", "telegram", "bank_account", "crypto_wallet") and \
-                            self.weight(t, v, ip_domain_count)[0] >= tiers["min_kind_weight"] and f"{t}:{v}" not in flagged:
-                        rotating[t].add(v)
-            members = sorted(comp)
-            campaigns.append({
-                "id": "CMP-" + hashlib.sha1(members[0].encode()).hexdigest()[:6].upper(),
-                "members": members, "size": len(members),
-                "links": len(cl), "strong_links": sum(1 for l in cl if l["tier"] == "strong"),
-                "confidence": round(sum(1 for l in cl if l["tier"] == "strong") / max(1, len(cl)), 2),
-                "categories": dict(Counter(by_id[m].category for m in comp).most_common(3)),
-                "key_identifiers": [{"type": t, "value": v, "links": n} for (t, v), n in ids.most_common(8)],
-                "rotation": {t: sorted(vs) for t, vs in rotating.items() if len(vs) > 1},
-                "evidence_kinds": sorted({k for l in cl for k in l["kinds"]}),
-                "pending_bridges": [{"a": l["a"], "b": l["b"], "via": [e["value"] for e in l["evidence"] if e["flagged"]][:3]} for l in held][:20],
-            })
-        campaigns.sort(key=lambda c: -c["size"])
-        return {
-            "links": links, "campaigns": campaigns, "flagged_identifiers": list(flagged.values()),
-            "assignment": {m: ci for m, ci in member_of.items()},
-            "stats": {"complaints": len(items), "links": len(links), "active": len(usable),
-                      "held": sum(1 for l in links if l["status"] == "held"),
-                      "removed": sum(1 for l in links if l["status"] == "removed"),
-                      "campaigns": len(campaigns), "flagged_identifiers": len(flagged)},
-        }
+                l["reason"] = "rests only on similar wording; officer review needed"
+        comps = _components(ids, [(l["a"], l["b"]) for l in live if l["status"] == "active"])
+        return {"links": links, "components": comps}
 
     def _tier(self, evs: list[dict], score: float) -> str:
         t = self.cfg["tiers"]

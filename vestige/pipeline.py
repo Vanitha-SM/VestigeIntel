@@ -224,7 +224,7 @@ def overrides() -> Overrides:
         a, b = r["pair"].split("|")
         (ov.removed_pairs if r["action"] == "remove" else ov.confirmed_pairs).add((a, b))
     for r in db.rows("SELECT * FROM identifier_overrides"):
-        (ov.decoy_identifiers if r["action"] == "decoy" else ov.genuine_identifiers).add(r["key"])
+        {"decoy": ov.decoy_identifiers, "shared": ov.shared_identifiers, "genuine": ov.genuine_identifiers}[r["action"]].add(r["key"])
     return ov
 
 
@@ -234,7 +234,7 @@ def recompute_campaigns(username: str = "system") -> dict:
     known = dict(config.known())
     whitelisted = [r["value"] for r in db.rows("SELECT value FROM register WHERE kind='domain' AND status='Whitelisted or Benign'")]
     known["platform_domains"] = list(known.get("platform_domains", [])) + whitelisted
-    out = Linker(known=known).run(items, overrides(), ip_count)
+    out = Linker(known=known).run(items, overrides(), ip_count, with_questions=True)
     out["computed_at"] = db.now()
     out["seconds"] = round(time.perf_counter() - t0, 3)
     db.kv_set("linking", out)

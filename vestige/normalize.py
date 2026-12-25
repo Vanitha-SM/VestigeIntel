@@ -14,6 +14,8 @@ _REPLACEMENTS = [
     (re.compile(r"\s*[\[\(\{]\s*(?:@|at)\s*[\]\)\}]\s*", re.I), "@"),
     (re.compile(r"\[:\]"), ":"),
     (re.compile(r"[\u200b\u200c\u200d\ufeff]"), ""),
+    # "name @ okaxis": close the gap only when a name of 3+ characters sits directly before the @
+    (re.compile(r"(?<=[a-z0-9._-]{3})\s+@\s+(?=[a-z])", re.I), "@"),
 ]
 
 
@@ -21,6 +23,8 @@ def normalise(text: str) -> tuple[str, list[int]]:
     """Return (clean_text, offset_map) where offset_map[i] is the source index of clean_text[i]."""
     text = text or ""
     cur = unicodedata.normalize("NFKC", text)
+    # Tamil and other Indian-script digits become ASCII digits one for one, so offsets are unchanged
+    cur = "".join(str(unicodedata.digit(ch)) if ch > "\x7f" and unicodedata.category(ch) == "Nd" else ch for ch in cur)
     offsets = list(range(len(cur))) if len(cur) == len(text) else _fallback_map(text, cur)
     for pat, rep in _REPLACEMENTS:
         out, omap, pos = [], [], 0

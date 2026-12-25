@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 data/
 bench/results.json
+bench/questions_results.json

@@ -1,0 +1,38 @@
+# Hand-written messy complaint sentences with expected indicators. All values are invented.
+# Format of `want`: type:value:role (role s = suspect, c = complainant). Values are in normalised form.
+# Written by the project team, so this measures known failure types, not accuracy on real complaints.
+english:
+  - {text: "sent money to rajak @ okaxis and then abc77(at)ybl also", want: ["upi:rajak@okaxis:s", "upi:abc77@ybl:s"]}
+  - {text: "My number 9876543210, his number 9123456780", want: ["phone:+919876543210:c", "phone:+919123456780:s"]}
+  - {text: "Transaction ID 412398765432 from my account 50100234567890 to beneficiary acct 38123456789 IFSC SBIN0004321", want: ["bank_account:50100234567890:c", "bank_account:38123456789:s"]}
+  - {text: "contact on insta @divya.trades.official or fb.com/divyatrade", want: ["instagram:divya.trades.official:s", "facebook:divyatrade:s"]}
+  - {text: "caller used 984-001-2345 and later 9840 012 346", want: ["phone:+919840012345:s", "phone:+919840012346:s"]}
+  - {text: "He told me to call 9 8 4 0 0 1 2 3 4 7 for refund", want: ["phone:+919840012347:s"]}
+  - {text: "Website was fastloan-help dot in and they took Rs 45000", want: ["domain:fastloan-help.in:s"]}
+  - {text: "Paid 25000 on 12-09-2026 reference 624512345678 to loan.desk9@ybl", want: ["upi:loan.desk9@ybl:s"]}
+  - {text: "Joined t.me/goldprofitvip and instagram.com/goldprofit.vip as told", want: ["telegram:goldprofitvip:s", "instagram:goldprofit.vip:s"]}
+  - {text: "I complained to 1930 and mailed cybercell help from me.victim@gmail.com, my email id", want: ["email:me.victim@gmail.com:c"]}
+  - {text: "Order id 9988776655443 never delivered, seller site was megadeal[.]shop", want: ["domain:megadeal.shop:s"]}
+  - {text: "They asked to scan and pay to merchant upi festive.store@paytm", want: ["upi:festive.store@paytm:s"]}
+tanglish:
+  - {text: "gpay number 9 8 4 0 0 1 2 3 4 5 ku anupinen", want: ["phone:+919840012345:s"]}
+  - {text: "avan kudutha link quickprofit dot xyz, adhula register panninen", want: ["domain:quickprofit.xyz:s"]}
+  - {text: "en number 9876500011, avanga number 9123400022 la irundhu call vandhuchu", want: ["phone:+919876500011:c", "phone:+919123400022:s"]}
+  - {text: "panam velai.reg@oksbi ku potten, apram block pannitaanga", want: ["upi:velai.reg@oksbi:s"]}
+  - {text: "telegram la @task_daily_pay nu oru channel, adhula sera sonnaanga", want: ["telegram:task_daily_pay:s"]}
+  - {text: "ennoda gpay la irundhu loanhelp22 @ ybl ku 5000 anupinen", want: ["upi:loanhelp22@ybl:s"]}
+  - {text: "whatsapp la 91-98400-55667 nu number la irundhu message vandhuchu", want: ["whatsapp:+919840055667:s"]}
+  - {text: "acct no 20457896321 ku transfer panna sonnaan", want: ["bank_account:20457896321:s"]}
+  - {text: "site peru hxxps://kyc-update(dot)online/login, bank site maari irundhuchu", want: ["domain:kyc-update.online:s"]}
+  - {text: "enga amma number 9444011122 ku avan 7010022233 la irundhu call panninaan", want: ["phone:+919444011122:c", "phone:+917010022233:s"]}
+tamil:
+  - {text: "எனக்கு டெலிகிராமில் வேலை என்று சொன்னார்கள். யுபிஐ raja.k@okaxis க்கு 5000 ரூபாய் அனுப்பினேன்", want: ["upi:raja.k@okaxis:s"]}
+  - {text: "௯௮௪௦௦௧௨௩௪௫ என்ற எண்ணில் இருந்து அழைத்தார்", want: ["phone:+919840012345:s"]}
+  - {text: "என் எண் 9876500033. அவர் எண் 9123400044", want: ["phone:+919876500033:c", "phone:+919123400044:s"]}
+  - {text: "இணையதளம் quickprofit-trade[dot]top மூலம் பணம் இழந்தேன்", want: ["domain:quickprofit-trade.top:s"]}
+  - {text: "வங்கி கணக்கு எண் 38123456780 க்கு பணம் அனுப்பினேன்", want: ["bank_account:38123456780:s"]}
+  - {text: "வாட்ஸ்அப் எண் 98400 77889 மூலம் தொடர்பு கொண்டார்", want: ["whatsapp:+919840077889:s"]}
+  - {text: "டெலிகிராம் சேனல் @vip_profit_tn இல் சேர்த்தார்கள்", want: ["telegram:vip_profit_tn:s"]}
+  - {text: "https://loan-fast.in என்ற இணைப்பை அனுப்பினார்கள்", want: ["domain:loan-fast.in:s"]}
+  - {text: "இன்ஸ்டாகிராம் @divya_trades பக்கத்தில் விளம்பரம் பார்த்தேன்", want: ["instagram:divya_trades:s"]}
+  - {text: "என்னுடைய மின்னஞ்சல் victim.a@gmail.com. மோசடி செய்தவர் fraud.b@gmail.com", want: ["email:victim.a@gmail.com:c", "email:fraud.b@gmail.com:s"]}

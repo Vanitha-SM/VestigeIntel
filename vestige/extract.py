@@ -23,7 +23,11 @@ RE_URL = re.compile(r"\b(?:(?:https?|upi)://|www\.)[^\s<>\"'(){}\[\]]+", re.I)
 RE_DOMAIN = re.compile(r"\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:" + TLDS + r"))\b(?![@\w-])", re.I)
 RE_EMAIL = re.compile(r"\b[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b", re.I)
 RE_UPI = re.compile(r"\b[a-z0-9][a-z0-9._-]{1,255}@[a-z][a-z0-9]{1,63}\b(?!\.[a-z])", re.I)
-RE_PHONE = re.compile(r"(?<![\d+])(?:\+?91[\s-]?|0)?([6-9]\d{4})[\s-]?(\d{5})(?!\d)")
+# written as one block, 5-5, 3-3-4, 4-3-3, or ten separately spaced digits
+RE_PHONE = re.compile(r"(?<![\d+])(?<!\d[\s-])(?:\+?91[\s-]?|0)?(?:[6-9]\d{4}[\s-]?\d{5}|[6-9]\d{2}[\s-]\d{3}[\s-]\d{4}|"
+                      r"[6-9]\d{3}[\s-]\d{3}[\s-]\d{3}|[6-9](?:[\s-]\d){9})(?![\s-]?\d)")
+# social links typed without http://
+RE_BARE_SOCIAL = re.compile(r"(?<![\w@./-])(?:t\.me|telegram\.me|wa\.me|instagram\.com|facebook\.com|fb\.com|fb\.me)/[\w.+/-]+", re.I)
 RE_TOLLFREE = re.compile(r"(?<!\d)(1800(?:[\s-]?\d){6,7})(?!\d)")
 RE_HANDLE = re.compile(r"(?<![\w@.])@([a-z0-9_][a-z0-9_.]{2,31})\b", re.I)
 RE_BTC = re.compile(r"\b(bc1[a-z0-9]{25,59}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b")
@@ -34,21 +38,23 @@ RE_IFSC = re.compile(r"\b([A-Z]{4}0[A-Z0-9]{6})\b")
 RE_APK = re.compile(r"\b([\w-]{2,64}\.apk)\b", re.I)
 RE_GIFT = re.compile(r"\b(amazon pay gift card|amazon gift card|google play (?:gift )?card|apple gift card|steam (?:gift )?card|flipkart gift card|gift ?cards?|vouchers?)\b", re.I)
 
-ACCOUNT_CUE = re.compile(r"(a/c|acc(?:ount)?|bank account)\.?\s*(?:no|number|num)?\.?\s*[:#-]?\s*$", re.I)
+ACCOUNT_CUE = re.compile(r"(a/c|acc(?:oun)?t?|bank account|கணக்கு)\.?\s*(?:no|number|num|எண்)?\.?\s*[:#-]?\s*$", re.I)
 COMPLAINANT_CUE = re.compile(
     r"\b(my|mine|our|en(?:noda|nudaya)?|enga|from my|to my|my own|victim'?s?|complainant'?s?|na(?:n)?)\s+"
-    r"(?:\w+\s+){0,2}(mobile|number|no|phone|account|a/c|upi|email|mail|id|gpay|phonepe|paytm)\b[^.]{0,6}$", re.I)
+    r"(?:\w+\s+){0,2}(mobile|number|no|phone|account|a/c|upi|email|mail|id|gpay|phonepe|paytm)\b[^.]{0,6}$|"
+    # Tamil script: "my" + number / phone / mobile / account / e-mail
+    r"(?<![\u0B80-\u0BFF])(?:என்|என்னுடைய|எனது)\s+(?:[\u0B80-\u0BFF]+\s+)?(?:எண்|தொலைபேசி|மொபைல்|கணக்கு|மின்னஞ்சல்)[^.]{0,6}$", re.I)
 SUSPECT_CUE = re.compile(
     r"(his|her|their|fraud(?:ster)?s?|scammer|suspect|accused|caller|avan|aval|avanga|unknown person|"
     r"sent to|transferred to|paid to|pay to|deposit(?:ed)? (?:in)?to|asked (?:me )?to pay|call(?:ed)? from|"
     r"called me from|contacted me (?:on|via|through)|message(?:d)? from|whatsapp(?:ed)? from|"
     r"number|upi id|account|link|website|site|channel|group|handle|id|whats\s?app|telegram|email|mail)\W{0,12}$", re.I)
 CTX = {
-    "whatsapp": re.compile(r"whats\s?app|wa\b|watsapp|whatsup", re.I),
-    "telegram": re.compile(r"telegram|tg\b|tele\b", re.I),
-    "instagram": re.compile(r"insta(?:gram)?|\big\b", re.I),
-    "facebook": re.compile(r"facebook|\bfb\b", re.I),
-    "upi": re.compile(r"upi|gpay|google pay|phonepe|paytm|bhim|vpa", re.I),
+    "whatsapp": re.compile(r"whats\s?app|wa\b|watsapp|whatsup|வாட்ஸ்\s?அப்|வாட்ஸப்", re.I),
+    "telegram": re.compile(r"telegram|tg\b|tele\b|டெலிகிராம", re.I),
+    "instagram": re.compile(r"insta(?:gram)?|\big\b|இன்ஸ்டா", re.I),
+    "facebook": re.compile(r"facebook|\bfb\b|பேஸ்புக்|ஃபேஸ்புக்", re.I),
+    "upi": re.compile(r"upi|gpay|google pay|phonepe|paytm|bhim|vpa|யுபிஐ", re.I),
     "crypto": re.compile(r"usdt|btc|bitcoin|eth|crypto|wallet|trc20|erc20|binance", re.I),
 }
 
@@ -143,6 +149,10 @@ class Extractor:
             raw = m.group(0).rstrip(".,;:!?)]}'\"")
             e = m.start() + len(raw)
             self._classify_url(raw, m.start(), e, add)
+        for m in RE_BARE_SOCIAL.finditer(clean):
+            raw = m.group(0).rstrip("./-")
+            if free(m.start(), m.start() + len(raw)):
+                self._classify_url("https://" + raw, m.start(), m.start() + len(raw), add)
         for m in RE_EMAIL.finditer(clean):
             if not free(m.start(), m.end()):
                 continue

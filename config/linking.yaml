@@ -48,6 +48,11 @@ method_similarity:
   # Narratives are compared after masking identifiers (so rotated UPI/phones don't hide a reused script).
   min_similarity: 0.62            # below this, no method evidence
   kit_near_threshold: 0.8
+  # Similar wording ALONE does not merge complaints: common phrases make unrelated victims sound alike.
+  # Such links are held as officer questions. Exception: a complaint with no other link joins a campaign of
+  # at least attach_min_campaign members when it matches attach_min_matches of them and no other campaign.
+  attach_min_campaign: 3
+  attach_min_matches: 2
 
 decoy:
   # An identifier that joins complaints with clearly different narratives is FLAGGED for officer review.
@@ -59,3 +64,16 @@ decoy:
   different_category_similarity: 0.22   # if fraud categories differ, cosine below this = clearly different
   corroborating_similarity: 0.5
   exempt_kinds: [payment]               # payment identifiers are flagged but never held
+
+questions:
+  # Officer questions are ranked by the expected number of complaint pairs an answer would join or split.
+  max_script_questions: 40      # similar-wording questions previewed per run (identifier questions are never capped)
+  min_phrase_complaints: 3      # a shared name or code must appear in at least this many complaints
+  # Capitalised words that are not campaign names. Matched without regard to case.
+  ignore_names: [WhatsApp, Telegram, Instagram, Facebook, YouTube, Google, GPay, PhonePe, Paytm, BHIM, UPI, KYC, OTP, SMS,
+                 IPO, VIP, IFSC, NEFT, IMPS, RTGS, ATM, PAN, Aadhaar, NCRP, India, Indian, Tamil, Nadu, Chennai, Coimbatore, Madurai,
+                 Salem, Vellore, Erode, Tiruchirappalli, Tirunelveli, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+  # Rough "same operation" priors, set on the development seeds (python -m bench.questions --dev). They only
+  # affect the ORDER of questions. For an identifier the prior applies once per extra group it would join.
+  # other_fraud_type multiplies phrase/script likelihood when the two groups' main fraud types differ.
+  likelihood: {identifier: 0.5, payment: 0.9, phrase: 0.5, script: 0.05, other_fraud_type: 0.3}
