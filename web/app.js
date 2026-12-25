@@ -320,13 +320,41 @@ function correlationPane(c, f) {
 }
 
 // ------------------------------------------------------------------ campaigns
+const QUESTION_TEXT = {
+  identifier: (q) => `Do the ${q.members.length} complaints sharing ${esc(q.type)} <span class="mono">${esc(q.value)}</span> belong to one operation?`,
+  phrase: (q) => `Two groups both mention <b>${esc(q.value)}</b>, and no other complaint does. Are they the same operation?`,
+  script: () => `Two groups tell a similar story but share no identifier. Are they the same operation?`,
+};
+function answerEffect(e) {
+  const ids = (g) => `<b>${g.length}</b> (${g.slice(0, 4).map((x) => `<a href="#/complaint/${esc(x)}">${esc(x)}</a>`).join(", ")}${g.length > 4 ? ", …" : ""})`;
+  const rows = [...e.merges.map((m) => `Merges ${m.map(ids).join(" + ")}`), ...e.splits.map((m) => `Splits into ${m.map(ids).join(" | ")}`)];
+  if (!rows.length) rows.push("Campaigns stay as they are.");
+  if (e.held_links_cleared > 0) rows.push(`Clears ${e.held_links_cleared} held link(s).`);
+  return rows.map((r) => `<div>${r}</div>`).join("");
+}
+function questionList(qs) {
+  if (!qs.length) return `<p class="muted">No open questions.</p>`;
+  return `<p class="small muted">Ordered by how much an answer is expected to change the campaigns. The order is a guide; you decide.</p>${qs.slice(0, 8).map((q, i) => `
+    <div class="card" style="margin-top:10px"><div><b>${i + 1}.</b> ${QUESTION_TEXT[q.kind](q)}</div>
+    <div class="grid g2" style="margin-top:8px">${[["same", "Same operation"], ["different", "Not the same"]].map(([a, label]) => `<div class="small">
+      <button data-q="${esc(q.id)}" data-answer="${a}" ${can("review") ? "" : "disabled"}>${label}</button><div style="margin-top:6px">${answerEffect(q.answers[a])}</div></div>`).join("")}</div></div>`).join("")}
+    ${qs.length > 8 ? `<p class="small muted">${qs.length - 8} more after these.</p>` : ""}`;
+}
+function bindQuestions() {
+  document.querySelectorAll("button[data-q]").forEach((b) => (b.onclick = async () => {
+    const remarks = await askRemarks(`Answer: ${b.textContent}`); if (remarks === null) return;
+    try { const r = await api(`/api/questions/${encodeURIComponent(b.dataset.q)}/answer`, { method: "POST", body: { answer: b.dataset.answer, remarks } }); toast(`Recomputed: ${r.stats.campaigns} campaigns, ${r.stats.questions} questions left`); route(); } catch (e) { fail(e); }
+  }));
+}
+
 async function viewCampaigns(v) {
-  const d = await api("/api/campaigns");
+  const [d, qd] = await Promise.all([api("/api/campaigns"), api("/api/questions")]);
   const cs = d.campaigns || [];
   v.innerHTML = `<div class="row"><h2>Suspected campaigns</h2><span class="spacer"></span><span class="muted small">computed ${when(d.computed_at)} in ${esc(d.seconds)}s</span>
     <button id="rc" ${can("review") ? "" : "disabled"}>Recompute</button></div>
   <div class="note info small">Each link explains itself. One strong identifier = <span class="tag suspected">suspected</span>; two independent kinds of evidence = <span class="tag strong">strong</span>.
-   Identifiers that join clearly different narratives are <span class="tag flag">⚑ flagged</span> for review; links resting only on them are <span class="tag held">held</span> unless corroborated. Payment IDs are never held.</div>
+   Identifiers that join clearly different narratives are <span class="tag flag">⚑ flagged</span> for review; links resting only on them are <span class="tag held">held</span> unless corroborated. Payment IDs are never held. Links resting only on similar wording are held too.</div>
+  <div class="card" style="margin-top:14px"><h3>Questions for you (${qd.questions.length})</h3>${questionList(qd.questions)}</div>
   <div class="grid g3" style="margin-top:12px">${cs.map((c) => `<div class="card"><div class="row"><a href="#/campaign/${esc(c.id)}"><b>${esc(c.id)}</b></a><span class="spacer"></span><b>${c.size}</b> complaints</div>
     <div class="small muted">${c.links} links · ${c.strong_links} strong · confidence ${c.confidence} · kinds: ${esc(c.evidence_kinds.join(", "))}</div>
     <div class="chips" style="margin:6px 0">${Object.entries(c.categories).map(([k, n]) => `<span class="tag">${esc(k)} ×${n}</span>`).join("")}</div>
@@ -336,6 +364,7 @@ async function viewCampaigns(v) {
   <div class="card" style="margin-top:14px"><h3>Flagged shared / decoy identifiers (${(d.flagged_identifiers || []).length})</h3>${flaggedTable(d.flagged_identifiers || [])}</div>`;
   $("#rc").onclick = async () => { try { await api("/api/campaigns/recompute", { method: "POST" }); route(); } catch (e) { fail(e); } };
   bindIdentifierButtons();
+  bindQuestions();
 }
 
 function flaggedTable(fl) {

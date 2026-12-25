@@ -28,9 +28,13 @@ def reload() -> None:
         _cache.clear()
 
 
+LINKING_KEYS = {
+    "method_similarity": ("min_similarity", "attach_min_campaign", "attach_min_matches"),
+    "questions": ("max_script_questions", "min_phrase_complaints", "ignore_names", "likelihood"),
+}
 REQUIRED = {
     "settings": ["app", "network", "planner", "roles"],
-    "linking": ["tiers", "evidence", "specificity", "method_similarity", "decoy"],
+    "linking": ["tiers", "evidence", "specificity", "method_similarity", "decoy", "questions"],
     "scoring": ["groups", "levels", "rules"],
     "payment_flags": ["levels", "flags"],
     "categories": ["website_types", "fraud_types"],
@@ -56,6 +60,10 @@ def validate(name: str, parsed: dict) -> None:
             host = (urlsplit(str(demo.get("base_url", ""))).hostname or "").lower()
             if host not in ("127.0.0.1", "localhost", "::1"):
                 raise ValueError("demo_hosts.base_url must point to the local replica server (loopback only)")
+    if name == "linking":
+        gaps = [f"{section}.{key}" for section, keys in LINKING_KEYS.items() for key in keys if key not in (parsed[section] or {})]
+        if gaps:
+            raise ValueError(f"missing linking setting(s): {', '.join(gaps)}")
     if name in ("scoring", "payment_flags"):
         from . import rules
         items = parsed["rules"] if name == "scoring" else parsed["flags"]

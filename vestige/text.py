@@ -36,6 +36,16 @@ def mask(text: str) -> str:
     return re.sub(r"\s+", " ", t).strip().lower()
 
 
+NAME = re.compile(r"(?<=[a-z0-9,›] )[A-Z][A-Za-z]{2,}\b(?:[ -][A-Z][A-Za-z]{2,}\b)*")
+
+
+def names(text: str) -> set[str]:
+    t = text or ""
+    for pat, rep in MASKS:
+        t = pat.sub(rep, t)
+    return {w.lower() for m in NAME.findall(re.sub(r"\s+", " ", t)) for w in re.split(r"[ -]", m)}
+
+
 def tokens(text: str) -> list[str]:
     toks = [t for t in TOKEN.findall(mask(text)) if t not in STOP and len(t) > 1]
     return toks + [f"{a}_{b}" for a, b in zip(toks, toks[1:])]
@@ -47,6 +57,9 @@ class Corpus:
     def __init__(self, docs: dict[str, str]):
         self.ids = list(docs)
         toks = {k: tokens(v) for k, v in docs.items()}
+        # plain words per document, and those written like a name or code (capitalised inside a sentence)
+        self.terms = {k: {w for w in t if "_" not in w and "‹" not in w} for k, t in toks.items()}
+        self.names = {k: names(v) for k, v in docs.items()}
         df = Counter()
         for t in toks.values():
             df.update(set(t))
