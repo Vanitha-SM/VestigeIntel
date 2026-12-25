@@ -23,6 +23,7 @@ no model training required.
 | **Decoy flagging without down-weighting** | An identifier that joins complaints with clearly different narratives is *flagged* for officer review. A link resting **only** on a flagged identifier merges campaigns only if corroborated (already joined by other evidence, or the same narrative script); otherwise it is held as a **pending-review bridge**. | `Linker.run` steps 2 and 5 |
 | **Tiered links** | One strong identifier = *suspected*; two independent kinds of evidence = *strong*. Weak links are shown for context only. | `Linker._tier` |
 | **Following rotation** | Kit DNA (text-free page-structure fingerprint), look-alike sibling domains and identifier-masked narrative similarity link waves of an operation that rotated its identifiers. Site attributes reached through the *same* domain are not double-counted. | `kitdna.py`, `lookalike.py`, `text.py` |
+| **Ranked officer questions** | Links the system can't settle become questions, ordered by expected effect. Each shows exactly which complaints either answer would merge or split. Similar wording alone never merges two groups; it raises a question. | `vestige/questions.py`, Campaigns screen |
 | **Officer control** | Remove/confirm any link; mark any identifier decoy/genuine; campaigns recompute in well under a second. | Campaigns screen, `/api/links/override` |
 | **Bounded planner** | Every URL gets a read-only primary capture; the planner then *chooses* follow-ups (mobile profile for cloaking, same-site payment pages, QR decoding, RDAP/DNS/TLS) within caps and logs every decision with its reason. | `vestige/planner.py` |
 
@@ -35,7 +36,8 @@ no model training required.
 | Connected-component (complaint identifiers only) | 0.687 | 0.814 | 0.745 | 18.8 |
 | Infrastructure-only | 0.079 | 0.288 | 0.123 | 75.8 |
 
-Ablations, method and honest caveats (we wrote the generator too) are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+In a simulation on 20 held-out datasets, five officer answers in ranked order lifted F1 from 0.922 to 0.943, against 0.929 in random order.
+A simple largest-group-first order did slightly better (0.946). Ablations, method and caveats (we wrote the generator too) are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ---
 
@@ -64,7 +66,7 @@ Then: sign in as `analyst` → **Load synthetic demo dataset** (≈90 s: 73 fict
 2. **Evidence** tab – screenshot, SHA-256 hashes, redirect chain, page elements, and the *planner decisions* table (it followed the fee page and decoded the QR payee).
 3. **Risk profile** – every red flag with a written reason; dismiss one and watch the score recompute; "could not be assessed" is listed, not counted as clean.
 4. **Verify & notice** – try drafting a notice (refused), record a decision, draft DOCX/PDF; sign in as `officer` → **Notices** → approve (the drafter cannot approve their own draft).
-5. **Campaigns** – QuickProfit rotated `.xyz → .top` with new UPI IDs: linked by identical Kit DNA + TLD look-alike. The loan and rental operations both advertised on `shared-info-portal.in`: the portal is flagged and the bridge between them is *held*, not merged. Click a dashed link to see why; mark the identifier *genuine* or *decoy* and watch campaigns recompute.
+5. **Campaigns** – start with *Questions for you*: each answer shows what it would merge or split. Then QuickProfit rotated `.xyz → .top` with new UPI IDs: linked by identical Kit DNA + TLD look-alike. The loan and rental operations both advertised on `shared-info-portal.in`: the portal is flagged and the bridge between them is *held*, not merged. Click a dashed link to see why; mark the identifier *genuine* or *decoy* and watch campaigns recompute.
 6. **Monitoring** – re-check sites; change alerts for IP, DNS, certificate, content, payment IDs, blacklist and availability.
 7. **Records** – Section C consolidated records; export CSV/XLSX.
 
@@ -92,6 +94,8 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 24 tests: extraction, linking, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 38 tests: extraction, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
+.venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
+.venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text
 ```

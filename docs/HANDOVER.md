@@ -40,6 +40,7 @@ vestige/
   rules.py                 declarative rule engine used by scoring.yaml / payment_flags.yaml
   risk.py                  website facts, risk profile, floors, type recommendation
   linking.py               evidence-explained campaign linker + baselines
+  questions.py             ranks open officer questions and previews each answer
   pipeline.py              orchestration, assessment, linker DB adapter, background jobs
   notices.py               DOCX/PDF drafts, approval (four-eyes)
   monitor.py               re-capture + change alerts (+ optional scheduler)
@@ -52,6 +53,8 @@ web/                       no-build UI (index.html, app.js, styles.css)
 mock_sites/server.py       fictional replica sites for the offline demo
 sample_data/               make_sample.py -> ncrp_sample.xlsx, intel_seed.json, intel_fixtures.json
 bench/evaluate.py          benchmark vs baselines + ablations
+bench/questions.py         officer-question order vs random (dev and held-out seeds)
+bench/extraction.py        messy-text extraction, rules alone or with a local model
 tools/export_training_data.py   officer-verified labels -> JSONL (for model training)
 tests/                     pytest
 ```
@@ -84,8 +87,9 @@ recommends website and fraud type; every value a model proposes must be found in
 
 ### Enabling the local LLM
 1. Install Ollama, run `ollama pull llama3.1:8b` (or any instruct model; set `llm.model`).
-2. `settings.yaml → llm.enabled: true`, restart. The dashboard shows whether it is reachable.
-3. Proposed indicators not literally present in the complaint are rejected and counted on the complaint page.
+2. Measure it first: `python -m bench.extraction --model <name>` compares rules alone with rules plus that model.
+3. `settings.yaml → llm.enabled: true`, restart. The dashboard shows whether it is reachable.
+4. Proposed indicators not literally present in the complaint are rejected and counted on the complaint page.
 
 ## 5. Going live checklist
 1. `demo_hosts.enabled: false` (or delete the block).

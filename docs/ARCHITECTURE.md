@@ -36,7 +36,7 @@ flowchart LR
 2. **Flag** identifiers seen in ≥3 complaints whose narratives fall into ≥2 clearly different groups (identifier-masked TF-IDF similarity + fraud category). Identifiers already too weak to link are not flagged.
 3. **Evidence per pair**: shared identifiers (weight by type × specificity), Kit DNA exact/near across *different* domains, look-alike sibling domains, narrative-script similarity.
 4. **Score** = noisy-OR of weights; **tier**: suspected (one strong identifier) / strong (≥2 independent kinds) / weak.
-5. **Corroboration**: links resting only on flagged (non-payment) identifiers merge only if the two complaints are already in the same component via other links or share the same script; otherwise **held**.
+5. **Corroboration**: links resting only on flagged (non-payment) identifiers merge only if the two complaints are already in the same component via other links or share the same script; otherwise **held**. Links resting only on similar wording are held too, except that a lone complaint may join one established campaign when it matches several of its members.
 6. Officer overrides (remove/confirm link; decoy/genuine identifier) are applied; **campaigns** = connected components over active suspected/strong links. Each campaign reports key identifiers, rotated identifiers, evidence kinds, confidence and pending bridges.
 
 ## Risk scoring (`risk.score`)
@@ -52,3 +52,6 @@ flowchart LR
 * Roles and permissions in `settings.yaml`; every route checks a permission.
 * Captured page content is hostile input: the UI escapes every string; captured HTML is served only as plain text.
 * Sessions: random tokens, HttpOnly + SameSite=Strict cookies, 8-hour expiry; passwords PBKDF2-SHA256 (240k iterations).
+
+## Officer questions
+`questions.py` turns unsettled links into questions (shared identifier, distinctive shared word, similar wording). It tries both answers through `Linker.decide`, the same step the real recalculation uses, and orders questions by expected number of complaint pairs joined or split. Answers are stored as ordinary link/identifier overrides and audited, so they can be reviewed and undone.
