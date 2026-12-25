@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 
 from . import audit, config, db, domain_intel, kitdna, llm, page, payments, planner, register, risk
-from .extract import Extractor, ground, merge_proposals, registrable
+from .extract import Extractor, ground, merge_proposals, page_target
 from .linking import Item, Linker, Overrides
 from .normalize import canonical
 from .text import classify, mask
@@ -51,13 +51,11 @@ def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]
         db.kv_set(f"llm_extract:{cid}", llm_note)
     wids = []
     for i in inds:
-        if i.role == "complainant" or i.type not in ("url", "payment_link") or not i.normalized.startswith("http"):
+        target = None if i.role in ("complainant", "reference") else page_target(i, config.known())
+        if not target:
             continue
-        dom = registrable(i.normalized.split("//", 1)[1].split("/")[0])
-        if dom in config.known().get("platform_domains", []):
-            continue
-        db.run("INSERT OR IGNORE INTO websites(url,domain,created_at) VALUES(?,?,?)", (i.normalized, dom, db.now()))
-        w = db.one("SELECT id FROM websites WHERE url=?", (i.normalized,))
+        db.run("INSERT OR IGNORE INTO websites(url,domain,created_at) VALUES(?,?,?)", (*target, db.now()))
+        w = db.one("SELECT id FROM websites WHERE url=?", (target[0],))
         db.run("INSERT OR IGNORE INTO website_complaints(website_id,complaint_id) VALUES(?,?)", (w["id"], cid))
         wids.append(w["id"])
     return sorted(set(wids))
@@ -92,7 +90,8 @@ def _neighbours(domain: str) -> dict:
 
     ip_ok = me.get("ip") and lk.weight("ip", me["ip"])[0] >= 0.1
     ns_ok = me.get("nameservers") and lk.weight("nameserver_set", "|".join(sorted(me["nameservers"])))[0] >= 0.1
-    for kind, ds in n.items():
+    for kind in ("ip", "nameservers", "certificate", "registrant"):     # past addresses are shown but prove little
+        ds = n[kind]
         if (kind == "ip" and not ip_ok) or (kind == "nameservers" and not ns_ok):
             continue
         for d in ds:
@@ -104,6 +103,26 @@ def _neighbours(domain: str) -> dict:
             if bl:
                 bad_bl.add(d)
     return {"bad": sorted(bad), "bad_ip": sorted(bad_ip), "bad_blacklisted": sorted(bad_bl), "all": n, "common_infra_ignored": not ip_ok}
+
+
+def infrastructure_clusters() -> list[dict]:
+    """Groups of domains joined by a shared address, name servers, certificate or registrant (requirement m).
+    Common hosting (CDNs, big registrars) is ignored, as it is in linking."""
+    lk = Linker()
+    holders: dict[tuple[str, str], set[str]] = {}
+    for r in db.rows("SELECT domain, data FROM domain_intel"):
+        s = (db.unj(r["data"], {}) or {}).get("summary") or {}
+        for kind, evidence, value in (("IP address", "ip", s.get("ip")), ("name servers", "nameserver_set", "|".join(sorted(s.get("nameservers") or []))),
+                                      ("certificate", "cert_fingerprint", s.get("tls_fingerprint")), ("registrant", None, s.get("registrant"))):
+            if value and (evidence is None or lk.weight(evidence, value)[0] >= 0.1):
+                holders.setdefault((kind, value), set()).add(r["domain"])
+    shared = {k: v for k, v in holders.items() if len(v) > 1}
+    clusters: list[set[str]] = []
+    for ds in shared.values():
+        joined = set(ds).union(*(c for c in clusters if c & ds))
+        clusters = [c for c in clusters if not c & ds] + [joined]
+    return [{"domains": sorted(c), "shared": [{"kind": k, "value": v.replace("|", ", "), "domains": sorted(ds)} for (k, v), ds in shared.items() if ds <= c]}
+            for c in sorted(clusters, key=lambda c: (-len(c), min(c)))]
 
 
 def _payment_repeats(wid: int, site_ids: list[str], include_complaint_ids: bool = True) -> dict:
@@ -144,14 +163,15 @@ def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict
     history_ids = [set((db.unj(h["payment"], {}) or {}).get("page_identifiers", [])) for h in hist_caps]
     pay = payments.analyse(analysis, w["domain"], qr, followups, history_ids,
                            (analysis or {}).get("gov_identity") or (analysis or {}).get("bank_identity") or (analysis or {}).get("title"))
-    pscore = payments.score(pay["facts"])
+    decisions = flag_decisions(wid)
+    dismissed = {flag for flag, decision in decisions.items() if decision == "dismiss"}
+    pscore = payments.score(pay["facts"], dismissed)
     neighbours = _neighbours(w["domain"])
     # payments named in complaints are not attributable to a domain the linker flagged as shared/decoy
     shared = ("domain", w["domain"]) in {(x["type"], x["value"]) for x in (db.kv_get("linking", {}) or {}).get("flagged_identifiers", [])}
     repeats = _payment_repeats(wid, pay.get("identifiers", []), include_complaint_ids=not shared)
     facts = risk.build_facts(w, cap, analysis, intel, reg, look, pay["facts"], kit, cloaking, neighbours,
                              domain_intel.history(w["domain"]), repeats)
-    dismissed = {r["target_id"].split(":", 1)[1] for r in _latest_flag_reviews(wid) if r["decision"] == "dismiss"}
     rsk = risk.score(facts, dismissed)
     llm_out = llm.recommend(narrative, (analysis or {}).get("title", ""), (analysis or {}).get("text", "")) if analysis else None
     cls = risk.recommend_type(narrative, analysis, w["domain"], facts, rsk, llm_out)
@@ -162,6 +182,11 @@ def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict
                         "neighbours": neighbours, "repeats": repeats}), db.j(llm_out)))
     audit.log(username, "assess", w["url"], f"assessment={aid} level={rsk['level']} pct={rsk['percent']}")
     return {"assessment_id": aid, "risk": rsk, "payment": pscore, "classification": cls}
+
+
+def flag_decisions(wid: int) -> dict[str, str]:
+    """Latest officer decision per red flag: flag id -> confirm | dismiss."""
+    return {r["target_id"].split(":", 1)[1]: r["decision"] for r in _latest_flag_reviews(wid)}
 
 
 def _latest_flag_reviews(wid: int) -> list[dict]:

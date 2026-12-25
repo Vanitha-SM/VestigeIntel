@@ -195,9 +195,9 @@ async function viewWebsite(v, id) {
     </div>
    </section>
    <section data-p="1" class="hidden">${riskPane(r, flagRev)}</section>
-   <section data-p="2" class="hidden">${paymentPane(p)}</section>
+   <section data-p="2" class="hidden">${paymentPane(p, flagRev)}</section>
    <section data-p="3" class="hidden">${intelPane(d.intel, s)}</section>
-   <section data-p="4" class="hidden">${correlationPane(c, d.facts || {})}</section>
+   <section data-p="4" class="hidden">${correlationPane(c, d.facts || {}, cap)}</section>
    <section data-p="5" class="hidden">
     <div class="grid g2">
      <div class="card"><h3>AI recommendation (decision support)</h3><div class="kv">
@@ -205,6 +205,7 @@ async function viewWebsite(v, id) {
       <div>Confidence</div><div>${esc(c.confidence)}</div><div>Source</div><div>${esc(c.source)}</div>
       <div>Evidence terms</div><div>${esc((c.matched || []).join(", ") || "—")}</div>${c.llm_reason ? `<div>LLM reason</div><div>${esc(c.llm_reason)}</div>` : ""}
       <div>Recommended action</div><div>${esc(r.action)}</div></div>
+      ${(c.considered || []).length ? `<details><summary>What the suggestion is based on</summary><table><tr><th>Input</th><th>Found</th><th>Effect</th></tr>${c.considered.map((x) => `<tr><td>${esc(x.input)}</td><td>${esc(x.finding)}</td><td>${esc(x.effect)}</td></tr>`).join("")}</table></details>` : ""}
       <h3 style="margin-top:12px">Officer decision</h3>
       ${latestReview ? `<div class="note info small">Latest: <b>${esc(latestReview.decision)}</b> by ${esc(latestReview.username)} at ${when(latestReview.ts)} – ${esc(latestReview.remarks)}</div>` : `<div class="note small">Pending human verification.</div>`}
       <div class="grid" style="margin-top:8px">
@@ -219,6 +220,7 @@ async function viewWebsite(v, id) {
      </div>
      <div class="card"><h3>Draft Section 79(3)(b) notice</h3>
       <p class="muted small">Available only after an officer accepts or modifies the classification. Drafts go to the specially authorised officer; the system never sends anything.</p>
+      <p class="small">Confirmed red flags that will be listed: <b>${Object.entries(d.flag_decisions || {}).filter(([k, x]) => x === "confirm" && [...(r.flags || []), ...((p.score || {}).flags || [])].some((f) => f.id === k)).map(([k]) => esc(k)).join(", ") || "none yet"}</b>. Confirm them on the Risk profile and Payment tabs.</p>
       <button id="notice" ${can("review") ? "" : "disabled"}>Generate draft (DOCX + PDF)</button>
       <table style="margin-top:10px"><tr><th>#</th><th>Created</th><th>Status</th><th>Files</th></tr>
       ${d.notices.map((n) => `<tr><td>${n.id}</td><td>${when(n.ts)} by ${esc(n.created_by)}</td><td>${esc(n.status)}${n.decided_by ? `<br><span class="small muted">${esc(n.decided_by)} ${when(n.decided_at)}</span>` : ""}</td><td><a href="/api/notices/${n.id}/docx">DOCX</a> · <a href="/api/notices/${n.id}/pdf" target="_blank">PDF</a></td></tr>`).join("") || `<tr><td colspan=4 class="muted">No drafts.</td></tr>`}</table>
@@ -269,15 +271,19 @@ function riskPane(r, flagRev) {
     <div class="grid" style="margin-top:12px">${g}</div>
     ${r.floors.length ? `<h3 style="margin-top:12px">Decisive-signal floors applied</h3>${r.floors.map((f) => `<div class="flag-item">${esc(f.id)}: ${esc(f.reason)} (min ${f.min_percent}%)</div>`).join("")}` : ""}</div>
    <div class="card"><h3>Red flags and reasons</h3>
-    ${r.flags.map((f) => { const rv = flagRev[f.id]; return `<div class="flag-item"><div class="row"><b>${esc(f.id)} ${esc(f.name)}</b><span class="tag">${esc(f.group)} · w${f.weight}</span><span class="spacer"></span>
-      ${rv ? `<span class="small">${esc(rv.decision)}ed by ${esc(rv.username)}</span>` : ""}
-      ${can("review") ? `<button data-flag="${esc(f.id)}" data-d="confirm">Confirm</button><button class="danger" data-flag="${esc(f.id)}" data-d="dismiss">Dismiss</button>` : ""}</div><div>${esc(f.reason)}</div></div>`; }).join("") || `<p class="muted">No red flags fired.</p>`}
+    ${r.flags.map((f) => { return `<div class="flag-item"><div class="row"><b>${esc(f.id)} ${esc(f.name)}</b><span class="tag">${esc(f.group)} · w${f.weight}</span><span class="spacer"></span>
+      ${flagButtons(f, flagRev)}</div><div>${esc(f.reason)}</div></div>`; }).join("") || `<p class="muted">No red flags fired.</p>`}
     ${r.dismissed.length ? `<h3>Dismissed by officer</h3>${r.dismissed.map((f) => `<div class="flag-item dismissed"><div class="row"><b>${esc(f.id)} ${esc(f.name)}</b><span class="spacer"></span>${can("review") ? `<button data-flag="${esc(f.id)}" data-d="confirm">Restore</button>` : ""}</div></div>`).join("")}` : ""}
     <details><summary>Could not be assessed (${r.not_assessed.length}) – excluded from the denominator, not counted as clean</summary>${r.not_assessed.map((f) => `<div class="flag-item na">${esc(f.id)} ${esc(f.name)} <span class="small muted">missing: ${esc((f.missing || []).join(", "))}</span></div>`).join("")}</details>
    </div></div>`;
 }
 
-function paymentPane(p) {
+function flagButtons(f, flagRev, restore) {
+  const rv = flagRev[f.id];
+  return `<span class="flag-act">${rv ? `<span class="small">${rv.decision === "confirm" ? "confirmed" : "dismissed"} by ${esc(rv.username)}</span>` : `<span class="small muted">not reviewed</span>`}
+    ${can("review") ? (restore ? `<button data-flag="${esc(f.id)}" data-d="confirm">Restore</button>` : `<button data-flag="${esc(f.id)}" data-d="confirm">Confirm</button><button class="danger" data-flag="${esc(f.id)}" data-d="dismiss">Dismiss</button>`) : ""}</span>`;
+}
+function paymentPane(p, flagRev) {
   if (!p || !p.table) return `<div class="card muted">Not assessed.</div>`;
   const t = p.table, sc = p.score || {};
   const rows = ["Payment Mode", "Payment Gateway", "Gateway Domain", "Beneficiary Information", "Anonymous Payment Indicator", "Suspicious Payment Indicator", "Illegal/Unauthorised Gateway Indicator"];
@@ -285,10 +291,12 @@ function paymentPane(p) {
     ${rows.map((k) => `<tr><th style="position:static">${esc(k)}</th><td>${esc(t[k] ?? "—")}</td></tr>`).join("")}
     <tr><th style="position:static">Number of payment red flags</th><td>${sc.count ?? 0} of ${sc.applicable ?? 0} applicable</td></tr>
     <tr><th style="position:static">Payment Risk Percentage</th><td>${badge(sc.level, sc.percent)}</td></tr>
+    <tr><th style="position:static">Human verification</th><td><b>${esc(p.verification || "Pending")}</b> <span class="small muted">confirm or dismiss each flag</span></td></tr>
     <tr><th style="position:static">Payment identifiers</th><td>${(t["Payment identifiers"] || []).map((x) => `<span class="tag">${esc(x)}</span>`).join("") || "—"}</td></tr>
     <tr><th style="position:static">Decoded QR payees</th><td>${(t["QR payees"] || []).map((q) => `<div>${esc(q.upi)} – ${esc(q.name || "no payee name")}</div>`).join("") || "—"}</td></tr></table></div>
    <div class="card"><h3>Payment red flags (16-rule set)</h3>
-    ${(sc.flags || []).map((f) => `<div class="flag-item"><b>${esc(f.id)} ${esc(f.name)}</b> <span class="tag">w${f.weight}</span><div>${esc(f.reason)}</div></div>`).join("") || `<p class="muted">None fired.</p>`}
+    ${(sc.flags || []).map((f) => `<div class="flag-item"><div class="row"><b>${esc(f.id)} ${esc(f.name)}</b> <span class="tag">w${f.weight}</span><span class="spacer"></span>${flagButtons(f, flagRev)}</div><div>${esc(f.reason)}</div></div>`).join("") || `<p class="muted">None fired.</p>`}
+    ${(sc.dismissed || []).length ? `<h3>Dismissed by officer</h3>${sc.dismissed.map((f) => `<div class="flag-item dismissed"><div class="row"><b>${esc(f.id)} ${esc(f.name)}</b><span class="spacer"></span>${flagButtons(f, flagRev, true)}</div></div>`).join("")}` : ""}
     <details><summary>Not assessed (${(sc.not_assessed || []).length})</summary>${(sc.not_assessed || []).map((f) => `<div class="flag-item na">${esc(f.id)} ${esc(f.name)}</div>`).join("")}</details></div></div>`;
 }
 
@@ -302,12 +310,13 @@ function intelPane(intel, s) {
    <div class="kv">${kv.map(([k, v]) => `<div>${esc(k)}</div><div class="${k.includes("fingerprint") ? "mono" : ""}">${esc(v ?? "Unavailable")}</div>`).join("")}</div></div>`;
 }
 
-function correlationPane(c, f) {
+function correlationPane(c, f, cap) {
   const look = c.lookalike || {}, nb = c.neighbours || {}, rep = c.repeats || {}, bl = c.blacklist || {};
   return `<div class="grid g2"><div class="card"><h3>Register & blacklist</h3><div class="kv">
     <div>Domain status</div><div><b>${esc(c.register_status)}</b></div><div>Blacklist status</div><div>${esc(bl.status)}</div>
     <div>Source</div><div>${esc(bl.source || "—")}</div><div>Listed</div><div>${esc(bl.listed_at || "—")}</div><div>Reason</div><div>${esc(bl.reason || "—")}</div><div>Source confidence</div><div>${esc(bl.confidence ?? "—")}</div>
-    <div>Complaints naming domain</div><div>${esc(f["intel.prior_complaints"])}</div></div>
+    <div>Previous blocking / takedown</div><div>${esc(f["intel.prior_action"] || "none on record")}</div><div>Related blacklisted domains</div><div>${esc(f["intel.related_blacklisted"] || "—")}</div>
+    <div>Complaints naming it</div><div>${esc(f["intel.prior_complaints"])}</div></div>
     <p class="muted small">A blacklist match is an intelligence indicator, not a final determination of fraud.</p></div>
    <div class="card"><h3>Look-alikes & related infrastructure</h3><div class="kv">
     <div>Protected brand imitated</div><div>${look.brand ? `${esc(look.brand.brand)} (${esc(look.brand.method)}; official ${esc(look.brand.official)})` : "—"}</div>
@@ -315,6 +324,9 @@ function correlationPane(c, f) {
     <div>Same IP</div><div>${esc(((nb.all || {}).ip || []).join(", ") || "—")}${nb.common_infra_ignored ? " <span class='small muted'>(common infrastructure, ignored for risk)</span>" : ""}</div>
     <div>Same nameservers</div><div>${esc(((nb.all || {}).nameservers || []).join(", ") || "—")}</div>
     <div>Same certificate</div><div>${esc(((nb.all || {}).certificate || []).join(", ") || "—")}</div>
+    <div>Same registrant</div><div>${esc(((nb.all || {}).registrant || []).join(", ") || "—")}</div>
+    <div>Shared an IP earlier</div><div>${esc(((nb.all || {}).past_ip || []).join(", ") || "—")}</div>
+    <div>Reached or referenced by the page</div><div>${esc(((cap.planner_log || []).find((x) => x.step === "related_domains") || {}).result || "—")}</div>
     <div>Suspicious neighbours</div><div>${esc((nb.bad || []).join(", ") || "—")}</div>
     <div>Repeated payment IDs</div><div>${(rep.repeated || []).map((x) => `<div><span class="tag">${esc(x.value)}</span> in ${x.count} other complaint(s)/site(s)</div>`).join("") || "—"}</div></div></div></div>`;
 }
@@ -493,10 +505,10 @@ async function viewComplaint(v, id) {
    <div class="kv small"><div>Reported</div><div>${esc(c.reported_at)} · ${esc(c.district)} · ${esc(c.category_reported)}</div>
    <div>Suspect fields</div><div>${esc(Object.entries(c.suspect || {}).map(([k, x]) => `${k}: ${x}`).join("; ") || "—")}</div>
    <div>Complainant</div><div>${esc(Object.entries(c.complainant || {}).map(([k, x]) => `${k}: ${x}`).join("; ") || "—")} ${can("view_complainant_pii") ? "" : "<span class='muted'>(masked for your role)</span>"}</div>
-   <div>Websites</div><div>${c.websites.map((w) => `<div><a href="#/website/${w.id}">${esc(w.url)}</a></div>`).join("") || "—"}</div>
+   <div>Websites and profiles</div><div>${c.websites.map((w) => `<div><a href="#/website/${w.id}">${esc(w.url)}</a></div>`).join("") || "—"}</div>
    ${c.llm ? `<div>Local LLM</div><div>${esc(c.llm.accepted_new)} new values accepted; ${esc((c.llm.rejected || []).length)} rejected as not present in source</div>` : ""}</div></div>
-   <div class="card"><h3>Extracted indicators</h3><table><tr><th>Type</th><th>Value</th><th>Role</th><th>Source</th><th>Method</th><th></th></tr>
-   ${c.indicators.map((i) => `<tr style="${i.verified ? "" : "opacity:.5;text-decoration:line-through"}"><td>${esc(i.type)}</td><td class="mono">${esc(i.normalized)}${i.note ? `<br><span class="small muted">${esc(i.note)}</span>` : ""}</td><td>${esc(i.role)}</td><td class="small">${esc(i.source)}</td><td class="small">${esc(i.method)}</td>
+   <div class="card"><h3>Extracted indicators</h3><table><tr><th>Type</th><th>Value</th><th>Role</th><th>Also in</th><th>Source</th><th>Method</th><th></th></tr>
+   ${c.indicators.map((i) => `<tr style="${i.verified ? "" : "opacity:.5;text-decoration:line-through"}"><td>${esc(i.type)}</td><td class="mono">${esc(i.normalized)}${i.note ? `<br><span class="small muted">${esc(i.note)}</span>` : ""}</td><td>${esc(i.role)}</td><td class="small">${(i.also_in || []).length ? `<span title="${esc(i.also_in.slice(0, 20).join(", "))}"><b>${i.also_in.length}</b> other complaint(s)</span>` : "—"}</td><td class="small">${esc(i.source)}</td><td class="small">${esc(i.method)}</td>
    <td>${can("review") ? `<select data-ind="${i.id}"><option value="">review…</option><option value="ok">correct</option><option value="bad">wrong extraction</option><option value="complainant">is complainant's</option><option value="suspect">is suspect's</option></select>` : ""}</td></tr>`).join("")}</table></div></div>
   <div class="card" style="margin-top:14px"><h3>Links to other complaints</h3><table><tr><th>Other complaint</th><th>Tier</th><th>Status</th><th>Explanation</th></tr>
   ${c.links.map((l) => { const o = l.a === c.complaint_id ? l.b : l.a; return `<tr><td><a href="#/complaint/${esc(o)}">${esc(o)}</a></td><td>${tier(l.tier)}</td><td>${tier(l.status)}</td><td class="small">${esc(l.explanation)}${l.hold_reason ? `<br><i>${esc(l.hold_reason)}</i>` : ""}</td></tr>`; }).join("") || `<tr><td colspan=4 class="muted">No links.</td></tr>`}</table></div>`;
@@ -508,15 +520,17 @@ async function viewComplaint(v, id) {
 
 // ------------------------------------------------------------------ intelligence
 async function viewIntel(v, domain) {
-  const d = await api("/api/register");
+  const [d, clusters] = await Promise.all([api("/api/register"), api("/api/infrastructure")]);
   v.innerHTML = `<h2>Intelligence register</h2>
   <div class="grid g3"><div class="card"><h3>Domain lookup</h3><div class="row"><input id="dom" placeholder="example.com" value="${esc(domain || "")}"><button id="look">Look up</button></div><div id="lookOut" class="small" style="margin-top:8px"></div></div>
-   <div class="card"><h3>Add / update register entry</h3><div class="grid"><input id="rv" placeholder="domain or identifier"><select id="rk"><option>domain</option><option>upi</option><option>phone</option><option>telegram</option></select>
+   <div class="card"><h3>Add / update register entry</h3><div class="grid"><input id="rv" placeholder="domain or identifier"><select id="rk"><option>domain</option><option>upi</option><option>phone</option><option>telegram</option><option>instagram</option><option>facebook</option><option>bank_account</option><option>email</option></select>
     <select id="rs">${d.statuses.map((x) => `<option>${esc(x)}</option>`).join("")}</select><input id="ra" placeholder="action detail (if actioned)"><input id="rn" placeholder="notes"><button id="radd" ${can("review") ? "" : "disabled"}>Save</button></div></div>
    <div class="card"><h3>Import authorised blacklist</h3><p class="small muted">Plain text or CSV, one domain/URL per line. Source, date and confidence are recorded per entry.</p>
     <div class="grid"><input type="file" id="bf"><input id="bn" placeholder="Source name (e.g. internal blocklist)"><input id="bc" type="number" step="0.05" min="0" max="1" value="0.8">
     <select id="bs"><option>Confirmed Blacklisted</option><option>Reported</option><option>Suspected</option></select><input id="br" placeholder="reason"><button id="bimp" ${can("review") ? "" : "disabled"}>Import</button>
     <button id="feeds" ${can("review") ? "" : "disabled"}>Refresh public feeds (live mode only)</button></div></div></div>
+  <div class="card" style="margin-top:14px"><h3>Infrastructure clusters (${clusters.length})</h3><p class="small muted">Domains joined by the same IP address, name servers, certificate or registrant. Common hosting is ignored.</p>
+   ${clusters.length ? `<table><tr><th>Domains</th><th>What they share</th></tr>${clusters.map((k) => `<tr><td>${k.domains.map((x) => `<a class="mono" href="#/intel/${esc(x)}">${esc(x)}</a>`).join("<br>")}</td><td class="small">${k.shared.map((x) => `<div><b>${esc(x.kind)}</b> <span class="mono">${esc(x.value)}</span>: ${esc(x.domains.join(", "))}</div>`).join("")}</td></tr>`).join("")}</table>` : `<p class="muted">None found.</p>`}</div>
   <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Register (${d.register.length})</h3><table><tr><th>Value</th><th>Kind</th><th>Status</th><th>Source</th><th>Last seen</th></tr>
    ${d.register.map((r) => `<tr><td class="mono">${esc(r.value)}</td><td>${esc(r.kind)}</td><td>${esc(r.status)}${r.action_detail ? `<br><span class="small muted">${esc(r.action_detail)}</span>` : ""}</td><td class="small">${esc(r.source)}</td><td class="small">${when(r.last_seen)}</td></tr>`).join("")}</table></div>
    <div class="card"><h3>Blacklist entries (${d.blacklist.length})</h3><table><tr><th>Domain</th><th>Status</th><th>Source</th><th>Listed</th><th>Conf.</th><th>Reason</th></tr>
@@ -524,7 +538,7 @@ async function viewIntel(v, domain) {
    <h3 style="margin-top:12px">Feeds</h3>${d.feeds.map((f) => `<div class="small">${esc(f.name)} – ${esc(f.count)} entries, ${when(f.last_refresh)}</div>`).join("") || `<p class="muted small">None loaded.</p>`}</div></div>`;
   const look = async () => {
     const x = $("#dom").value.trim(); if (!x) return;
-    try { const r = await api("/api/domain/" + encodeURIComponent(x)); const st = r.status, lk = r.lookalikes, s = (r.intel || {}).summary || {};
+    try { const r = await api("/api/domain/" + x.split("/").map(encodeURIComponent).join("/")); const st = r.status, lk = r.lookalikes, s = (r.intel || {}).summary || {};
       $("#lookOut").innerHTML = `<div class="kv"><div>Status</div><div><b>${esc(st.status)}</b></div><div>Blacklist</div><div>${esc(st.blacklist.status)} ${esc(st.blacklist.source || "")}</div><div>Complaints</div><div>${esc(st.complaints.join(", ") || "none")}</div>
       <div>Brand look-alike</div><div>${lk.brand ? esc(lk.brand.brand + " – " + lk.brand.method) : "—"}</div><div>Known variants</div><div>${esc(lk.known_variants.map((x) => x.domain + " (" + x.method + ", " + x.status + ")").join("; ") || "—")}</div>
       <div>Registrar / age</div><div>${esc(s.registrar || "?")} / ${esc(s.age_days ?? "?")} days</div><div>IP / ASN</div><div>${esc(s.ip || "?")} / ${esc(s.asn || "?")}</div><div>Intel source</div><div>${esc(r.intel._source)}</div></div>`; } catch (e) { fail(e); } };
@@ -538,10 +552,12 @@ async function viewIntel(v, domain) {
 
 // ------------------------------------------------------------------ monitoring
 async function viewMonitor(v) {
-  const al = await api("/api/alerts");
-  v.innerHTML = `<div class="row"><h2>Monitoring & alerts</h2><span class="spacer"></span><button class="primary" id="run" ${can("capture") ? "" : "disabled"}>Re-check all monitored sites now</button></div>
-  <p class="muted">Each check re-captures the site and re-collects domain intelligence, then compares IP, DNS, hosting, registrar, certificate, content, payment gateway, payment identifiers, related domains, blacklist status and availability. Set <code>monitoring.interval_minutes</code> in settings.yaml for scheduled checks.</p>
+  const [al, st] = await Promise.all([api("/api/alerts"), api("/api/monitor/status")]);
+  v.innerHTML = `<div class="row"><h2>Monitoring & alerts</h2><span class="spacer"></span>${st.demo ? `<button id="chg" ${can("capture") ? "" : "disabled"}>Demo: ${st.demo_changed ? "restore the replica site" : "change a replica site"}</button>` : ""}<button class="primary" id="run" ${can("capture") ? "" : "disabled"}>Re-check all monitored sites now</button></div>
+  <p class="muted">Each check re-captures the site and re-collects domain intelligence, then compares IP, DNS, hosting, registrar, certificate, content, payment gateway, payment identifiers, related domains, blacklist status and availability.</p>
+  <p class="small">${st.monitored} pages monitored · ${st.interval_minutes ? `automatic check every ${st.interval_minutes} minutes` : "automatic checks are off (monitoring.interval_minutes in settings, applied at start)"} · last check ${st.last ? `${when(st.last.ts)}, ${st.last.alerts} change(s)` : "never"}</p>
   <table><tr><th>Time</th><th>Website</th><th>Change</th><th>Severity</th><th>Detail</th><th></th></tr>${al.map((a) => `<tr style="${a.acknowledged ? "opacity:.55" : ""}"><td>${when(a.ts)}</td><td><a href="#/website/${a.website_id}">${esc(a.url)}</a></td><td>${esc(a.kind)}</td><td>${esc(a.severity)}</td><td class="small">${esc(a.detail)}</td><td>${a.acknowledged ? "ack" : can("review") ? `<button data-ack="${a.id}">Acknowledge</button>` : ""}</td></tr>`).join("") || `<tr><td colspan=6 class="muted">No alerts.</td></tr>`}</table>`;
+  if ($("#chg")) $("#chg").onclick = async () => { try { const r = await api("/api/demo/change", { method: "POST" }); toast(r.changed ? "The replica of quickprofit-trade.xyz now shows new payment details. Run a check to find the change." : "Replica restored"); route(); } catch (e) { fail(e); } };
   $("#run").onclick = async () => { try { const j = await api("/api/monitor/run", { method: "POST" }); watchJob(j.job, "Monitoring", () => route()); } catch (e) { fail(e); } };
   document.querySelectorAll("[data-ack]").forEach((b) => (b.onclick = async () => { await api(`/api/alerts/${b.dataset.ack}/ack`, { method: "POST" }); route(); }));
 }

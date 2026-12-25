@@ -147,12 +147,24 @@ def analyse(analysis: dict | None, domain: str, qr: list[dict], followups: list[
     return {"facts": facts, "table": table, "modes": modes, "identifiers": sorted(ids), "gateways": gateways}
 
 
-def score(facts: dict) -> dict:
+def verification(score: dict, decisions: dict[str, str], site_decision: str | None = None) -> str:
+    """Human verification of the payment findings (requirement h): Pending, Confirmed or Rejected."""
+    if site_decision in ("reject", "benign"):
+        return "Rejected"
+    ids = [f["id"] for f in score.get("flags", []) + score.get("dismissed", [])]
+    if not ids or any(i not in decisions for i in ids):
+        return "Pending"
+    return "Confirmed" if any(decisions[i] == "confirm" for i in ids) else "Rejected"
+
+
+def score(facts: dict, dismissed: set[str] | None = None) -> dict:
     cfg = config.load("payment_flags")
     res = rules.run_rules(cfg["flags"], facts)
-    applicable = res["fired"] + res["passed"]
+    applicable = res["fired"] + res["passed"]             # a dismissed flag still counts as checked, not as risk
+    dismissed_flags = [r for r in res["fired"] if r["id"] in (dismissed or set())]
+    res["fired"] = [r for r in res["fired"] if r not in dismissed_flags]
     total = sum(r["weight"] for r in applicable)
     fired = sum(r["weight"] for r in res["fired"])
     pct = round(100 * fired / total, 1) if total else 0.0
-    return {"flags": res["fired"], "count": len(res["fired"]), "applicable": len(applicable),
+    return {"flags": res["fired"], "dismissed": dismissed_flags, "count": len(res["fired"]), "applicable": len(applicable),
             "not_assessed": res["unassessed"], "percent": pct, "level": rules.level_for(pct, cfg["levels"]) if total else "Not assessed"}

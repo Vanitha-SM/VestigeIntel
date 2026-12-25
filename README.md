@@ -87,14 +87,14 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 ## Documentation
 * [docs/HANDOVER.md](docs/HANDOVER.md) – for the next developer: layout, extension points, where model training plugs in
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – pipeline, modules, data model
-* [docs/TRACEABILITY.md](docs/TRACEABILITY.md) – every requirement (a)–(p), C and D mapped to code, with status
+* [docs/TRACEABILITY.md](docs/TRACEABILITY.md) – every requirement (a)–(p), C and D: working, partial or missing, with the test that proves it
 * [docs/COMPARISON.md](docs/COMPARISON.md) – what we took from CYBERTRACE, PatrolLens and VAER, and what we fixed
 * [docs/BENCHMARK.md](docs/BENCHMARK.md) – linking and extraction evaluation
 * [docs/ABSTRACT.md](docs/ABSTRACT.md) – submission abstract (~415- and ~250-word versions)
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 59 tests: extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 76 tests: requirement items (a) to (p), extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
 .venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
 .venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text

@@ -8,8 +8,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import audit, config, db
+from . import audit, config, db, pipeline
 from .audit import sha256_file
+
+
+FLAG_HEADING = "Red flags confirmed by the reviewing officer"
 
 
 class NotVerified(Exception):
@@ -37,7 +40,10 @@ def _context(wid: int) -> dict:
     intel = db.one("SELECT data FROM domain_intel WHERE domain=?", (w["domain"],))
     summary = ((db.unj(intel["data"], {}) if intel else {}) or {}).get("summary") or {}
     complaints = [r["complaint_id"] for r in db.rows("SELECT complaint_id FROM website_complaints WHERE website_id=?", (wid,))]
-    confirmed_flags = [r for r in risk.get("flags", [])]
+    # only flags an officer confirmed go into a notice; the rest stay in the application as automated indications
+    decisions = pipeline.flag_decisions(wid)
+    confirmed_flags = [f for f in risk.get("flags", []) + (pay.get("score") or {}).get("flags", []) if decisions.get(f["id"]) == "confirm"]
+    confirmed_flags = list({f.get("reason") or f["name"]: f for f in confirmed_flags}.values())
     tpl = config.load("notice_templates")
     type_id = val.get("website_type") or cls.get("website_type")
     names = {c["id"]: c["name"] for c in config.load("categories")["website_types"]}
@@ -55,7 +61,7 @@ def _lines(ctx: dict) -> list[tuple[str, str]]:
     return [
         ("Resource (URL)", w["url"]),
         ("Final URL after redirection", cap.get("final_url") or "—"),
-        ("Domain", w["domain"]),
+        ("Page on platform" if "/" in w["domain"] else "Domain", w["domain"]),
         ("Verified classification", f"{ctx['type_name']} (verified by {ctx['review']['username']} on {ctx['review']['ts']})"),
         ("Registrar / abuse contact", f"{s.get('registrar') or '—'} / {s.get('abuse_email') or '—'}"),
         ("Hosting / IP / ASN", f"{s.get('hosting_org') or '—'} / {s.get('ip') or '—'} / {s.get('asn') or '—'}"),
@@ -63,8 +69,11 @@ def _lines(ctx: dict) -> list[tuple[str, str]]:
         ("Page title", cap.get("title") or "—"),
         ("Screenshot SHA-256", cap.get("screenshot_sha256") or "not available"),
         ("Page HTML SHA-256", cap.get("html_sha256") or "not available"),
+        ("Officer's remarks", ctx["review"]["remarks"] or "—"),
+        ("Supporting evidence recorded", ctx["review"]["evidence"] or "—"),
+        ("Payment methods / gateway displayed", f"{pay.get('Payment Mode') or '—'} / {pay.get('Gateway Domain') or '—'}"),
         ("Payment identifiers displayed", ", ".join(pay.get("Payment identifiers", [])) or "—"),
-        ("Risk assessment", f"{ctx['risk'].get('level')} ({ctx['risk'].get('percent')}%), {ctx['risk'].get('red_flags')} red flags"),
+        ("Automated risk assessment (decision support)", f"{ctx['risk'].get('level')} ({ctx['risk'].get('percent')}%), {ctx['risk'].get('red_flags')} red flags"),
         ("NCRP complaint references", ", ".join(ctx["complaints"][:20])),
         ("Linked campaign", f"{ctx['campaign']['id']} ({ctx['campaign']['size']} complaints)" if ctx["campaign"] else "—"),
     ]
@@ -134,7 +143,7 @@ def _docx(ctx: dict, ref: str, path: Path) -> None:
         row = t.add_row().cells
         row[0].text, row[1].text = k, str(v)
     if ctx["flags"]:
-        d.add_heading("Red flags noted (decision support, verified by officer)", level=2)
+        d.add_heading(FLAG_HEADING, level=2)
         for f in ctx["flags"][:15]:
             d.add_paragraph(f"{f['name']}: {f.get('reason', '')}", style="List Bullet")
     shot = config.abs_data(ctx["cap"].get("screenshot_path"))
@@ -169,7 +178,7 @@ def _pdf(ctx: dict, ref: str, path: Path) -> None:
     t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.grey), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
     story += [t, Spacer(1, 8)]
     if ctx["flags"]:
-        story.append(Paragraph("Red flags noted (decision support, verified by officer)", st["Heading3"]))
+        story.append(Paragraph(FLAG_HEADING, st["Heading3"]))
         for f in ctx["flags"][:15]:
             story.append(Paragraph(f"• {escape(f['name'])}: {escape(f.get('reason', ''))}", body))
     shot = config.abs_data(ctx["cap"].get("screenshot_path"))

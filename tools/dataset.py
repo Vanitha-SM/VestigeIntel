@@ -125,8 +125,10 @@ def rebuild_packs(root: Path, rows: int = 30) -> list[Path]:
     paths = {name: root / "packs" / f"{name}.xlsx" for name in writers}
     for path in paths.values():
         if path.exists():
-            ws = load_workbook(path, read_only=True)["Write here"]
-            if any(c not in (None, "") for row in ws.iter_rows(min_row=2, min_col=2, values_only=True) for c in row):
+            wb = load_workbook(path, read_only=True)
+            written = any(c not in (None, "") for row in wb["Write here"].iter_rows(min_row=2, min_col=2, values_only=True) for c in row)
+            wb.close()                                  # a read-only workbook keeps its file open, which blocks changes on Windows
+            if written:
                 raise SystemExit(f"{path.name} has writing in it; nothing was rebuilt")
     return [_workbook(paths[name], name, w["issued"], rows) for name, w in writers.items()]
 
@@ -211,6 +213,7 @@ def check(root: Path, path: Path, reviewed: set[int] = frozenset()) -> dict:
     wb = load_workbook(path, read_only=True, data_only=True)
     m = re.search(r"\bW\d{2,}\b", str(wb["Read first"]["A1"].value or ""))
     if not m or m.group(0) not in reg["writers"]:
+        wb.close()
         raise SystemExit(f"{path.name}: writer code is missing or was not issued by this tool")
     writer = m.group(0)
     info = reg["writers"][writer]
@@ -268,6 +271,7 @@ def check(root: Path, path: Path, reviewed: set[int] = frozenset()) -> dict:
             {"id": f"{writer}-{no:03d}", "writer": writer, "source": source, "language": language.lower(),
              "story": f"{writer}-{str(story).strip().upper()}" if str(story or "").strip() else "", "text": text, "want": want,
              "fraud_type": FRAUD_TYPES[fraud], "website_type": WEBSITE_TYPES.get(site, "")})
+    wb.close()
     for portion, items in filed.items():
         target = root / "accepted" / portion / f"{writer}.jsonl"
         name = f"{portion}/{writer}.jsonl"

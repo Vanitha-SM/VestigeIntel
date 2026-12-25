@@ -63,3 +63,4 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0}
 .modal{position:fixed;inset:0;background:rgba(10,20,35,.45);display:flex;align-items:center;justify-content:center;z-index:30}
 .modal-card{background:#fff;border-radius:10px;padding:18px 20px;width:min(520px,92vw);display:flex;flex-direction:column;gap:10px}
 .modal-card label{display:flex;flex-direction:column;gap:4px}
+.flag-act{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-left:auto}

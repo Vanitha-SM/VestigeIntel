@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import audit, auth, capture, config, db, domain_intel, export, ingest, llm, monitor, notices, pipeline, register
+from . import audit, auth, capture, config, db, domain_intel, export, ingest, llm, monitor, notices, payments, pipeline, register
 from .extract import registrable
 from .questions import answers_for, identifier_action
 
@@ -167,9 +167,12 @@ def complaint(cid: str, user: dict = Depends(require("view"))):
     webs = db.rows("SELECT w.id, w.url, w.domain FROM websites w JOIN website_complaints wc ON wc.website_id=w.id WHERE wc.complaint_id=?", (cid,))
     link = db.kv_get("linking", {}) or {}
     links = [l for l in link.get("links", []) if cid in (l["a"], l["b"])]
+    inds = db.rows("SELECT * FROM indicators WHERE complaint_id=? ORDER BY start", (cid,))
+    for i in inds:
+        i["also_in"] = register.repeated(i["type"], i["normalized"], cid) if i["role"] not in ("complainant", "reference") else []
     return {**{k: c[k] for k in ("complaint_id", "reported_at", "district", "category_reported", "narrative", "fraud_type", "fraud_type_name")},
             "complainant": comp, "suspect": db.unj(c["suspect"], {}),
-            "indicators": db.rows("SELECT * FROM indicators WHERE complaint_id=? ORDER BY start", (cid,)),
+            "indicators": inds,
             "llm": db.kv_get(f"llm_extract:{cid}"), "websites": webs, "campaign": _campaign_of().get(cid),
             "links": sorted(links, key=lambda l: -l["score"])[:40]}
 
@@ -215,7 +218,12 @@ def website(wid: int, user: dict = Depends(require("view"))):
     intel = domain_intel.lookup(w["domain"]) if db.one("SELECT 1 FROM domain_intel WHERE domain=?", (w["domain"],)) else None
     complaints = [r["complaint_id"] for r in db.rows("SELECT complaint_id FROM website_complaints WHERE website_id=?", (wid,))]
     camp = _campaign_of()
-    return {"website": w, "facts": db.unj(a.get("facts")), "risk": db.unj(a.get("risk")), "payment": db.unj(a.get("payment")),
+    decisions = pipeline.flag_decisions(wid)
+    site_review = notices.verification(wid)
+    pay = db.unj(a.get("payment")) or {}
+    if pay.get("score"):
+        pay["verification"] = payments.verification(pay["score"], decisions, site_review["decision"] if site_review else None)
+    return {"website": w, "flag_decisions": decisions, "facts": db.unj(a.get("facts")), "risk": db.unj(a.get("risk")), "payment": pay,
             "classification": db.unj(a.get("classification")), "llm": db.unj(a.get("llm")), "assessed_at": a.get("ts"),
             "captures": caps, "intel": intel, "history": domain_intel.history(w["domain"]),
             "complaints": complaints, "campaigns": sorted({camp[c] for c in complaints if c in camp}),
@@ -283,8 +291,16 @@ class FlagIn(BaseModel):
 def review_flag(wid: int, flag_id: str, body: FlagIn, user: dict = Depends(require("review"))):
     if body.decision not in ("confirm", "dismiss"):
         raise HTTPException(400, "decision must be confirm or dismiss")
-    db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES(?,?,?,?,?,?,?,?)",
-           ("flag", f"{wid}:{flag_id}", user["username"], db.now(), body.decision, "{}", body.remarks, ""))
+    if not db.one("SELECT 1 FROM websites WHERE id=?", (wid,)):
+        raise HTTPException(404, "website not found")
+    rules_ = config.load("scoring")["rules"] + config.load("payment_flags")["flags"]
+    rule = next((r for r in rules_ if r["id"] == flag_id), None)
+    if not rule:
+        raise HTTPException(404, "unknown red flag")
+    # the risk profile and the payment score both show some findings; one decision covers both
+    for r in (r for r in rules_ if r["when"] == rule["when"]):
+        db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES(?,?,?,?,?,?,?,?)",
+               ("flag", f"{wid}:{r['id']}", user["username"], db.now(), body.decision, "{}", body.remarks, ""))
     audit.log(user["username"], "review_flag", f"{wid}:{flag_id}", f"{body.decision} {body.remarks}")
     res = pipeline.assess(wid, user["username"])
     return {"ok": True, "risk": res["risk"]}
@@ -483,7 +499,12 @@ def feeds_refresh(user: dict = Depends(require("review"))):
     return register.refresh_feeds(user["username"])
 
 
-@app.get("/api/domain/{domain}")
+@app.get("/api/infrastructure")
+def infrastructure(user: dict = Depends(require("view"))):
+    return pipeline.infrastructure_clusters()
+
+
+@app.get("/api/domain/{domain:path}")
 def domain_view(domain: str, user: dict = Depends(require("view"))):
     d = registrable(domain)
     return {"status": register.domain_status(d), "lookalikes": register.lookalikes(d),
@@ -534,6 +555,25 @@ def notice_file(nid: int, fmt: str, user: dict = Depends(require("view_evidence"
 @app.post("/api/monitor/run")
 def monitor_run(user: dict = Depends(require("capture"))):
     return {"job": pipeline.start_job("monitoring", monitor.run_all, user["username"])}
+
+
+@app.get("/api/monitor/status")
+def monitor_status(user: dict = Depends(require("view"))):
+    return {"interval_minutes": int(config.settings().get("monitoring", {}).get("interval_minutes") or 0),
+            "last": db.kv_get("last_monitor"), "demo": bool((config.settings().get("demo_hosts") or {}).get("enabled")),
+            "demo_changed": bool(db.kv_get("demo_change")), "monitored": db.one("SELECT COUNT(*) n FROM websites WHERE monitored=1")["n"]}
+
+
+@app.post("/api/demo/change")
+def demo_change(user: dict = Depends(require("capture"))):
+    """Demo only: switch one local replica to a later version, so monitoring has a real difference to find."""
+    if not (config.settings().get("demo_hosts") or {}).get("enabled"):
+        raise HTTPException(400, "replica sites are switched off")
+    from mock_sites import server
+    server.changed = not server.changed
+    db.kv_set("demo_change", server.changed)
+    audit.log(user["username"], "demo_change", "replica sites", f"changed={server.changed}")
+    return {"changed": server.changed}
 
 
 @app.get("/api/alerts")

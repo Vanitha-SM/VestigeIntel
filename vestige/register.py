@@ -7,7 +7,7 @@ import urllib.request
 from pathlib import Path
 
 from . import audit, config, db
-from .extract import registrable
+from .extract import is_hosted, registrable
 from .lookalike import brand_match, compare
 
 DOMAIN_STATUSES = ["New", "Previously Reported", "Blacklisted", "Under Monitoring", "Previously Actioned", "Whitelisted or Benign"]
@@ -110,7 +110,9 @@ def domain_status(domain: str, exclude_complaint: str | None = None) -> dict:
     k = config.known()
     reg = db.one("SELECT * FROM register WHERE value=? AND kind='domain'", (d,))
     bl = blacklist_status(d)
-    rows_ = db.rows("SELECT DISTINCT i.complaint_id, c.batch_id FROM indicators i JOIN complaints c ON c.complaint_id=i.complaint_id "
+    rows_ = db.rows("SELECT DISTINCT wc.complaint_id, c.batch_id FROM websites w JOIN website_complaints wc ON wc.website_id=w.id "
+                    "JOIN complaints c ON c.complaint_id=wc.complaint_id WHERE w.domain=?", (d,)) if is_hosted(d) else \
+            db.rows("SELECT DISTINCT i.complaint_id, c.batch_id FROM indicators i JOIN complaints c ON c.complaint_id=i.complaint_id "
                     "WHERE i.type='domain' AND i.normalized=? AND i.role!='complainant'", (d,))
     complaints = [r["complaint_id"] for r in rows_]
     latest = max((r["batch_id"] or 0 for r in rows_), default=0)
@@ -134,6 +136,8 @@ def domain_status(domain: str, exclude_complaint: str | None = None) -> dict:
 
 def lookalikes(domain: str) -> dict:
     d = registrable(domain)
+    if is_hosted(d):
+        return {"brand": None, "known_variants": []}
     brand = brand_match(d)
     known = [r["value"] for r in db.rows("SELECT value FROM register WHERE kind='domain' AND status!='Whitelisted or Benign'")]
     known += [r["value"] for r in db.rows("SELECT DISTINCT value FROM blacklist WHERE kind='domain' LIMIT 20000")]

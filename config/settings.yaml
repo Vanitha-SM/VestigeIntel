@@ -38,6 +38,7 @@ demo_hosts:
     cloak-rewards.click: /cloak
     secure-verify.site: /captcha
     mega-offer-expired.in: /expired
+    t.me: /telegram
 
 llm:
   enabled: false            # switch on when Ollama runs locally (see docs/HANDOVER.md)

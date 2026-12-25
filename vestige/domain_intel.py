@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import config, db
 from .capture import tls_info
-from .extract import registrable
+from .extract import is_hosted, registrable
 
 FIXTURES = config.ROOT / "sample_data" / "intel_fixtures.json"
 PRIVACY = ("redacted", "privacy", "proxy", "whoisguard", "withheld", "data protected", "not disclosed", "domains by proxy")
@@ -102,6 +102,9 @@ def _asn(ip: str) -> dict:
 
 def lookup(domain: str, force: bool = False) -> dict:
     d = registrable(domain)
+    if is_hosted(d):
+        return {"domain": d, "note": "page on a shared platform; registration and hosting belong to the platform", "summary": {},
+                "_source": "not applicable", "_ts": db.now()}
     cached = db.one("SELECT * FROM domain_intel WHERE domain=?", (d,))
     if cached and not force:
         return {**db.unj(cached["data"], {}), "_source": cached["source"], "_ts": cached["ts"]}
@@ -118,6 +121,9 @@ def lookup(domain: str, force: bool = False) -> dict:
         data["tls"] = tls_info(d)
     else:
         fx = _fixtures().get(d)
+        if fx and "after_change" in fx:            # the demo's "change this site" button, still labelled as fixture data
+            later = fx.pop("after_change")
+            fx = {**fx, **later} if db.kv_get("demo_change") else fx
         if not fx:
             data, source = {"domain": d, "note": "no fixture for this domain and live lookups are disabled"}, "unavailable"
         else:
@@ -168,6 +174,7 @@ def summarise(data: dict) -> dict:
     return {
         "registrar": rd.get("registrar"), "created": created, "expires": rd.get("expires"), "age_days": age,
         "status": rd.get("status"), "abuse_email": rd.get("abuse_email"), "legal_email": rd.get("legal_email"),
+        "registrant": None if rd.get("privacy_protected") else (rd.get("registrant") or {}).get("org") or (rd.get("registrant") or {}).get("fn"),
         "privacy_protected": rd.get("privacy_protected") if rd and "error" not in rd else None,
         "ip": data.get("ip"), "ipv6": (dn.get("AAAA") or [None])[0], "nameservers": ns, "mx": dn.get("MX") or [],
         "asn": asn.get("asn"), "hosting_org": asn.get("org"), "country": asn.get("country"),
@@ -185,10 +192,12 @@ def history(domain: str) -> list[dict]:
 
 
 def infra_neighbours(domain: str) -> dict:
-    """Other domains sharing IP, nameserver set or certificate (requirement m)."""
+    """Other domains sharing IP, nameserver set, certificate or registrant, now or earlier (requirement m)."""
     d = registrable(domain)
     me = (lookup(d).get("summary") or {})
-    out = {"ip": [], "nameservers": [], "certificate": []}
+    out = {"ip": [], "nameservers": [], "certificate": [], "registrant": [], "past_ip": []}
+    if not me:
+        return out
     for r in db.rows("SELECT domain, data FROM domain_intel WHERE domain!=?", (d,)):
         s = (db.unj(r["data"], {}) or {}).get("summary") or {}
         if me.get("ip") and s.get("ip") == me["ip"]:
@@ -197,4 +206,11 @@ def infra_neighbours(domain: str) -> dict:
             out["nameservers"].append(r["domain"])
         if me.get("tls_fingerprint") and s.get("tls_fingerprint") == me["tls_fingerprint"]:
             out["certificate"].append(r["domain"])
+        if me.get("registrant") and (s.get("registrant") or "").lower() == me["registrant"].lower():
+            out["registrant"].append(r["domain"])
+    seen: dict[str, set[str]] = {}
+    for r in db.rows("SELECT domain, data FROM intel_history"):
+        if ip := (db.unj(r["data"], {}) or {}).get("ip"):
+            seen.setdefault(ip, set()).add(r["domain"])
+    out["past_ip"] = sorted({o for ds in seen.values() if d in ds for o in ds} - {d} - set(out["ip"]))
     return out

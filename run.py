@@ -22,7 +22,9 @@ def main() -> None:
             print(f"  {u:10} role={r:20} password={p}")
         print()
     if (s.get("demo_hosts") or {}).get("enabled"):
+        from mock_sites import server as replicas
         from mock_sites.server import serve
+        replicas.changed = bool(db.kv_get("demo_change"))
         port = int(s["demo_hosts"]["base_url"].rsplit(":", 1)[-1].split("/")[0])
         try:
             serve(port)

@@ -63,7 +63,19 @@ def kit_b(brand: str, upi: str, wa: str, paydom: str) -> dict:
     return {"": home, "apply": home, "assets/tb-style.css": CSS_KIT_B, "assets/tasks.js": "var t=1;"}
 
 
+# The same investment site later on: new UPI IDs and payee, as happens when an operation rotates its accounts.
+LATER = {"quickprofit": kit_a("QuickProfit Trade", 8, ["qpsettle41@axl", "profitcell21@okaxis"], "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE", "quickprofit_vip", "Imran Sheikh")}
+changed = False            # switched by the "change a demo site" button on the monitoring page
+
 SITES: dict[str, dict] = {
+    "telegram": {
+        "": "<html><head><title>Channel not found</title></head><body><p>This channel does not exist in the demo.</p></body></html>",
+        "quickprofit_vip": """<!doctype html><html><head><title>QuickProfit VIP – channel preview</title></head><body>
+<h2>QuickProfit VIP Signals</h2><p>@quickprofit_vip · 12 480 subscribers</p>
+<div class="post"><p>Today's VIP group result: guaranteed 8% daily returns. Slots close tonight.</p></div>
+<div class="post"><p>New members: open an account at <a href="https://quickprofit-trade.xyz/register">quickprofit-trade.xyz</a> and deposit Rs 5,000 to start trading.</p></div>
+<div class="post"><p>Deposit desk UPI id: qpdesk77@ybl. Send the payment screenshot to the admin within 30 minutes.</p></div></body></html>""",
+    },
     "quickprofit": kit_a("QuickProfit Trade", 8, ["qpdesk77@ybl", "profitcell21@okaxis"], "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE", "quickprofit_vip", "Ramesh Kumar"),
     "quickprofit-v2": kit_a("QuickProfit Trade Pro", 9, ["qpro.desk5@paytm", "vipfunds88@ibl"], "TXk3rC5mHq7zUeW8bN2pLsV9yJd4fGa6Qe", "quickprofit_pro", "Sundar Traders"),
     "taskhub": kit_b("TaskHub", "taskhubfee@ybl", "9123456789", "pay.taskhub-secure.online"),
@@ -145,7 +157,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, b"<html><body>Not found</body></html>")
         if not path.startswith(f"/{site}/") and path != f"/{site}/":
             return self._send(301, b"", extra={"Location": f"/{site}/" + rest})
-        pages = SITES[site]
+        pages = LATER[site] if changed and site in LATER else SITES[site]
         if rest.startswith("qr/"):
             upi = rest[3:]
             payload = (pages.get("_qr") or {}).get(upi) or (f"upi://pay?pa={upi}" if site == "cloak" else None)

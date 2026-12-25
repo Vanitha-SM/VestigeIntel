@@ -4,13 +4,14 @@ from __future__ import annotations
 import csv
 import io
 
-from . import db
+from . import db, payments, pipeline
 
 FIELDS = ["Complaint ID", "URL", "Final URL", "Domain", "Website Type", "Fraud Type", "Blacklist Status", "Blacklist Source",
           "Domain Age", "Hosting/IP", "Payment Mode", "Payment Gateway", "Anonymous Transfer", "Suspicious Payment Indicator",
           "Payment Red Flags", "Website Red Flags", "Red-Flag Percentage", "Risk Level", "AI Confidence", "Evidence Available",
           "Human Verification", "Reviewer Remarks", "Action Recommended", "Date/Time", "Campaign", "Domain Status",
-          "Screenshot SHA-256", "Payment Risk %"]
+          "Screenshot SHA-256", "Payment Risk %",
+          "Verified Website Type", "Verified Fraud Type", "Payment Verification"]
 VERDICT = {"accept": "Confirmed", "modify": "Confirmed (modified)", "reject": "Rejected", "further": "Requires Further Examination",
            "benign": "Rejected (Benign/False Positive)"}
 
@@ -30,17 +31,17 @@ def records() -> list[dict]:
         table = pay.get("table") or {}
         pscore = pay.get("score") or {}
         bl = cls.get("blacklist") or {}
-        wt = rval.get("website_type_name") or cls.get("website_type_name")
-        ft = rval.get("fraud_type_name") or cls.get("fraud_type_name")
+        verified = bool(rv) and rv["decision"] in ("accept", "modify", "benign")
+        hosted = "/" in w["domain"]
         complaints = [r["complaint_id"] for r in db.rows("SELECT complaint_id FROM website_complaints WHERE website_id=?", (w["id"],))] or [""]
         for cid in complaints:
             out.append({
                 "website_id": w["id"],
                 "Complaint ID": cid, "URL": w["url"], "Final URL": cap.get("final_url") or "", "Domain": w["domain"],
-                "Website Type": wt or "", "Fraud Type": ft or "",
-                "Blacklist Status": {"Confirmed Blacklisted": "Yes", "Not Found": "No"}.get(bl.get("status"), "Unknown") if bl else "Unknown",
+                "Website Type": cls.get("website_type_name") or "", "Fraud Type": cls.get("fraud_type_name") or "",
+                "Blacklist Status": {"Confirmed Blacklisted": "Yes", "Not Found": "No", "Reported": "Yes (Reported)", "Suspected": "Yes (Suspected)"}.get(bl.get("status"), "Unknown") if bl else "Unknown",
                 "Blacklist Source": bl.get("source") or "",
-                "Domain Age": f"{s['age_days']} days (created {str(s.get('created'))[:10]})" if s.get("age_days") is not None else "Unavailable",
+                "Domain Age": f"{s['age_days']} days (created {str(s.get('created'))[:10]})" if s.get("age_days") is not None else "Not applicable (page on a platform)" if hosted else "Unavailable",
                 "Hosting/IP": " / ".join(x for x in [s.get("ip"), s.get("hosting_org"), s.get("asn")] if x) or "Unavailable",
                 "Payment Mode": table.get("Payment Mode", ""), "Payment Gateway": table.get("Gateway Domain") if table.get("Payment Gateway") == "Identified" else "Not Identified",
                 "Anonymous Transfer": table.get("Anonymous Payment Indicator", ""), "Suspicious Payment Indicator": table.get("Suspicious Payment Indicator", ""),
@@ -52,15 +53,23 @@ def records() -> list[dict]:
                 "Reviewer Remarks": rv["remarks"] if rv else "", "Action Recommended": rval.get("action") or risk.get("action", ""),
                 "Date/Time": cap.get("ts") or "", "Campaign": camp_of.get(cid, ""), "Domain Status": cls.get("register_status", ""),
                 "Screenshot SHA-256": cap.get("screenshot_sha256") or "", "Payment Risk %": pscore.get("percent", ""),
+                "Verified Website Type": rval.get("website_type_name") or "" if verified else "",
+                "Verified Fraud Type": rval.get("fraud_type_name") or "" if verified and rv["decision"] != "benign" else "",
+                "Payment Verification": payments.verification(pscore, pipeline.flag_decisions(w["id"]), rv["decision"] if rv else None),
             })
     return out
+
+
+def _cell(value: object) -> object:
+    """Text from complaints and web pages must not run as a formula when the export is opened in a spreadsheet."""
+    return "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
 def to_csv(rows: list[dict]) -> bytes:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=FIELDS, extrasaction="ignore")
     w.writeheader()
-    w.writerows(rows)
+    w.writerows({k: _cell(v) for k, v in r.items()} for r in rows)
     return buf.getvalue().encode("utf-8-sig")
 
 
@@ -74,7 +83,7 @@ def to_xlsx(rows: list[dict]) -> bytes:
     for c in ws[1]:
         c.font, c.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F3A5F")
     for r in rows:
-        ws.append([r.get(f, "") for f in FIELDS])
+        ws.append([_cell(r.get(f, "")) for f in FIELDS])
     link = db.kv_get("linking", {}) or {}
     ws2 = wb.create_sheet("Campaigns")
     ws2.append(["Campaign", "Size", "Links", "Strong links", "Confidence", "Categories", "Key identifiers", "Rotation", "Pending bridges", "Members"])
@@ -85,7 +94,7 @@ def to_xlsx(rows: list[dict]) -> bytes:
     ws3 = wb.create_sheet("Alerts")
     ws3.append(["Time", "Website", "Kind", "Severity", "Detail"])
     for a in db.rows("SELECT a.*, w.url FROM alerts a JOIN websites w ON w.id=a.website_id ORDER BY a.id DESC"):
-        ws3.append([a["ts"], a["url"], a["kind"], a["severity"], a["detail"]])
+        ws3.append([_cell(x) for x in (a["ts"], a["url"], a["kind"], a["severity"], a["detail"])])
     for sheet in (ws, ws2, ws3):
         for col in sheet.columns:
             sheet.column_dimensions[col[0].column_letter].width = min(48, max(12, max(len(str(c.value or "")) for c in col[:50]) + 2))
