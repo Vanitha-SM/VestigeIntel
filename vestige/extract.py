@@ -280,6 +280,31 @@ def _dedupe(found: list[Indicator]) -> list[Indicator]:
     return out
 
 
+PROPOSAL_SHAPE = {"upi": RE_UPI, "email": RE_EMAIL, "bank_account": RE_ACCOUNT}
+
+
+def merge_proposals(found: list[Indicator], proposed: list[Indicator]) -> list[Indicator]:
+    """The model's values that the rules have not already read, whatever type the rules gave them."""
+    have = {i.normalized for i in found}
+    return [i for i in proposed if i.normalized not in have]
+
+
+def _normalise_proposal(typ: str, value: str) -> str | None:
+    """Bring a model's value to the same form the rules use, so equal values compare equal. None = not that type."""
+    v = canonical(value)
+    if typ in ("phone", "whatsapp") and "chat.whatsapp.com" not in v:
+        return norm_phone(v) if len(re.sub(r"\D", "", v)) >= 10 else None
+    if typ in ("telegram", "instagram", "facebook"):
+        return re.sub(r"^(?:https?://)?(?:www\.)?(?:t\.me|telegram\.me|instagram\.com|facebook\.com|fb\.com|fb\.me)/", "", v).strip("@/") or None
+    if typ == "domain":
+        host = urlsplit(v if "://" in v else "http://" + v).hostname or ""
+        return registrable(host) if "." in host else None
+    if typ in ("url", "payment_link"):
+        return norm_url(v if "://" in v else "http://" + v)
+    shape = PROPOSAL_SHAPE.get(typ)
+    return v if shape is None or shape.fullmatch(v) else None
+
+
 def ground(llm_items: list[dict], text: str) -> tuple[list[Indicator], list[dict]]:
     """Accept an LLM-proposed value only if it is literally present in the (normalised) source."""
     clean, omap = normalise(text)
@@ -290,16 +315,28 @@ def ground(llm_items: list[dict], text: str) -> tuple[list[Indicator], list[dict
         typ = str(it.get("type", "")).strip().lower()
         if not val or not typ:
             continue
+        val = normalise(val)[0]             # the same de-obfuscation the source text gets
         c = canonical(val)
         idx = clean.lower().find(val.lower())
         if idx < 0 and c not in flat:
             rejected.append({"type": typ, "value": val, "reason": "not found in source text"})
             continue
+        try:
+            normalized = _normalise_proposal(typ, val)
+        except ValueError:                  # not a parseable address
+            normalized = None
+        edge = idx >= 0 and re.search(r"[\w.@-]$", clean[:idx][-1:] or " ") and re.match(r"[\w@]", clean[idx:idx + 1])
+        if normalized and edge:             # "victim@gmail.com" cut out of "me.victim@gmail.com"
+            rejected.append({"type": typ, "value": val, "reason": "only part of a longer value in the source text"})
+            continue
+        if not normalized:
+            rejected.append({"type": typ, "value": val, "reason": f"not a valid {typ}"})
+            continue
         if idx >= 0:
             s, e = span_to_source(omap, idx, idx + len(val), len(text))
         else:
             s, e = 0, 0
-        accepted.append(Indicator(typ, text[s:e] if e else val, c if typ != "phone" else norm_phone(val), s, e,
+        accepted.append(Indicator(typ, text[s:e] if e else val, normalized, s, e,
                                   _context(text, s, e), role=str(it.get("role", "unknown")), method="llm",
                                   confidence=0.7, note="LLM proposal, verified present in source"))
     return accepted, rejected

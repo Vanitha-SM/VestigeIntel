@@ -30,14 +30,24 @@ Page title: {title}
 Page text (excerpt): \"\"\"{page}\"\"\""""
 
 
+# The reply is held to this shape while it is generated. With plain JSON mode small models often echo the complaint instead.
+EXTRACT_TYPES = ["url", "domain", "phone", "whatsapp", "email", "upi", "bank_account", "telegram", "instagram", "facebook",
+                 "crypto_wallet", "payment_link"]
+EXTRACT_SCHEMA = {"type": "object", "required": ["items"], "properties": {"items": {"type": "array", "maxItems": 25, "items": {
+    "type": "object", "required": ["type", "value", "role"], "properties": {
+        "type": {"type": "string", "enum": EXTRACT_TYPES}, "value": {"type": "string", "maxLength": 300},
+        "role": {"type": "string", "enum": ["suspect", "complainant", "unknown"]}}}}}}
+
+
 def enabled() -> bool:
     return bool(config.settings().get("llm", {}).get("enabled"))
 
 
-def _call(prompt: str, model: str | None = None) -> dict | None:
+def _call(prompt: str, model: str | None = None, schema: dict | None = None) -> dict | None:
     s = config.settings()["llm"]
-    body = json.dumps({"model": model or s["model"], "prompt": prompt, "stream": False, "format": "json",
-                       "options": {"temperature": 0}}).encode()
+    body = json.dumps({"model": model or s["model"], "prompt": prompt, "stream": False, "format": schema or "json",
+                       # hybrid "thinking" models otherwise spend minutes reasoning before a short JSON answer
+                       "think": False, "options": {"temperature": 0, "num_predict": 1500}}).encode()
     req = urllib.request.Request(s["base_url"].rstrip("/") + "/api/generate", data=body,
                                  headers={"Content-Type": "application/json"})
     try:
@@ -61,6 +71,15 @@ def status() -> dict:
         return {"enabled": True, "reachable": False, "model": s["model"]}
 
 
+def installed(model: str) -> bool:
+    """Is this model already in the local Ollama? Nothing is downloaded."""
+    try:
+        with urllib.request.urlopen(config.settings()["llm"]["base_url"].rstrip("/") + "/api/tags", timeout=5) as r:
+            return model in {m.get("name") for m in json.loads(r.read().decode()).get("models", [])}
+    except (OSError, ValueError):
+        return False
+
+
 def propose_indicators(text: str) -> list[dict] | None:
     if not enabled() or not text:
         return None
@@ -69,7 +88,7 @@ def propose_indicators(text: str) -> list[dict] | None:
 
 def propose_with(model: str, text: str) -> list[dict] | None:
     """Ask one named local model for indicators (also used by bench/extraction.py). None = no usable answer."""
-    out = _call(EXTRACT_PROMPT.format(text=text[:6000]), model)
+    out = _call(EXTRACT_PROMPT.format(text=text[:6000]), model, EXTRACT_SCHEMA)
     if not out or not isinstance(out.get("items"), list):
         return None
     return [i for i in out["items"] if isinstance(i, dict)]

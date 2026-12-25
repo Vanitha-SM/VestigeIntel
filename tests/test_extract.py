@@ -1,4 +1,6 @@
-from vestige.extract import Extractor, ground
+import pytest
+
+from vestige.extract import Extractor, ground, merge_proposals
 
 
 def by_type(inds):
@@ -48,6 +50,27 @@ def test_llm_proposals_are_grounded_against_source():
     assert rejected[0]["value"] == "invented@ybl"
 
 
+def test_llm_proposals_get_the_same_normal_form_as_the_rules():
+    text = "whatsapp 98400 12345, channel @Gold_VIP, site WWW.Fast-Loan.in/apply, pay abc77(at)ybl, call 1930"
+    items = [("whatsapp", "98400 12345"), ("telegram", "@Gold_VIP"), ("domain", "WWW.Fast-Loan.in/apply"), ("upi", "abc77(at)ybl"), ("phone", "1930")]
+    accepted, rejected = ground([{"type": t, "value": v} for t, v in items], text)
+    assert [a.normalized for a in accepted] == ["+919840012345", "gold_vip", "fast-loan.in", "abc77@ybl"]
+    assert [r["value"] for r in rejected] == ["1930"]
+
+
+def test_llm_proposals_of_the_wrong_shape_or_cut_short_are_rejected():
+    text = "paid Rs 45000 from me.victim@gmail.com, ref 412398765432, gpay number, then https://a-b.in/x"
+    bad = [("bank_account", "Rs 45000"), ("email", "victim@gmail.com"), ("upi", "412398765432"), ("upi", "gpay")]
+    accepted, rejected = ground([{"type": t, "value": v} for t, v in bad], text)
+    assert accepted == [] and len(rejected) == 4
+
+
+def test_llm_values_the_rules_already_read_are_not_added_again():
+    found = Extractor().extract("whatsapp 98400 12345")
+    proposed, _ = ground([{"type": "phone", "value": "98400 12345"}], "whatsapp 98400 12345")
+    assert merge_proposals(found, proposed) == []
+
+
 def test_messy_forms_are_read_with_correct_source_spans():
     text = "gpay 9 8 4 0 0 1 2 3 4 5 ku, then loanhelp22 @ ybl, or ௯௮௪௦௦௧௨௩௪௬"
     inds = Extractor().extract(text)
@@ -73,10 +96,14 @@ def test_tamil_script_own_number_is_complainant():
     assert roles["+919876500033"] == "complainant" and roles["+919123400044"] != "complainant"
 
 
-def test_model_benchmark_refuses_to_score_a_missing_model(monkeypatch):
-    import pytest
+def test_model_benchmark_refuses_a_missing_model_and_counts_failed_replies(monkeypatch):
     from bench import extraction
     from vestige import llm
-    monkeypatch.setattr(llm, "_call", lambda prompt, model=None: None)
-    with pytest.raises(SystemExit, match="no usable answer"):
-        extraction.with_model(Extractor(), "absent:1b")("pay x@ybl")
+    monkeypatch.setattr(llm, "installed", lambda model: False)
+    monkeypatch.setattr("sys.argv", ["x", "--model", "absent:1b"])
+    with pytest.raises(SystemExit, match="not installed"):
+        extraction.main()
+    monkeypatch.setattr(llm, "_call", lambda *a, **k: None)
+    failed = []
+    predict, _ = extraction.with_model(Extractor(), "some:1b", failed)
+    assert [i.normalized for i in predict("pay abc@ybl")] == ["abc@ybl"] and failed == ["pay abc@ybl"]

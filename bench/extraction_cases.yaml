@@ -1,6 +1,6 @@
-# Hand-written messy complaint sentences with expected indicators. All values are invented.
+# source: AI-GENERATED. Messy complaint sentences with expected indicators. All values are invented.
 # Format of `want`: type:value:role (role s = suspect, c = complainant). Values are in normalised form.
-# Written by the project team, so this measures known failure types, not accuracy on real complaints.
+# No person wrote these, so they measure known failure types, not accuracy on real or human-written complaints.
 english:
   - {text: "sent money to rajak @ okaxis and then abc77(at)ybl also", want: ["upi:rajak@okaxis:s", "upi:abc77@ybl:s"]}
   - {text: "My number 9876543210, his number 9123456780", want: ["phone:+919876543210:c", "phone:+919123456780:s"]}

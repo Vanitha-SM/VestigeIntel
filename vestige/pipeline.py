@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 
 from . import audit, config, db, domain_intel, kitdna, llm, page, payments, planner, register, risk
-from .extract import Extractor, ground, registrable
+from .extract import Extractor, ground, merge_proposals, registrable
 from .linking import Item, Linker, Overrides
 from .normalize import canonical
 from .text import classify, mask
@@ -37,8 +37,7 @@ def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]
     proposals = llm.propose_indicators(c["narrative"] or "")
     if proposals is not None:
         accepted, rejected = ground(proposals, c["narrative"] or "")
-        have = {(i.type, i.normalized) for i in inds}
-        added = [a for a in accepted if (a.type, a.normalized) not in have]
+        added = merge_proposals(inds, accepted)
         inds += added
         llm_note = {"accepted_new": len(added), "rejected": rejected}
     db.run("DELETE FROM indicators WHERE complaint_id=?", (cid,))

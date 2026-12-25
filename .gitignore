@@ -5,3 +5,4 @@ __pycache__/
 data/
 bench/results.json
 bench/questions_results.json
+dataset/private/
