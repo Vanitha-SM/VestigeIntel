@@ -14,7 +14,7 @@ from .linking import LINK_TYPES
 from .normalize import canonical
 
 MODES = ("none", "people", "all")
-ROLES = ("suspect", "complainant")
+ROLES = ("suspect", "complainant", "reference")          # reference: neither side's, such as a real helpline
 
 
 def mode() -> str:
@@ -39,7 +39,7 @@ def record(scope: str, kind: str, value: str, role: str, verified: bool, usernam
 def decide(kind: str, value: str, role: str, username: str, complaint_ids: list[str] | None = None, website_id: int | None = None) -> int:
     """Confirm the owner of one value in the named complaints (all that contain it by default) or on one website."""
     if role not in ROLES:
-        raise ValueError("role must be suspect or complainant")
+        raise ValueError(f"role must be one of: {', '.join(ROLES)}")
     if website_id is not None:
         record(f"website:{website_id}", "page", value, role, True, username)
         done = 1
@@ -90,10 +90,10 @@ def queue(limit: int = 200) -> dict:
 
 
 def for_notice(website_id: int, identifiers: list[str]) -> tuple[list[str], list[str]]:
-    """(confirmed as the suspect's, withheld). A value that any linked complaint confirmed as the victim's is always withheld."""
+    """(confirmed as the suspect's, withheld). A value confirmed as the victim's or as neither side's is always withheld."""
     scopes = [f"website:{website_id}"] + [r["complaint_id"] for r in db.rows("SELECT complaint_id FROM website_complaints WHERE website_id=?", (website_id,))]
     owners: dict[str, set[str]] = {}
     for r in db.rows(f"SELECT value, role FROM ownership WHERE verified=1 AND scope IN ({','.join('?' * len(scopes))})", scopes):
         owners.setdefault(r["value"], set()).add(r["role"])
-    ok = [i for i in identifiers if "complainant" not in owners.get(canonical(i), set()) and (mode() == "none" or "suspect" in owners.get(canonical(i), set()))]
+    ok = [i for i in identifiers if not owners.get(canonical(i), set()) - {"suspect"} and (mode() == "none" or "suspect" in owners.get(canonical(i), set()))]
     return ok, [i for i in identifiers if i not in ok]

@@ -51,6 +51,14 @@ def test_decisions_survive_processing_again_and_can_differ_by_complaint(desk):
     assert db.one("SELECT COUNT(*) n FROM audit WHERE action='confirm_owner'")["n"] == 2
 
 
+def test_a_real_helpline_is_neither_sides_and_never_links(desk):
+    from vestige import pipeline
+    assert desk.post("/api/ownership", json={"type": "phone", "value": "+919840012345", "role": "reference"}).status_code == 200
+    pipeline.process_complaint("C0")
+    assert all("+919840012345" not in v for v in _links().values())
+    assert all(i["value"] != "+919840012345" for i in desk.get("/api/ownership").json()["items"])
+
+
 def test_a_wrong_extraction_stays_removed_after_processing_again(desk):
     from vestige import db, pipeline
     i = db.one("SELECT id FROM indicators WHERE complaint_id='C0' AND type='upi'")["id"]

@@ -3,7 +3,7 @@
 Each item of the requirement document, checked against the code on 25 December 2026.
 **Working** = runs on the demo data and a test proves it. **Partial** = works with the limit stated. **Missing** = not built.
 Tests named `test_a_…` to `test_p_…` are in `tests/test_requirements.py`, which imports the sample file and runs the whole flow once.
-The demo uses local replica sites and labelled sample domain records. Live capture and live lookups are switched off, and were not tested for this check.
+The demo uses local replica sites and labelled sample domain records. Live capture is switched off and was not tested. Live lookups are switched off in the app and were tried only as item (e) says.
 
 | Item | Status | Proof | Limits |
 |---|---|---|---|
@@ -11,7 +11,7 @@ The demo uses local replica sites and labelled sample domain records. Live captu
 | (b) Find URLs, profiles, phones, emails, payment IDs | Partial | `test_b_…`, `tests/test_extract.py` | A page named only in words ("facebook page Chennai Deals") is not found. An Instagram post link does not reveal the account |
 | (c) Repeats, look-alikes, six domain statuses | Working | `test_c_…`; `register.py`, `lookalike.py` | |
 | (d) Controlled capture, hashes, redirects, failure reasons | Partial | `test_d_…`, `tests/test_browser_status.py`; `capture.py` | Demo replicas only. Telegram, Instagram and Facebook pages are opened like any page; platforms often demand a login, which is recorded as the failure reason. The app never logs in |
-| (e) Domain and hosting details | Partial | `test_e_f_…`; `domain_intel.py` | Sample records offline; live lookups need switching on. Past addresses come only from the app's own checks, not a historical DNS service |
+| (e) Domain and hosting details | Partial | `test_e_f_…`; `domain_intel.py` | Demo uses sample records. Live RDAP, DNS and TLS lookups were tried on eight well-known legitimate domains on 25 December 2026 (`tools/check_lookups.py`): all 13 fields came back for seven; for example.com the computer's DNS server gave no answer. Not tried on suspect sites, and off by default. Past addresses come only from the app's own checks, not a historical DNS service |
 | (f) Blacklist match with source, date, reason, confidence | Working | `test_e_f_…`; `register.blacklist_status` | Uses lists the unit imports; a match is an indicator, not a verdict |
 | (g) Payment modes and 16 red flags | Working | `test_g_h_…`; `payments.py`, `config/payment_flags.yaml` | Read from the page only; the app never pays or submits anything |
 | (h) Payment table, weighted risk, human verification | Working | `test_g_h_…` | |
@@ -35,6 +35,7 @@ The demo uses local replica sites and labelled sample domain records. Live captu
 | Evidence integrity and role-based access | Working | `tests/test_api.py`, `tests/test_guards.py` |
 | Rules, weights and categories changed without code | Working | `config/*.yaml`, `tests/test_guards.py` |
 | Officer decides before any notice | Working | `tests/test_api.py`, `test_l_n_o_…` |
+| Officer confirms whose a detail is before it links or is noticed | Working, off by default | `tests/test_ownership.py`; `ownership.confirmation` in `settings.yaml`; effect on linking in `BENCHMARK.md` |
 
 ## Beyond the requirement
 
