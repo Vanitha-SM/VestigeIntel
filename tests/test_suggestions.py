@@ -5,7 +5,7 @@ import re
 import pytest
 
 from bench import suggestions
-from tools import make_training_text as made
+from tools import make_training_text as made, prepare_training
 from vestige import llm
 from vestige.extract import Extractor
 
@@ -91,3 +91,11 @@ def test_limits_reject_failed_replies_and_new_mistakes():
 @pytest.mark.parametrize("name", ["templates_train", "templates_dev", "plain_train", "plain_dev"])
 def test_templates_say_they_are_ai_generated(name):
     assert (made.ROOT / f"{name}.yaml").read_text(encoding="utf-8").startswith("# AI-GENERATED TEXT")
+
+
+def test_only_training_rows_are_accepted_and_answers_are_the_labels():
+    rows = made.generate("train", 72)
+    pairs = prepare_training.examples(rows)
+    assert len(pairs) > 72 and all("Reply with JSON only" in p["prompt"] for p in pairs)
+    with pytest.raises(SystemExit):
+        prepare_training.examples(made.generate("dev", 1))
