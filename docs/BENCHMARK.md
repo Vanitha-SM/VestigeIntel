@@ -175,7 +175,7 @@ Large operation that runs two kinds of scam (means):
 * **It can wrongly hold a real operation.** With one story it never flagged the operation's page. With two stories it did in 4 of 20 datasets, holding 358 to 757
   true links in each of them (the table shows the mean over all 20). The operation split into one or two more groups, and F1 fell by up to 0.018.
 * **Releasing them takes one answer.** After a correct answer to that page question, all four operations returned to their earlier grouping. The safeguard adds
-  0 to 2 questions for each dataset. The simulated officer is never wrong.
+  0 to 6 questions for each dataset, usually no more than 2. The simulated officer is never wrong.
 * **It does not fix everything.** At 20% and 40% the count of false merges is higher with it (many small mixed groups instead of one huge one), and wrong
   links remain where unrelated complaints use similar wording.
 * Limits: generated complaints, one shared page design, and shares that are assumptions. Real sites were not tested.
