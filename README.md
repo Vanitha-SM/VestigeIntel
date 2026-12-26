@@ -78,40 +78,90 @@ Taken from the running application with its built-in demo data.
 
 ## Architecture
 
-One Python process serves the API and the browser interface. Data stays in a SQLite database and an evidence folder on the same computer.
 
-```mermaid
 flowchart TB
-  UI["Browser interface<br/>plain JavaScript, no build step"] <--> API["FastAPI application<br/>sign-in, roles, permission checks"]
+    U["User"] --> UI["Client / Chat Interface"]
+    UI --> API["FastAPI Backend"]
 
-  subgraph SRC["Inputs"]
-    direction LR
-    X["Complaint export<br/>XLSX or CSV"] ~~~ W["Websites: local replicas,<br/>live sites off by default"] ~~~ C["config/*.yaml<br/>rules, weights, categories"]
-  end
+    subgraph APP["Application Layer"]
+        API --> ORCH["Request Orchestrator"]
+        ORCH --> RET["Context Retrieval"]
+        ORCH --> PROMPT["Prompt Construction"]
+    end
 
-  subgraph PIPE["Processing pipeline"]
-    direction LR
-    P1["Extract<br/>details"] --> P2["Plan and<br/>capture"] --> P3["Analyse page,<br/>payment, domain"] --> P4["Score risk,<br/>suggest type"] --> P5["Link into<br/>campaigns"]
-  end
+    subgraph RAG["RAG Retrieval Layer"]
+        RET --> EMB["Sentence Transformer"]
+        EMB --> FAISS[("FAISS Vector Index")]
+        FAISS --> CTX["Retrieved Document Chunks"]
+    end
 
-  OFF["Officer decisions<br/>ownership, links, types, notices"]
-  LLM["Optional local model<br/>through Ollama"]
+    subgraph AI["LLM Inference Layer"]
+        CTX --> PROMPT
+        PROMPT --> GROQ["Groq API"]
+        GROQ --> LLM["Llama 3.1 8B Instant"]
+    end
 
-  subgraph KEEP["Kept on this computer"]
-    direction LR
-    DB[("SQLite<br/>database")] ~~~ EV[("Evidence files<br/>SHA-256 hash chain")] ~~~ OUT["Draft notices,<br/>CSV and XLSX exports"]
-  end
+    subgraph DATA["Knowledge Base"]
+        DOC["Cybersecurity Documents"]
+        DOC --> CHUNK["Document Chunking"]
+        CHUNK --> EMBED["Embedding Generation"]
+        EMBED --> FAISS
+    end
 
-  API --> OFF
-  SRC --> PIPE
-  API --> PIPE
-  LLM -.->|suggests types| PIPE
-  OFF -->|recalculates| PIPE
-  PIPE --> KEEP
-  OFF --> KEEP
-```
+    LLM --> ORCH
+    ORCH --> RESP["Grounded Response"]
+    RESP --> UI
 
-Module details, the linking algorithm, the scoring formula and the data model are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+flowchart TD
+    A["Cybersecurity Knowledge Sources"] --> B["Document Loading"]
+    B --> C["Text Extraction"]
+    C --> D["Text Cleaning and Normalization"]
+    D --> E["Chunking"]
+    E --> F["Sentence Transformer"]
+    F --> G["Vector Embeddings"]
+    G --> H[("FAISS Index")]
+    E --> I["Document Metadata"]
+    I --> J[("Metadata Storage")]
+    H --> K["Searchable Knowledge Base"]
+    J --> K
+
+sequenceDiagram
+    actor User
+    participant API as FastAPI
+    participant R as Retrieval Engine
+    participant E as Sentence Transformer
+    participant F as FAISS
+    participant P as Prompt Builder
+    participant G as Groq LLM
+
+    User->>API: Submit cybersecurity question
+    API->>R: Process query
+    R->>E: Generate query embedding
+    E-->>R: Query vector
+    R->>F: Similarity search
+    F-->>R: Relevant document chunks
+    R->>P: Pass retrieved context
+    P->>G: Context + user question
+    G-->>P: Generated answer
+    P-->>API: Grounded response
+    API-->>User: Return answer
+
+flowchart LR
+    A["Evaluation Dataset"] --> B["Test Queries"]
+    B --> C["RAG Pipeline"]
+    C --> D["Generated Responses"]
+    D --> E["Evaluation Engine"]
+
+    E --> F["Retrieval Recall@5"]
+    E --> G["QA Accuracy"]
+    E --> H["Citation Correctness"]
+    E --> I["End-to-End Latency"]
+
+    F --> J["Evaluation Report"]
+    G --> J
+    H --> J
+    I --> J
+
 
 ## Investigation workflow
 
