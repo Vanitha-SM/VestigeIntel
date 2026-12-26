@@ -132,8 +132,53 @@ site one fingerprint, so none of their figures moved. This one gives each captur
 | | every page (now) | 0.521 | 0.832 | 0.637 | 29.2 | 201.8 |
 
 * **Better where pages belong to the site, worse where unrelated sites use the same ready-made page**, such as a common checkout. The old method hid
-  part of that problem by discarding pages. An officer can remove the wrong links; nothing holds them automatically yet.
+  part of that problem by discarding pages. An officer can remove the wrong links; nothing holds them automatically. The experiment below measures a safeguard.
 * The 20% is an assumption, not a measured share. Real sites were not tested.
+
+### Experiment: hold links that rest only on a widely shared page
+`python -m bench.shared_pages`. **Not used by the app.** The rule, data and measures were committed before the single run (26 December 2026) and were not
+changed afterwards. 20 new generated datasets (seeds 600-619), each with one added operation of 120 complaints over 8 differently named websites that
+reuses its own page. The rule is the one already used for shared phones, with the same thresholds; the script describes it in full.
+
+Large operation that tells one story (means):
+
+| Sites with the shared page | Safeguard | Precision | Recall | F1 | False merges | Wrong links left active | Officer reviews | Large operation's own page flagged | Its true links held |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0% | without | 0.998 | 0.665 | 0.793 | 1.30 | 4 | 14.4 | - | 0 |
+| 0% | with | 0.998 | 0.665 | 0.793 | 1.30 | 4 | 14.4 | 0 of 20 | 0 |
+| 5% | without | 0.924 | 0.665 | 0.765 | 2.05 | 22 | 14.4 | - | 0 |
+| 5% | with | 0.971 | 0.665 | 0.781 | 1.45 | 6 | 15.2 | 0 of 20 | 0 |
+| 10% | without | 0.830 | 0.665 | 0.728 | 2.05 | 99 | 14.4 | - | 0 |
+| 10% | with | 0.983 | 0.665 | 0.787 | 1.60 | 5 | 15.4 | 0 of 20 | 0 |
+| 20% | without | 0.576 | 0.665 | 0.606 | 2.00 | 458 | 14.4 | - | 0 |
+| 20% | with | 0.948 | 0.665 | 0.772 | 2.65 | 8 | 15.4 | 0 of 20 | 0 |
+| 40% | without | 0.347 | 0.666 | 0.455 | 1.80 | 1780 | 14.3 | - | 0 |
+| 40% | with | 0.887 | 0.664 | 0.749 | 4.40 | 15 | 15.3 | 0 of 20 | 0 |
+
+Large operation that runs two kinds of scam (means):
+
+| Sites with the shared page | Safeguard | Precision | Recall | F1 | False merges | Wrong links left active | Officer reviews | Large operation's own page flagged | Its true links held |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0% | without | 0.998 | 0.593 | 0.741 | 1.30 | 4 | 41.3 | - | 0 |
+| 0% | with | 0.998 | 0.590 | 0.738 | 1.30 | 4 | 42.2 | 4 of 20 | 100 |
+| 5% | without | 0.921 | 0.593 | 0.715 | 2.05 | 24 | 41.3 | - | 0 |
+| 5% | with | 0.998 | 0.590 | 0.738 | 1.35 | 4 | 43.0 | 4 of 20 | 100 |
+| 10% | without | 0.825 | 0.593 | 0.679 | 2.05 | 107 | 41.3 | - | 0 |
+| 10% | with | 0.988 | 0.590 | 0.735 | 1.60 | 5 | 43.2 | 4 of 20 | 100 |
+| 20% | without | 0.562 | 0.593 | 0.565 | 2.00 | 483 | 41.3 | - | 0 |
+| 20% | with | 0.935 | 0.590 | 0.717 | 2.70 | 8 | 43.2 | 4 of 20 | 100 |
+| 40% | without | 0.333 | 0.594 | 0.425 | 1.80 | 1780 | 41.2 | - | 0 |
+| 40% | with | 0.781 | 0.589 | 0.663 | 4.65 | 17 | 43.0 | 4 of 20 | 111 |
+
+* **It helps whenever unrelated sites share a page.** With 5% or more of sites sharing it, F1 was better in 146 of 160 comparisons and worse in 4,
+  and the gain grows with the share. With no shared page it brings no benefit.
+* **It can wrongly hold a real operation.** With one story it never flagged the operation's page. With two stories it did in 4 of 20 datasets, holding 358 to 757
+  true links in each of them (the table shows the mean over all 20). The operation split into one or two more groups, and F1 fell by up to 0.018.
+* **Releasing them takes one answer.** After a correct answer to that page question, all four operations returned to their earlier grouping. The safeguard adds
+  0 to 2 questions for each dataset. The simulated officer is never wrong.
+* **It does not fix everything.** At 20% and 40% the count of false merges is higher with it (many small mixed groups instead of one huge one), and wrong
+  links remain where unrelated complaints use similar wording.
+* Limits: generated complaints, one shared page design, and shares that are assumptions. Real sites were not tested.
 
 ## Extraction on messy text
 `python -m bench.extraction` scores rules on **AI-generated** sentences (spaced digits, `name @ bank`, Tanglish, Tamil script).
