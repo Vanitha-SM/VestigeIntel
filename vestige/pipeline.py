@@ -57,7 +57,7 @@ def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]
             comp_values.add(canonical(ind.normalized))
     inds = ex.extract(c["narrative"] or "", "narrative", comp_values)
     for field, val in suspect.items():
-        inds += ex.extract(val, source=f"suspect_{field}")
+        inds += ex.extract_field(val, field, c["narrative"] or "")
     llm_note = None
     proposals = llm.propose_indicators(c["narrative"] or "")
     if proposals is not None:

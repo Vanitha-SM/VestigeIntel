@@ -25,6 +25,7 @@ evidence:
   telegram:       {kind: contact, weight: 0.7}
   instagram:      {kind: contact, weight: 0.6}
   facebook:       {kind: contact, weight: 0.55}
+  social_handle:  {kind: contact, weight: 0.5}    # a handle whose platform was not stated
   domain:         {kind: web, weight: 0.7}
   url:            {kind: web, weight: 0.75}
   lookalike_sibling: {kind: web, weight: 0.35}   # two domains that are look-alikes of each other

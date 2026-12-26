@@ -34,14 +34,14 @@ from .text import Corpus
 HUMAN = {
     "upi": "UPI ID", "bank_account": "bank account", "crypto_wallet": "crypto wallet", "payment_link": "payment link",
     "phone": "phone", "whatsapp": "WhatsApp", "email": "email", "telegram": "Telegram", "instagram": "Instagram",
-    "facebook": "Facebook", "domain": "domain", "url": "URL", "lookalike_sibling": "look-alike domains",
+    "facebook": "Facebook", "social_handle": "social handle", "domain": "domain", "url": "URL", "lookalike_sibling": "look-alike domains",
     "kit_exact": "identical site kit", "kit_near": "similar site kit", "method": "same narrative script",
     "ip": "hosting IP", "nameserver_set": "nameserver set", "cert_fingerprint": "TLS certificate",
 }
 
 
 LINK_TYPES = {"upi", "bank_account", "crypto_wallet", "payment_link", "phone", "whatsapp", "email", "telegram",
-              "instagram", "facebook", "domain"}
+              "instagram", "facebook", "social_handle", "domain"}
 
 
 @dataclass

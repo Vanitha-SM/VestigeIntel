@@ -123,7 +123,7 @@ async def upload(file: UploadFile = File(...), user: dict = Depends(require("ing
         res = ingest.ingest(file.filename or "upload.csv", content, user["username"])
     except ValueError as e:
         raise HTTPException(400, str(e))
-    res["job"] = pipeline.start_job("process batch", pipeline.full_run, res["imported"], user["username"])
+    res["job"] = pipeline.start_job("process batch", pipeline.full_run, list(dict.fromkeys(res["imported"] + res["updated"])), user["username"])
     return res
 
 

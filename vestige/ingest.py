@@ -8,6 +8,8 @@ from datetime import datetime
 
 from . import audit, db
 from .audit import sha256_bytes
+from .extract import EMPTY_CELL, Extractor
+from .normalize import canonical
 
 # canonical field -> accepted header spellings (lowercased, punctuation stripped)
 ALIASES = {
@@ -66,6 +68,38 @@ def _read_rows(filename: str, content: bytes) -> list[list[str]]:
     return [row for row in csv.reader(io.StringIO(text), dialect)]
 
 
+# spreadsheets shorten long numbers to this, and the missing digits cannot be recovered
+SHORTENED = re.compile(r"\d(?:[.,]\d+)?E\+\d+", re.I)
+READABLE = {"account": "bank account", "upi": "UPI ID", "social": "social media ID", "mobile": "mobile number", "email": "e-mail", "url": "website"}
+
+
+def _unread(rec: dict, extractor: Extractor) -> list[str]:
+    """Reasons for suspect cells that hold something the app cannot use, so nothing is dropped without a word."""
+    out = []
+    for column, name in READABLE.items():
+        value = rec.get(f"suspect_{column}") or ""
+        if SHORTENED.fullmatch(value):
+            out.append(f"the suspect {name} was shortened by the spreadsheet to {value}, so its digits are lost")
+        elif value and not EMPTY_CELL.fullmatch(value) and not extractor.extract_field(value, column, rec["narrative"]):
+            out.append(f"the suspect {name} \"{value[:60]}\" could not be read")
+    return out
+
+
+def _add_suspects(rec: dict) -> tuple[list[str], bool]:
+    """Add suspect details from a repeated acknowledgement number to the stored complaint. Returns (columns added to, same text)."""
+    kept = db.one("SELECT suspect, narrative FROM complaints WHERE complaint_id=?", (rec["complaint_id"],))
+    suspect, added = db.unj(kept["suspect"], {}) or {}, []
+    for f in SUSPECT_FIELDS:
+        name, new = f.replace("suspect_", ""), rec[f]
+        have = {canonical(v) for v in (suspect.get(name) or "").split(";")}
+        if new and not EMPTY_CELL.fullmatch(new) and not {canonical(v) for v in new.split(";")} <= have:
+            suspect[name] = f"{suspect[name]}; {new}" if suspect.get(name) else new
+            added.append(name)
+    if added:
+        db.run("UPDATE complaints SET suspect=? WHERE complaint_id=?", (db.j(suspect), rec["complaint_id"]))
+    return added, not rec["narrative"] or canonical(rec["narrative"]) == canonical(kept["narrative"] or "")
+
+
 def map_columns(header: list[str]) -> dict[str, int]:
     cleaned = [_clean(h) for h in header]
     mapping: dict[str, int] = {}
@@ -121,10 +155,17 @@ def ingest(filename: str, content: bytes, username: str) -> dict:
                       "VALUES(?,?,?,?,?,?,?,?,?)",
                       (filename, digest, db.now(), len(parsed["records"]), 0, 0, db.j(parsed["problems"]),
                        db.j(parsed["column_map"]), username))
-    imported, duplicates = [], []
+    imported, duplicates, updated, notes, extractor = [], [], [], [], Extractor()
     for rec in parsed["records"]:
         if db.one("SELECT 1 FROM complaints WHERE complaint_id=?", (rec["complaint_id"],)):
             duplicates.append(rec["complaint_id"])
+            added, same_text = _add_suspects(rec)
+            if added:
+                updated.append(rec["complaint_id"])
+                notes += [{"row": None, "reason": f"{rec['complaint_id']}: {r}"} for r in _unread(rec, extractor)]
+            notes.append({"row": None, "reason": f"repeated complaint ID {rec['complaint_id']}: "
+                          + (f"new suspect details added ({', '.join(added)})" if added else "no new suspect details, skipped")
+                          + ("" if same_text else "; its different complaint text was not kept")})
             continue
         complainant = {f.replace("complainant_", ""): rec[f] for f in COMPLAINANT_FIELDS if rec[f]}
         suspect = {f.replace("suspect_", ""): rec[f] for f in SUSPECT_FIELDS if rec[f]}
@@ -133,9 +174,10 @@ def ingest(filename: str, content: bytes, username: str) -> dict:
                (rec["complaint_id"], batch_id, rec["reported_at"], rec["district"], rec["category_reported"],
                 rec["narrative"], db.j(complainant), db.j(suspect), db.now()))
         imported.append(rec["complaint_id"])
-    problems = parsed["problems"] + [{"row": None, "reason": f"duplicate complaint ID skipped: {d}"} for d in duplicates]
+        notes += [{"row": None, "reason": f"{rec['complaint_id']}: {r}"} for r in _unread(rec, extractor)]
+    problems = parsed["problems"] + notes
     db.run("UPDATE batches SET imported=?, skipped=?, problems=? WHERE id=?",
            (len(imported), len(duplicates), db.j(problems), batch_id))
-    audit.log(username, "ingest", filename, f"batch={batch_id} sha256={digest} imported={len(imported)} dup={len(duplicates)}")
-    return {"batch_id": batch_id, "sha256": digest, "imported": imported, "duplicates": duplicates,
+    audit.log(username, "ingest", filename, f"batch={batch_id} sha256={digest} imported={len(imported)} dup={len(duplicates)} updated={len(updated)}" + (f" ids={','.join(dict.fromkeys(updated))[:500]}" if updated else ""))
+    return {"batch_id": batch_id, "sha256": digest, "imported": imported, "duplicates": duplicates, "updated": list(dict.fromkeys(updated)),
             "problems": problems, "column_map": parsed["column_map"]}

@@ -44,6 +44,12 @@ hosted_pages: [tarang.example, t.me, telegram.me, instagram.com, facebook.com, x
 # Webmail providers: an email on these domains is still a suspect identifier, but the DOMAIN is not.
 webmail_domains: [gmail.com, yahoo.com, outlook.com, hotmail.com, rediffmail.com, proton.me, protonmail.com, yandex.com]
 
+# Plain words that people type right before a missing space ("lost my money.in total"). With an ending that is also an everyday
+# word, such as .in or .me, they are not read as a website unless words like "site" or "visited" come just before.
+everyday_words: [money, amount, account, bank, rupees, payment, number, call, message, group, mobile, phone, loan, job, work, profit, refund,
+                 police, time, day, today, yesterday, they, them, him, her, it, this, that, there, then, later, lost, paid, sent, received, blocked,
+                 closed, complaint, link, site, website, app, id, otp, card, order, parcel, details, person, me, us, also, back, again, done]
+
 # Recognised UPI PSP handles (suffix after @). Used to tell UPI IDs from emails.
 upi_handles: [ybl, ibl, axl, okaxis, okhdfcbank, okicici, oksbi, paytm, ptyes, ptaxis, pthdfc, ptsbi, apl, yapl, upi, sbi, icici, hdfcbank, axisbank, kotak, idfcfirst, indus, federal, boi, pnb, cnrb, barodampay, unionbank, jupiteraxis, fbl, freecharge, ikwik, mbk, airtel, jio, slice, naviaxis, superyes, abfspay, waicici, wahdfcbank, wasbi, axisb]
 
