@@ -29,7 +29,15 @@ function askRemarks(title) {
 const fail = (e) => toast("⚠ " + e.message, 6000);
 const badge = (lvl, pct) => `<span class="badge ${esc(lvl)}">${esc(lvl || "—")}${pct !== undefined && pct !== "" ? " " + esc(pct) + "%" : ""}</span>`;
 const tier = (t) => `<span class="tag ${esc(t)}">${esc(t)}</span>`;
-const when = (ts) => ts ? esc(String(ts).replace("T", " ").slice(0, 19)) : "—";
+const when = (ts) => {                      // stored in UTC; shown in Indian time and labelled
+  if (!ts) return "—";
+  if (!/T.*(Z|[+-]\d\d:\d\d)$/.test(ts)) return esc(String(ts).replace("T", " ").slice(0, 19));
+  return esc(new Date(new Date(ts).getTime() + 19800000).toISOString().replace("T", " ").slice(0, 19) + " IST");
+};
+const runSummary = (r) => !r || typeof r !== "object" ? "" : r.complaints !== undefined ? `${r.complaints} complaints, ${r.websites} websites, ${r.campaigns} suspected campaigns.` : r.websites !== undefined ? `${r.websites} websites checked.` : "";
+const EVIDENCE = { url: "Same web address", domain: "Same website", upi: "Same UPI ID", bank_account: "Same bank account", crypto_wallet: "Same crypto wallet", phone: "Same phone number", whatsapp: "Same phone number", email: "Same e-mail",
+  telegram: "Same Telegram handle", instagram: "Same Instagram handle", facebook: "Same Facebook page", payment_link: "Same payment link", kit_exact: "Identical page layout", kit_near: "Similar page layout", method: "Same story wording",
+  lookalike_sibling: "Look-alike website names", ip: "Same hosting address", nameserver_set: "Same name servers", cert_fingerprint: "Same security certificate" };
 
 // ------------------------------------------------------------------ auth
 function showLogin() { $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); }
@@ -59,6 +67,7 @@ async function route() {
   const [name, arg] = (location.hash.replace(/^#\//, "") || "dashboard").split("/");
   document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#/" + name || (name === "website" && a.getAttribute("href") === "#/queue") || (name === "campaign" && a.getAttribute("href") === "#/campaigns") || (name === "complaint" && a.getAttribute("href") === "#/complaints")));
   const v = $("#view");
+  SCROLL = window.scrollY;
   v.innerHTML = `<p class="muted">Loading…</p>`;
   try { await (ROUTES[name] || viewDashboard)(v, arg ? decodeURIComponent(arg) : undefined); } catch (e) { v.innerHTML = `<div class="note">⚠ ${esc(e.message)}</div>`; }
 }
@@ -70,7 +79,7 @@ async function watchJob(id, label, done) {
     let j;
     try { j = await api("/api/jobs/" + id); } catch (e) { b.innerHTML = ""; return; }
     if (j.status === "running") { b.innerHTML = `<div class="note info">⏳ ${esc(label)}: ${esc(j.progress || "working…")}</div>`; setTimeout(tick, 1500); }
-    else if (j.status === "done") { b.innerHTML = `<div class="note info">✔ ${esc(label)} finished. ${esc(JSON.stringify(j.result))}</div>`; setTimeout(() => (b.innerHTML = ""), 8000); done && done(j); }
+    else if (j.status === "done") { b.innerHTML = `<div class="note info">✔ ${esc(label)} finished. ${esc(runSummary(j.result))}</div>`; setTimeout(() => (b.innerHTML = ""), 8000); done && done(j); }
     else { b.innerHTML = `<div class="note">✖ ${esc(label)} failed: <pre>${esc(j.error)}</pre></div>`; }
   };
   tick();
@@ -90,6 +99,7 @@ async function viewDashboard(v) {
     <span class="tag">${m.browser.available ? "Screenshots: working" : "Screenshots not working: " + esc(m.browser.reason)}</span>
     <span class="tag">Local model for type suggestions: ${!m.llm.types.enabled ? "off, rules only" : m.llm.types.installed ? "ready (" + esc(m.llm.types.model) + ")" : m.llm.types.reachable ? "not installed, rules only" : "not running, rules only"}</span>
   </div>
+  ${s.complaints ? `<div class="note info" style="margin-bottom:12px">${s.owners_waiting ? `Next: <a href="#/ownership">confirm whose ${s.owners_waiting} shared details are</a>. They link complaints only after that.` : `Next: <a href="#/campaigns">see which complaints are linked and why</a>, or open the <a href="#/queue">patrol queue</a>.`}</div>` : ""}
   <div class="grid g6">
     <div class="card stat"><b>${s.complaints}</b><span>Complaints</span></div>
     <div class="card stat"><b>${s.indicators}</b><span>Suspect indicators</span></div>
@@ -111,7 +121,7 @@ async function viewDashboard(v) {
       <h3 style="margin-top:14px">Linking</h3>
       ${s.linking_stats ? `<div class="kv"><div>Active links</div><div>${s.linking_stats.active}</div><div>Held bridges (pending review)</div><div>${s.linking_stats.held}</div>
       <div>Flagged shared/decoy identifiers</div><div>${s.flagged_identifiers}</div><div>Officer-removed links</div><div>${s.linking_stats.removed}</div></div>` : `<p class="muted">No campaigns computed yet.</p>`}
-      ${s.last_run ? `<p class="muted small">Last run: ${esc(JSON.stringify(s.last_run))}</p>` : ""}
+      ${s.last_run ? `<p class="muted small">Last run: ${esc(runSummary(s.last_run))}</p>` : ""}
       <p class="muted small">Notices awaiting the authorised officer: ${s.notices_pending}</p>
     </div>
   </div>
@@ -133,8 +143,6 @@ async function viewDashboard(v) {
 // ------------------------------------------------------------------ queue
 async function viewQueue(v) {
   const rows = await api("/api/websites");
-  const order = { Critical: 0, High: 1, Medium: 2, Low: 3 };
-  rows.sort((a, b) => (order[a["Risk Level"]] ?? 9) - (order[b["Risk Level"]] ?? 9) || b["Red-Flag Percentage"] - a["Red-Flag Percentage"]);
   v.innerHTML = `<div class="row"><h2>Patrol queue</h2><span class="spacer"></span>
     <input id="q" placeholder="Filter (domain, type, status…)" style="width:280px">
     <select id="fv"><option value="">All verification states</option><option>Pending</option><option>Confirmed</option><option>Rejected</option><option>Requires Further Examination</option></select></div>
@@ -163,6 +171,7 @@ function suggestions(rules, model, scores, rows) {
   const cell = (src, k, sel) => src[k] ? `${esc(src[k + "_name"])}${differ(k) && can("review") ? ` <button data-use="${sel}" data-v="${esc(src[k])}">Use</button>` : ""}` : "—";
   return `<table><tr><th></th><th>Rules</th>${answered ? "<th>Local model</th><th></th>" : ""}</tr>
    ${rows.map(([k, label, sel]) => `<tr><td>${label}</td><td>${cell(rules, k, sel)}</td>${answered ? `<td>${cell(m, k, sel)}</td><td>${differ(k) ? `<span class="tag flag">they differ</span>` : m[k] ? "same" : ""}</td>` : ""}</tr>`).join("")}</table>
+   ${m.website_type === "benign" ? `<p class="small muted">The model's "benign" is only a type suggestion. It does not change the risk level or the place in the queue.</p>` : ""}
    ${m.status === "failed" || m.status === "skipped" ? `<p class="small muted">Rules only: ${esc(m.reason)}.</p>` : ""}
    ${answered && scores ? `<p class="small muted">Measured right answers, ${rows.map(([k, label]) => `${label.toLowerCase()}: rules ${esc(scores["rules_" + k])}%, model ${esc(scores[k])}%`).join("; ")}. <b>${esc(scores.tested_on)}</b>, not real complaints.</p>` : ""}`;
 }
@@ -173,6 +182,7 @@ const typeOptions = (types, rules, model, k) => {
 const bindUse = () => document.querySelectorAll("[data-use]").forEach((b) => (b.onclick = () => ($("#" + b.dataset.use).value = b.dataset.v)));
 
 // ------------------------------------------------------------------ website detail
+let TAB = {}, SCROLL = 0;                    // saving a decision redraws the page; stay on the same tab and place
 async function viewWebsite(v, id) {
   const d = await api("/api/websites/" + id);
   const w = d.website, r = d.risk || {}, p = d.payment || {}, c = d.classification || {}, s = (d.intel && d.intel.summary) || {};
@@ -237,7 +247,7 @@ async function viewWebsite(v, id) {
      </div>
      <div class="card"><h3>Draft Section 79(3)(b) notice</h3>
       <p class="muted small">Available only after an officer records a type. Only the confirmed type and confirmed red flags are used, never a suggestion. Drafts go to the specially authorised officer; the system never sends anything.</p>
-      <p class="small">Confirmed red flags that will be listed: <b>${Object.entries(d.flag_decisions || {}).filter(([k, x]) => x === "confirm" && [...(r.flags || []), ...((p.score || {}).flags || [])].some((f) => f.id === k)).map(([k]) => esc(k)).join(", ") || "none yet"}</b>. Confirm them on the Risk profile and Payment tabs.</p>
+      <p class="small">Confirmed red flags that will be listed: <b>${Object.entries(d.flag_decisions || {}).filter(([k, x]) => x === "confirm" && [...(r.flags || []), ...((p.score || {}).flags || [])].some((f) => f.id === k)).map(([k]) => esc([...(r.flags || []), ...((p.score || {}).flags || [])].find((f) => f.id === k).name)).join("; ") || "none yet"}</b>. Confirm them on the Risk profile and Payment tabs.</p>
       <button id="notice" ${can("review") ? "" : "disabled"}>Generate draft (DOCX + PDF)</button>
       <table style="margin-top:10px"><tr><th>#</th><th>Created</th><th>Status</th><th>Files</th></tr>
       ${d.notices.map((n) => `<tr><td>${n.id}</td><td>${when(n.ts)} by ${esc(n.created_by)}</td><td>${esc(n.status)}${n.decided_by ? `<br><span class="small muted">${esc(n.decided_by)} ${when(n.decided_at)}</span>` : ""}</td><td><a href="/api/notices/${n.id}/docx">DOCX</a> · <a href="/api/notices/${n.id}/pdf" target="_blank">PDF</a></td></tr>`).join("") || `<tr><td colspan=4 class="muted">No drafts.</td></tr>`}</table>
@@ -249,9 +259,11 @@ async function viewWebsite(v, id) {
     <h3 style="margin-top:14px">Alerts</h3>${d.alerts.map((a) => `<div class="flag-item"><b>${esc(a.kind)}</b> (${esc(a.severity)}) ${when(a.ts)}<br>${esc(a.detail)}</div>`).join("") || `<p class="muted">No change alerts.</p>`}</div></section>
   </div>`;
   document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => {
+    TAB = { site: id, tab: b.dataset.t };
     document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
     document.querySelectorAll("#panes section").forEach((sct) => sct.classList.toggle("hidden", sct.dataset.p !== b.dataset.t));
   }));
+  if (TAB.site === id && TAB.tab !== "0") { const y = SCROLL; $(`#tabs button[data-t="${TAB.tab}"]`).click(); window.scrollTo(0, y); }
   $("#recap").onclick = async () => { try { const j = await api(`/api/websites/${id}/recapture`, { method: "POST" }); watchJob(j.job, "Re-capture", () => route()); } catch (e) { fail(e); } };
   bindUse();
   $("#save").onclick = async () => {
@@ -398,7 +410,7 @@ async function viewCampaigns(v) {
    Identifiers that join clearly different narratives are <span class="tag flag">⚑ flagged</span> for review; links resting only on them are <span class="tag held">held</span> unless corroborated. Payment IDs are never held. Links resting only on similar wording are held too.</div>
   <div class="card" style="margin-top:14px"><h3>Questions for you (${qd.questions.length})</h3>${questionList(qd.questions)}</div>
   <div class="grid g3" style="margin-top:12px">${cs.map((c) => `<div class="card"><div class="row"><a href="#/campaign/${esc(c.id)}"><b>${esc(c.id)}</b></a><span class="spacer"></span><b>${c.size}</b> complaints</div>
-    <div class="small muted">${c.links} links · ${c.strong_links} strong · confidence ${c.confidence} · kinds: ${esc(c.evidence_kinds.join(", "))}</div>
+    <div class="small muted">${c.links} links · ${c.strong_links} strong (${Math.round(c.confidence * 100)}%) · kinds: ${esc(c.evidence_kinds.join(", "))}</div>
     <div class="chips" style="margin:6px 0">${Object.entries(c.categories).map(([k, n]) => `<span class="tag">${esc(k)} ×${n}</span>`).join("")}</div>
     <div class="small">${c.key_identifiers.slice(0, 4).map((k) => `<div>${esc(k.type)}: <span class="mono">${esc(k.value.length > 40 ? k.value.slice(0, 40) + "…" : k.value)}</span></div>`).join("")}</div>
     ${Object.keys(c.rotation).length ? `<div class="small" style="margin-top:6px"><b>Rotation:</b> ${esc(Object.entries(c.rotation).map(([t, vs]) => `${vs.length} ${t}s`).join(", "))}</div>` : ""}
@@ -429,7 +441,7 @@ function bindIdentifierButtons() {
 async function viewCampaign(v, id) {
   const d = await api("/api/campaigns/" + encodeURIComponent(id));
   const c = d.campaign;
-  v.innerHTML = `<div class="row"><h2>${esc(c.id)}</h2><span class="muted">${c.size} complaints · ${c.links} links (${c.strong_links} strong) · confidence ${c.confidence}</span></div>
+  v.innerHTML = `<div class="row"><h2>${esc(c.id)}</h2><span class="muted">${c.size} complaints · ${c.links} links (${c.strong_links} strong, ${Math.round(c.confidence * 100)}%)</span></div>
   <div class="grid g2"><div class="card"><h3>Link graph</h3><div class="legend small"><span>━ strong</span><span style="color:#0b6e99">━ suspected</span><span style="color:#c2185b">┅ held (pending review)</span><span>○ outside campaign</span></div>
     <svg id="g" class="graph"></svg><p class="small muted">Click a link to see its evidence. Drag nodes to rearrange.</p></div>
    <div class="card"><h3 id="lh">Select a link</h3><div id="ld" class="small muted">Every link lists the evidence behind it, its weight and tier. Removing a link recalculates the campaign.</div></div></div>
@@ -441,14 +453,16 @@ async function viewCampaign(v, id) {
   <div class="card" style="margin-top:14px"><h3>Members</h3><table><tr><th>Complaint</th><th>Fraud type</th><th>District</th><th>Excerpt</th></tr>
     ${d.nodes.map((n) => `<tr><td><a href="#/complaint/${esc(n.id)}">${esc(n.id)}</a>${n.member ? "" : " <span class='tag'>outside</span>"}</td><td>${esc(n.fraud_type)}</td><td>${esc(n.district)}</td><td class="small">${esc(n.excerpt)}</td></tr>`).join("")}</table></div>`;
   drawGraph($("#g"), d.nodes, d.links, (l) => showLink(l));
+  const first = d.links.filter((l) => l.status === "active").sort((a, b) => b.score - a.score)[0];
+  if (first) showLink(first);                                       // start with the best-supported link instead of an empty panel
   bindIdentifierButtons();
 }
 
 function showLink(l) {
   $("#lh").innerHTML = `${esc(l.a)} ↔ ${esc(l.b)} ${tier(l.tier)} ${l.status !== "active" ? tier(l.status) : ""}`;
-  $("#ld").innerHTML = `<p><b>Score ${esc(l.score)}</b> · narrative similarity ${esc(l.narrative_similarity)} · kinds: ${esc(l.kinds.join(", "))}</p>
+  $("#ld").innerHTML = `<p><b>Score ${esc(l.score)}</b> · narrative similarity ${esc(l.narrative_similarity)} · kinds: ${esc(l.kinds.join(", "))}<br>The weights are combined into the score. Strong and suspected links both join complaints into a campaign; an officer can remove any link.</p>
    ${l.hold_reason ? `<div class="note small">${esc(l.hold_reason)}</div>` : ""}
-   <table><tr><th>Evidence</th><th>Kind</th><th>Value</th><th>Weight</th></tr>${l.evidence.map((e) => `<tr><td>${esc(e.type)}${e.flagged ? ` <span class="tag flag">⚑</span>` : ""}</td><td>${esc(e.kind)}</td><td class="mono small">${esc(e.value)}${e.note ? `<br><span class="muted">${esc(e.note)}</span>` : ""}</td><td>${esc(e.weight)}</td></tr>`).join("")}</table>
+   <table><tr><th>Evidence</th><th>Kind</th><th>Value</th><th>Weight</th></tr>${[...l.evidence].sort((x, y) => y.weight - x.weight).map((e) => `<tr><td>${esc(EVIDENCE[e.type] || e.type)}${e.flagged ? ` <span class="tag flag">⚑</span>` : ""}</td><td>${esc(e.kind)}</td><td class="mono small">${esc(e.value)}${e.note ? `<br><span class="muted">${esc(e.note)}</span>` : ""}</td><td>${esc(e.weight)}</td></tr>`).join("")}</table>
    ${can("review") ? `<div class="row" style="margin-top:10px"><button class="danger" id="lr">Remove link</button><button id="lc">Confirm link</button><button id="lx">Clear override</button></div>` : ""}`;
   const act = async (action) => {
     const remarks = await askRemarks(`${action[0].toUpperCase() + action.slice(1)} link ${l.a} ↔ ${l.b}`); if (remarks === null) return;
@@ -553,10 +567,10 @@ async function viewOwnership(v) {
   const owner = (p) => (p.length > 1 ? "unclear" : p[0] === "complainant" ? "victim's" : "suspect's");
   v.innerHTML = `<h2>Confirm whose detail it is</h2>
   <p class="small muted">${q.mode === "none" ? "Confirmation is optional now: suggested owners are used for linking until an officer decides otherwise (ownership.confirmation in settings)." : "A detail links complaints or appears in a notice only after an officer confirms it is the suspect's."} Details named in several complaints come first, because only those can link.</p>
-  <p class="small"><b>${q.shared}</b> shared detail(s) waiting · ${q.single} named in one complaint only</p>
+  <p class="small"><b>${q.shared}</b> shared detail(s) waiting · ${q.single} named in one complaint only${q.shared ? "" : ` · Next: <a href="#/campaigns">see which complaints are linked and why</a>`}</p>
   <table><tr><th>Detail</th><th>Suggested owner</th><th>Complaints</th><th>What the complaints say</th><th></th></tr>
   ${q.items.map((x, n) => `<tr><td>${esc(x.type)}<br><span class="mono">${esc(x.value)}</span></td><td>${owner(x.proposed)}</td><td>${x.complaints.length}</td>
-   <td class="small">${x.complaints.slice(0, 3).map((c) => `<div><a href="#/complaint/${esc(c.id)}">${esc(c.id)}</a> ${esc(c.context)}</div>`).join("")}${x.complaints.length > 3 ? `<details><summary>${x.complaints.length - 3} more</summary>${x.complaints.slice(3).map((c) => `<div><a href="#/complaint/${esc(c.id)}">${esc(c.id)}</a> ${esc(c.context)}</div>`).join("")}</details>` : ""}</td>
+   <td class="small">${x.complaints.slice(0, 3).map((c) => `<div><a href="#/complaint/${esc(c.id)}">${esc(c.id)}</a> …${esc(c.context)}…</div>`).join("")}${x.complaints.length > 3 ? `<details><summary>${x.complaints.length - 3} more</summary>${x.complaints.slice(3).map((c) => `<div><a href="#/complaint/${esc(c.id)}">${esc(c.id)}</a> …${esc(c.context)}…</div>`).join("")}</details>` : ""}</td>
    <td>${can("review") ? `<span class="flag-act"><button data-own="${n}" data-r="suspect">Suspect's</button><button data-own="${n}" data-r="complainant">Victim's</button><button data-own="${n}" data-r="reference" title="For example a real helpline or a well-known business">Neither</button></span>` : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Nothing is waiting.</td></tr>`}</table>`;
   document.querySelectorAll("[data-own]").forEach((b) => (b.onclick = async () => {
     const x = q.items[b.dataset.own];

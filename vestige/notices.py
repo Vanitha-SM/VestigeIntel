@@ -6,6 +6,7 @@ dispatch is a manual, offline act outside this software.
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import audit, config, db, ownership, pipeline
@@ -56,16 +57,23 @@ def _context(wid: int) -> dict:
             "type_name": names.get(type_id, type_id)}
 
 
+def _ist(ts: str | None) -> str:
+    """Stored times are UTC; a notice shows Indian time and says so."""
+    if not ts:
+        return "—"
+    return datetime.fromisoformat(ts).astimezone(timezone(timedelta(hours=5, minutes=30))).strftime("%d-%m-%Y %H:%M:%S IST")
+
+
 def _lines(ctx: dict) -> list[tuple[str, str]]:
     w, cap, s, pay = ctx["w"], ctx["cap"], ctx["summary"], ctx["pay"].get("table", {})
     return [
         ("Resource (URL)", w["url"]),
         ("Final URL after redirection", cap.get("final_url") or "—"),
         ("Page on platform" if "/" in w["domain"] else "Domain", w["domain"]),
-        ("Verified classification", f"{ctx['type_name']} (verified by {ctx['review']['username']} on {ctx['review']['ts']})"),
+        ("Verified classification", f"{ctx['type_name']} (verified by {ctx['review']['username']} on {_ist(ctx['review']['ts'])})"),
         ("Registrar / abuse contact", f"{s.get('registrar') or '—'} / {s.get('abuse_email') or '—'}"),
         ("Hosting / IP / ASN", f"{s.get('hosting_org') or '—'} / {s.get('ip') or '—'} / {s.get('asn') or '—'}"),
-        ("Evidence captured at", cap.get("ts") or "—"),
+        ("Evidence captured at", _ist(cap.get("ts"))),
         ("Page title", cap.get("title") or "—"),
         ("Screenshot SHA-256", cap.get("screenshot_sha256") or "not available"),
         ("Page HTML SHA-256", cap.get("html_sha256") or "not available"),

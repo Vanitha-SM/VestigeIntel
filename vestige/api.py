@@ -98,6 +98,7 @@ def summary(user: dict = Depends(require("view"))):
         "flagged_identifiers": len(link.get("flagged_identifiers", [])),
         "alerts_open": db.one("SELECT COUNT(*) n FROM alerts WHERE acknowledged=0")["n"],
         "notices_pending": db.one("SELECT COUNT(*) n FROM notices WHERE status='pending approval'")["n"],
+        "owners_waiting": ownership.queue()["shared"],
         "last_run": db.kv_get("last_run"), "last_monitor": db.kv_get("last_monitor"),
         "mode": {"live_lookups": s["network"]["allow_live_lookups"], "external_capture": s["network"]["allow_external_capture"],
                  "demo_replicas": bool((s.get("demo_hosts") or {}).get("enabled")), "browser": capture.browser_status(),
@@ -243,7 +244,7 @@ def websites(user: dict = Depends(require("view"))):
     recs = {}
     for r in export.records():
         recs.setdefault(r["website_id"], {**r, "complaints": []})["complaints"].append(r["Complaint ID"])
-    return list(recs.values())
+    return sorted(recs.values(), key=export.queue_order)
 
 
 @app.get("/api/websites/{wid}")

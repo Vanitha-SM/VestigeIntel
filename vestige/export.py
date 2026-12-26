@@ -63,6 +63,14 @@ def records() -> list[dict]:
     return out
 
 
+LEVELS = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
+
+
+def queue_order(record: dict) -> tuple:
+    """Highest risk first. Only the risk assessment counts: a suggested type, "benign" included, never moves a site."""
+    return LEVELS.get(record["Risk Level"], 9), -(record["Red-Flag Percentage"] or 0), record["website_id"]
+
+
 def _cell(value: object) -> object:
     """Text from complaints and web pages must not run as a formula when the export is opened in a spreadsheet."""
     return "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r") else value

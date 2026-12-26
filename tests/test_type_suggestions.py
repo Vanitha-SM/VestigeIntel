@@ -58,6 +58,11 @@ def site(narrative, title="Welcome", text="Log in to continue"):
     return wid
 
 
+def test_notice_times_are_indian_and_labelled():
+    from vestige import notices
+    assert notices._ist("2026-12-26T20:11:17+00:00") == "27-12-2026 01:41:17 IST" and notices._ist(None) == "—"
+
+
 def test_both_answers_are_kept_and_the_officer_must_choose(app, model):
     model.reply = {"fraud_type": "courier", "website_type": "fake_job"}
     wid = site("They offered a loan and a loan app")
@@ -202,3 +207,30 @@ def test_scores_are_labelled_where_they_are_shown(app, model):
     model.reply = {"fraud_type": "loan"}
     add("C-1", "They offered a loan")
     assert app.get("/api/complaints/C-1").json()["model_scores"]["tested_on"] == "AI-generated test data only"
+
+
+def test_a_benign_suggestion_never_lowers_risk_hides_a_site_or_moves_it_down(app, model):
+    """The same three sites, assessed with the model silent, then calling every one benign."""
+    from vestige import db, pipeline
+    urls = {"https://sbi-kyc-verify.top/": ("SBI KYC update", "State Bank of India net banking. Your account will be blocked within 24 hours"),
+            "https://daily-gain.top/": ("Daily gain", "Guaranteed 8% daily returns. Double your money. UPI id gain.desk@ybl"),
+            "https://plain-page.top/": ("Hello", "Nothing much here")}
+    wids = [add(f"C-{n}", f"They sent the link {u}")[0] for n, u in enumerate(urls)]
+    from vestige import page
+    analyses = [page.analyze(f"<title>{t}</title><p>{x}</p><form><input type='password' name='password'></form>", u) for u, (t, x) in urls.items()]
+
+    def look():
+        for wid, a in zip(wids, analyses):
+            pipeline.assess(wid, "an", {"analysis": a})
+        queue = app.get("/api/websites").json()
+        sites = [app.get(f"/api/websites/{r['website_id']}").json() for r in queue]
+        return ([(r["website_id"], r["Risk Level"], r["Red-Flag Percentage"], r["Payment Risk %"], r["Action Recommended"], r["Website Type"], r["Human Verification"]) for r in queue],
+                [(s["risk"], s["payment"], s["facts"]) for s in sites], {s["classification"]["model"].get("website_type") for s in sites})
+    model.reply = {"fraud_type": "invented"}                                                                     # no usable answer
+    before = look()
+    model.reply = {"fraud_type": "other", "website_type": "benign"}
+    after = look()
+    assert before[2] == {None} and after[2] == {"benign"}
+    assert after[:2] == before[:2] and len(after[0]) == 3 and len({row[2] for row in after[0]}) > 1              # same order, same risk, all still listed
+    assert db.one("SELECT COUNT(*) n FROM register WHERE status='Whitelisted or Benign'")["n"] == 0              # and nothing was whitelisted
+    assert app.get("/api/summary").json()["pending_review"] == 3
