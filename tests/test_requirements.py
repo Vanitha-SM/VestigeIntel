@@ -158,9 +158,9 @@ def test_l_n_o_verified_decision_reaches_the_notice(app):
     assert [f["id"] for f in listed] == flags[:1]                                 # unconfirmed flags are not presented as verified
     assert app.get(f"/api/notices/{nid}/pdf").content[:4] == b"%PDF"
     ids = ", ".join(d["complaints"]) if isinstance(d["complaints"][0], str) else ", ".join(c["complaint_id"] for c in d["complaints"])
-    opening = (f'This intimation concerns the URL(s) listed below, reported in complaint(s) {ids}. On review, the authorised officer has recorded the '
-               f'following: website type "Phishing website"; red flags: {listed[0]["name"]}. You are requested to act on the listed URL(s) under '
-               "Section 79(3)(b) of the IT Act, 2000.")
+    opening = (f'This notice concerns the URL(s) listed below, reported in complaint(s) {ids}. On review, the authorised officer has recorded the '
+               f'following: website type "Phishing website"; red flags: {listed[0]["name"]}. '
+               "You are requested to remove or disable access to the listed URL(s).")
     assert opening in [p.text for p in doc.paragraphs] and "Draft wording, pending legal review." in text
 
 

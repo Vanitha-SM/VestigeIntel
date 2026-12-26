@@ -10,5 +10,5 @@ header: "Notice under Section 79(3)(b) of the Information Technology Act, 2000"
 # references and {findings} with the confirmed website type and confirmed red flags. Add no accusation of its own here.
 opening_status: "Draft wording, pending legal review."
 opening: >-
-  This intimation concerns the URL(s) listed below, reported in complaint(s) {complaints}. On review, the authorised officer has
-  recorded the following: {findings}. You are requested to act on the listed URL(s) under Section 79(3)(b) of the IT Act, 2000.
+  This notice concerns the URL(s) listed below, reported in complaint(s) {complaints}. On review, the authorised officer has
+  recorded the following: {findings}. You are requested to remove or disable access to the listed URL(s).
