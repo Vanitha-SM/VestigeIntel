@@ -80,7 +80,7 @@ def kit_a(brand: str, ret: int, upis: list[str], wallet: str, tg: str, payee: st
 <div class="hero"><div class="wrap"><div><h2>Guaranteed {ret}% daily returns</h2><p>Join 25,000 investors earning daily profit. Double your money in 15 days.
 Limited slots – join today only.</p><a class="btn" href="deposit">Deposit now</a> <a class="btn" href="register">Register</a></div><div class="chart"></div></div></div>
 <div class="wrap"><div class="cols"><div class="card plan">Starter plan <b>₹5,000</b> Daily payout</div><div class="card plan">Gold plan <b>₹25,000</b> Daily payout</div><div class="card plan">VIP plan <b>₹1,00,000</b> Personal manager</div></div>
-<div class="card"><p>Support channel: <a href="https://t.me/{tg}">t.me/{tg}</a></p></div>
+<div class="card"><p>Support channel: <a href="https://tarang.example/{tg}">tarang.example/{tg}</a></p></div>
 <div class="card"><h3>Open your trading account</h3><form action="register" method="post" autocomplete="off"><input name="full_name" placeholder="Full name"><input name="mobile" placeholder="Mobile">
 <input name="pan_number" placeholder="PAN"><input type="password" name="password" placeholder="Password"><button class="btn">Create account</button></form></div></div>""", icon)
     dep = doc(f"{brand} – Deposit", "qp-kit", f"""{top}
@@ -120,9 +120,9 @@ LATER = {"quickprofit": kit_a("QuickProfit Trade", 8, ["qpsettle41@axl", "profit
 changed = False            # switched by the "change a demo site" button on the monitoring page
 
 SITES: dict[str, dict] = {
-    "telegram": {
+    "tarang": {
         "": doc("Channel not found", "chan", "<main><p>This channel does not exist in the demo.</p></main>"),
-        "quickprofit_vip": doc("QuickProfit VIP – channel preview", "chan", """<div class="wrap"><div class="chan"><h2>QuickProfit VIP Signals</h2><p>@quickprofit_vip · 12 480 subscribers</p></div>
+        "quickprofit_vip": doc("QuickProfit VIP – Tarang channel preview", "chan", """<div class="wrap"><div class="chan"><h2>QuickProfit VIP Signals</h2><p>@quickprofit_vip · 12 480 subscribers</p></div>
 <div class="post"><p>Today's VIP group result: guaranteed 8% daily returns. Slots close tonight.</p></div>
 <div class="post"><p>New members: open an account at <a href="https://quickprofit-trade.xyz/register">quickprofit-trade.xyz</a> and deposit Rs 5,000 to start trading.</p></div>
 <div class="post"><p>Deposit desk UPI id: qpdesk77@ybl. Send the payment screenshot to the admin within 30 minutes.</p></div></div>"""),

@@ -62,7 +62,7 @@ for i in range(8):
     if R.random() < 0.6:
         bits.append("I paid to UPI id qpdesk77@ybl")
     if R.random() < 0.5:
-        bits.append("telegram channel @quickprofit_vip")
+        bits.append("tarang channel https://tarang.example/quickprofit_vip")
     if i in (2, 5):
         bits.append("I also called 98400 90001 which they said was their office")
     add(FIN, "Investment Scam", story("investment", *bits), upi="qpdesk77@ybl" if i % 3 == 0 else "", mobile="9840012345" if i % 4 == 0 else "")

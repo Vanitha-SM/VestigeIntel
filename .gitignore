@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/
+data-demo/
 bench/results.json
 bench/questions_results.json
 dataset/private/

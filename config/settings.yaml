@@ -38,9 +38,9 @@ demo_hosts:
     cloak-rewards.click: /cloak
     secure-verify.site: /captcha
     mega-offer-expired.in: /expired
-    t.me: /telegram
+    tarang.example: /tarang            # an invented platform; .example addresses can never be registered
 
-# Must an officer confirm whose a detail is before it can link complaints or appear in a notice?
+# Must an officer confirm whose a detail is before it can link complaints? (Notices always need confirmation.)
 # none | people (phones, payment IDs, accounts, e-mails, handles) | all (website domains too). See docs/BENCHMARK.md.
 ownership:
   confirmation: people

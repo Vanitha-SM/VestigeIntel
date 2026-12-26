@@ -17,7 +17,7 @@ def main() -> None:
     db.conn()
     created = auth.ensure_initial_users()
     if created:
-        print("\nFirst run: accounts created (also saved to data/initial_credentials.txt):")
+        print(f"\nFirst run: accounts created (also saved to {config.data_dir() / 'initial_credentials.txt'}):")
         for u, r, p in created:
             print(f"  {u:10} role={r:20} password={p}")
         print()

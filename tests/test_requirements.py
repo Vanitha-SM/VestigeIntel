@@ -67,9 +67,9 @@ def test_c_status_and_repeats(app):
 
 
 def test_d_websites_profiles_and_failures_are_recorded(app):
-    _, d = site(app, "t.me/quickprofit_vip")
+    _, d = site(app, "tarang.example/quickprofit_vip")
     cap = d["captures"][0]
-    assert cap["final_url"] == "https://t.me/quickprofit_vip" and cap["html_sha256"] and cap["title"].startswith("QuickProfit VIP")
+    assert cap["final_url"] == "https://tarang.example/quickprofit_vip" and cap["html_sha256"] and cap["title"].startswith("QuickProfit VIP")
     assert "qpdesk77@ybl" in cap["elements"]["contacts"]["upi"]
     assert d["classification"]["website_type"] == "fake_investment" and d["risk"]["groups"]["domain"]["flags"] == 0
     assert site(app, "secure-verify.site")[1]["captures"][0]["failure_reason"] == "CAPTCHA/bot protection"
@@ -82,6 +82,7 @@ def test_d_short_links_are_opened_but_platform_home_pages_are_not():
     from vestige.extract import Extractor, page_target
     to = lambda t: [x for i in Extractor().extract(t) if (x := page_target(i, config.known()))]  # noqa: E731
     assert to("link https://bit.ly/3AbC") == [("https://bit.ly/3AbC", "bit.ly/3abc")]
+    assert to("Telegram channel @quick_vip") == [("https://t.me/quick_vip", "t.me/quick_vip")]
     assert to("https://t.me/+AbCdEf12") == [("https://t.me/+AbCdEf12", "t.me/+abcdef12")]
     assert to("https://www.google.com/search?q=x") == [] and to("https://facebook.com") == []
 
@@ -138,7 +139,7 @@ def test_k_keywords_match_whole_word_starts():
 def test_m_infrastructure_clusters(app):
     cs = app.get("/api/infrastructure").json()
     assert any({"quickprofit-trade.xyz", "quickprofit-trade.top"} <= set(c["domains"]) for c in cs) and all(s["domains"] for c in cs for s in c["shared"])
-    assert app.get("/api/domain/t.me/quickprofit_vip").json()["status"]["complaints"]
+    assert app.get("/api/domain/tarang.example/quickprofit_vip").json()["status"]["complaints"]
 
 
 def test_l_n_o_verified_decision_reaches_the_notice(app):
@@ -156,14 +157,19 @@ def test_l_n_o_verified_decision_reaches_the_notice(app):
     listed = [f for f in d["risk"]["flags"] if f["name"] + ":" in text]
     assert [f["id"] for f in listed] == flags[:1]                                 # unconfirmed flags are not presented as verified
     assert app.get(f"/api/notices/{nid}/pdf").content[:4] == b"%PDF"
+    ids = ", ".join(d["complaints"]) if isinstance(d["complaints"][0], str) else ", ".join(c["complaint_id"] for c in d["complaints"])
+    opening = (f'This intimation concerns the URL(s) listed below, reported in complaint(s) {ids}. On review, the authorised officer has recorded the '
+               f'following: website type "Phishing website"; red flags: {listed[0]["name"]}. You are requested to act on the listed URL(s) under '
+               "Section 79(3)(b) of the IT Act, 2000.")
+    assert opening in [p.text for p in doc.paragraphs] and "Draft wording, pending legal review." in text
 
 
 def test_o_a_profile_can_get_a_notice(app):
-    wid, _ = site(app, "t.me/quickprofit_vip")
+    wid, _ = site(app, "tarang.example/quickprofit_vip")
     app.post(f"/api/websites/{wid}/review", json={"decision": "accept"})
     assert app.post(f"/api/websites/{wid}/notice").status_code == 200
     from vestige import db
-    assert db.one("SELECT 1 FROM register WHERE value='t.me/quickprofit_vip'") and not db.one("SELECT 1 FROM register WHERE value='t.me'")
+    assert db.one("SELECT 1 FROM register WHERE value='tarang.example/quickprofit_vip'") and not db.one("SELECT 1 FROM register WHERE value='tarang.example'")
 
 
 def test_p_monitoring_finds_a_change(app):

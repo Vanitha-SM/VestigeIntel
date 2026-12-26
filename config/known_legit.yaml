@@ -20,6 +20,7 @@ platform_domains:
   - t.me
   - telegram.me
   - telegram.org
+  - tarang.example            # invented platform used by the demo; .example can never be registered
   - twitter.com
   - x.com
   - linkedin.com
@@ -38,7 +39,7 @@ platform_domains:
 
 # Platforms and link shorteners where the page, not the domain, is the suspect. A link to one is captured and tracked
 # as "platform/page" (t.me/handle, bit.ly/code); the platform's own domain is never treated as a suspect.
-hosted_pages: [t.me, telegram.me, instagram.com, facebook.com, x.com, twitter.com, youtube.com, linkedin.com, bit.ly, tinyurl.com]
+hosted_pages: [tarang.example, t.me, telegram.me, instagram.com, facebook.com, x.com, twitter.com, youtube.com, linkedin.com, bit.ly, tinyurl.com]
 
 # Webmail providers: an email on these domains is still a suspect identifier, but the DOMAIN is not.
 webmail_domains: [gmail.com, yahoo.com, outlook.com, hotmail.com, rediffmail.com, proton.me, protonmail.com, yandex.com]
