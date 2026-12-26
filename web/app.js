@@ -365,7 +365,7 @@ function correlationPane(c, f, cap) {
 
 // ------------------------------------------------------------------ campaigns
 const QUESTION_TEXT = {
-  identifier: (q) => `Do the ${q.members.length} complaints sharing ${esc(q.type)} <span class="mono">${esc(q.value)}</span> belong to one operation?`,
+  identifier: (q) => q.type.startsWith("kit_") ? `The websites in ${q.members.length} complaints have ${q.type === "kit_exact" ? "the same" : "nearly the same"} page layout, but the complaints tell different stories. Is it one operation's own page, or a ready-made page others use too? <span class="mono small muted">${esc(q.value)}</span>` : `Do the ${q.members.length} complaints sharing ${esc(q.type)} <span class="mono">${esc(q.value)}</span> belong to one operation?`,
   phrase: (q) => `Two groups both mention <b>${esc(q.value)}</b>, and no other complaint does. Are they the same operation?`,
   script: () => `Two groups tell a similar story but share no identifier. Are they the same operation?`,
 };
@@ -425,7 +425,7 @@ function flaggedTable(fl) {
   if (!fl.length) return `<p class="muted">None.</p>`;
   return `<table><tr><th>Identifier</th><th>Complaints</th><th>Narrative groups</th><th>Effect</th><th>Officer status</th><th></th></tr>${fl.map((f) => {
     const key = `${f.type}:${f.value}`;
-    return `<tr><td><b>${esc(f.type)}</b> <span class="mono">${esc(f.value)}</span></td><td>${f.complaints}</td>
+    return `<tr><td><b>${esc(f.type.startsWith("kit_") ? EVIDENCE[f.type] : f.type)}</b> <span class="mono">${esc(f.value)}</span></td><td>${f.complaints}</td>
     <td class="small">${f.groups.map((g) => `${g.size}× ${esc(Object.keys(g.categories).join("/"))}`).join(" | ")}</td>
     <td class="small">${f.officer_status === "decoy" ? "ignored everywhere (officer)" : f.officer_status === "shared" ? "never links alone; still supports other evidence (officer)" : f.officer_status === "genuine" ? "released by officer (links count normally)" : f.holds_links ? "uncorroborated links held" : "information only (payment IDs stay strong)"}</td><td>${esc(f.officer_status)}</td>
     <td>${can("review") ? `<button data-key="${esc(key)}" data-a="genuine" title="Links through it count normally.">Genuine – release</button> ${!f.payment ? `<button data-key="${esc(key)}" data-a="shared" title="${SHARED_HELP}">Shared – don't link on this alone</button> ` : ""}<button class="danger" data-key="${esc(key)}" data-a="decoy" title="${EXCLUDE_HELP}">Decoy – exclude everywhere</button> <button data-key="${esc(key)}" data-a="clear">Reset</button>` : ""}</td></tr>`;

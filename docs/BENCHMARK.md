@@ -128,16 +128,17 @@ site one fingerprint, so none of their figures moved. This one gives each captur
 |---|---|---:|---:|---:|---:|---:|
 | Sites use only their own pages | last only (before) | 0.993 | 0.759 | 0.856 | 1.6 | 172.6 |
 | | **every page (now)** | 0.993 | 0.838 | **0.906** | 1.6 | 219.2 |
-| 20% of all sites share one ready-made page | last only (before) | 0.861 | 0.760 | **0.800** | 9.0 | 165.6 |
-| | every page (now) | 0.521 | 0.832 | 0.637 | 29.2 | 201.8 |
+| 20% of all sites share one ready-made page | last only | 0.992 | 0.760 | 0.856 | 2.2 | 165.6 |
+| | **every page (now)** | 0.929 | 0.832 | **0.877** | 6.0 | 201.0 |
 
-* **Better where pages belong to the site, worse where unrelated sites use the same ready-made page**, such as a common checkout. The old method hid
-  part of that problem by discarding pages. An officer can remove the wrong links; nothing holds them automatically. The experiment below measures a safeguard.
+* The last two rows include the shared-page hold described next. Without it they were 0.861 / 0.760 / 0.800 (last page only) and 0.521 / 0.832 / 0.637
+  (every page). The first two rows are the same with and without it.
 * The 20% is an assumption, not a measured share. Real sites were not tested.
 
-### Experiment: hold links that rest only on a widely shared page
-`python -m bench.shared_pages`. **Not used by the app.** The rule, data and measures were committed before the single run (26 December 2026) and were not
-changed afterwards. 20 new generated datasets (seeds 600-619), each with one added operation of 120 complaints over 8 differently named websites that
+### Holding links that rest only on a widely shared page
+`python -m bench.shared_pages`. In the app since 26 December 2026 (`decoy.hold_shared_pages`), exactly as measured: the rule, data and measures were
+committed before the first run and not changed afterwards, and the app's own code reproduces every figure.
+20 new generated datasets (seeds 600-619), each with one added operation of 120 complaints over 8 differently named websites that
 reuses its own page. The rule is the one already used for shared phones, with the same thresholds; the script describes it in full.
 
 Large operation that tells one story (means):
@@ -179,6 +180,14 @@ Large operation that runs two kinds of scam (means):
   simulated officer is never wrong.
 * **It does not fix everything.** At 20% and 40% the count of false merges is higher with it (many small mixed groups instead of one huge one), and wrong
   links remain where unrelated complaints use similar wording.
+* **Why recall is only about 0.665 in the one-story test with no shared pages.** The large operation holds 87% of all true pairs, so it decides the figure. Its 8 websites have
+  unrelated names, phones and payment IDs, and only its page ties them together. Of the missed pairs:
+  * about 63% join two groups of that operation that share nothing. In 99.5% of its missed pairs where both complaints name a detail, at least one belongs to
+    a website that was not captured (15% of sites are left uncaptured on purpose), so its page could not be compared. With every site captured, recall is 0.882.
+  * about 33% involve a complaint that names no phone, payment ID, account, handle or website at all.
+  * the rest, about 5%, are links held for review or smaller operations' separate groups.
+* **Officer review recovers little of it.** Answering every question correctly (10 on average) lifts recall from 0.665 to 0.692, 8% of the missed pairs, and precision stays
+  at 0.998. The app has no evidence to build a question from for the rest. Capturing more of the reported websites would recover far more.
 * Limits: generated complaints, one shared page design, and shares that are assumptions. Real sites were not tested.
 
 ## Extraction on messy text

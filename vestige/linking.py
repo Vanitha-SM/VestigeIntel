@@ -206,6 +206,17 @@ class Linker:
                 return True
             return by_id[a].category != by_id[b].category and s < dec["different_category_similarity"]
 
+        def describe(etype: str, val: str, groups: list[list[str]]) -> dict:
+            key = f"{etype}:{val}"
+            return {
+                "type": etype, "value": val, "complaints": sum(map(len, groups)),
+                "groups": [{"size": len(g), "categories": dict(Counter(by_id[m].category for m in g).most_common(3)),
+                            "sample": g[:5]} for g in sorted(groups, key=len, reverse=True)],
+                "payment": self.kind(etype) == "payment",
+                "holds_links": self.kind(etype) not in dec["exempt_kinds"] and key not in ov.genuine_identifiers,
+                "officer_status": "decoy" if key in ov.decoy_identifiers else "shared" if key in ov.shared_identifiers else ("genuine" if key in ov.genuine_identifiers else "pending review"),
+            }
+
         flagged: dict[str, dict] = {}
         for (etype, val), members in index.items():
             if len(members) < dec["min_complaints"] or etype in ("kit",):
@@ -218,14 +229,24 @@ class Linker:
             key = f"{etype}:{val}"
             groups = _narrative_groups(sorted(members), clearly_different)
             if len(groups) >= 2:
-                flagged[key] = {
-                    "type": etype, "value": val, "complaints": len(members),
-                    "groups": [{"size": len(g), "categories": dict(Counter(by_id[m].category for m in g).most_common(3)),
-                                "sample": g[:5]} for g in sorted(groups, key=len, reverse=True)],
-                    "payment": self.kind(etype) == "payment",
-                    "holds_links": self.kind(etype) not in dec["exempt_kinds"] and key not in ov.genuine_identifiers,
-                    "officer_status": "decoy" if key in ov.decoy_identifiers else "shared" if key in ov.shared_identifiers else ("genuine" if key in ov.genuine_identifiers else "pending review"),
-                }
+                flagged[key] = describe(etype, val, groups)
+
+        # The same test for page fingerprints. They reach a complaint through its websites, so one site alone proves nothing.
+        shared_pages: dict[str, list[list[str]]] = {}
+        if dec["hold_shared_pages"]:
+            for v in kit_values:
+                members = index[("kit", v)]
+                if len(members) < dec["min_complaints"] or len(set().union(*prov[("kit", v)].values())) < 2:
+                    continue
+                groups = _narrative_groups(sorted(members), clearly_different)
+                if len(groups) >= 2:
+                    shared_pages[v] = groups
+
+        def flag_page(etype: str, value: str) -> None:
+            """Flag a page match when either of its fingerprints is shared by complaints that tell different stories."""
+            pages = [v for v in value.split("~") if v in shared_pages]
+            if pages:
+                flagged.setdefault(f"{etype}:{value}", describe(etype, value, max((shared_pages[v] for v in pages), key=lambda g: sum(map(len, g)))))
 
         # 3. pairwise evidence
         evidence: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -287,6 +308,7 @@ class Linker:
                 if counted & sites:
                     continue
                 counted |= sites
+                flag_page(*(("kit_exact", v) if v == u else ("kit_near", f"{v}~{u}")))
                 if v == u:
                     add(a, b, "kit_exact", v, self.cfg["evidence"]["kit_exact"]["weight"], "identical page-structure fingerprint on different domains")
                 else:

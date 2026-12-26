@@ -20,7 +20,7 @@ no model training required.
 |---|---|---|
 | **Typed, specificity-weighted links** | Each link lists its evidence (type, value, weight). Known helplines, platform domains, the Wing's whitelist, CDN IPs and mass-hosting nameservers count for little. | `vestige/linking.py`, `config/linking.yaml` |
 | **Repeated payment IDs stay strong** | A UPI ID in 40 complaints is the strongest sign of a large operation, so payment identifiers are never down-weighted for frequency. | `linking.yaml: decoy.exempt_kinds` |
-| **Decoy flagging without down-weighting** | An identifier that joins complaints with clearly different narratives is *flagged* for officer review. A link resting **only** on a flagged identifier merges campaigns only if corroborated (already joined by other evidence, or the same narrative script); otherwise it is held as a **pending-review bridge**. | `Linker.run` steps 2 and 5 |
+| **Decoy flagging without down-weighting** | An identifier that joins complaints with clearly different narratives is *flagged* for officer review, and so is a page layout that several websites share. A link resting **only** on a flagged identifier merges campaigns only if corroborated (already joined by other evidence, or the same narrative script); otherwise it is held as a **pending-review bridge**. | `Linker.run` steps 2 and 5 |
 | **Tiered links** | One strong identifier = *suspected*; two independent kinds of evidence = *strong*. Weak links are shown for context only. | `Linker._tier` |
 | **Following rotation** | Kit DNA (text-free page-structure fingerprint), look-alike sibling domains and identifier-masked narrative similarity link waves of an operation that rotated its identifiers. Site attributes reached through the *same* domain are not double-counted. | `kitdna.py`, `lookalike.py`, `text.py` |
 | **Ranked officer questions** | Links the system can't settle become questions, ordered by expected effect. Each shows exactly which complaints either answer would merge or split. Similar wording alone never merges two groups; it raises a question. | `vestige/questions.py`, Campaigns screen |
@@ -97,7 +97,7 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 178 tests: requirement items (a) to (p), replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 182 tests: requirement items (a) to (p), replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
 .venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
 .venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text

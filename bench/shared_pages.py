@@ -2,8 +2,9 @@
 
     python -m bench.shared_pages
 
-An experiment only: the app's linking does not use this rule. The rule, the data and the measures below were written and committed before the
-first run, and are not to be adjusted afterwards. The seeds were not used by any earlier benchmark.
+The rule, the data and the measures below were written and committed before the first run and were not adjusted afterwards. The seeds were not used
+by any earlier benchmark. The app has used the rule since (decoy.hold_shared_pages), and this script now calls the app's own code; it gives the
+same figures as the experiment did.
 
 THE HOLD RULE is the one the app already applies to shared phones and websites, with the same thresholds from config/linking.yaml:
   1. A page fingerprint is flagged when at least decoy.min_complaints complaints reach it, through at least two different websites, and those
@@ -18,24 +19,25 @@ or both. One ready-made page is added to 0, 5, 10, 20 or 40% of all sites, the l
 lower one. As in the other linking sections, every detail counts as confirmed.
 
 THE MEASURES: pairwise precision, recall and F1; false merges (groups that mix operations); wrong links left active; officer reviews (open questions
-of any kind; one answer settles one page); and for the large operation: how often its own page is flagged, its true links held only because of a
+of any kind; one answer settles one fingerprint match); and for the large operation: how often its own page is flagged, its true links held only because of a
 flagged page, and the number of groups it ends up in. "Reviewed" adds an officer who answers every page question, always correctly.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
 import random
 import statistics
-from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from bench.evaluate import linking_scores, to_items
 from bench.questions import oracle
+from vestige import config
 from vestige.extract import Extractor
-from vestige.linking import Item, Linker, Overrides, _narrative_groups
+from vestige.linking import Item, Linker, Overrides
 from vestige.questions import apply_answer, open_questions
 from vestige.synth import Operation, _compose, _rand_word, _surface_phone, _surface_url, generate
 
@@ -46,31 +48,10 @@ BIG, BIG_SIZE, BIG_SITES = "OP-LARGE", 120, 8
 STOCK_PAGE = hashlib.sha256(b"ready-made page").hexdigest()[:16]
 
 
-class HoldSharedPages(Linker):
-    """The app's linker plus the hold rule above."""
-
-    def gather(self, items, ov, ip_domain_count=None):
-        evidence, flagged, corpus = super().gather(items, ov, ip_domain_count)
-        dec, by_id = self.cfg["decoy"], {it.id: it for it in items}
-
-        def clearly_different(a: str, b: str) -> bool:                  # same test as Linker.gather uses for phones and websites
-            s = corpus.sim(a, b)
-            return s < dec["clearly_different_similarity"] or (by_id[a].category != by_id[b].category and s < dec["different_category_similarity"])
-
-        reach, sites = defaultdict(set), defaultdict(set)
-        for it in items:
-            for i in it.identifiers:
-                if i[0] == "kit":
-                    reach[i[1]].add(it.id)
-                    sites[i[1]].add(i[2])
-        shared = {v for v, m in reach.items() if len(m) >= dec["min_complaints"] and len(sites[v]) >= 2
-                  and len(_narrative_groups(sorted(m), clearly_different)) >= 2}
-        for evs in evidence.values():
-            for e in evs:
-                if e["type"] in ("kit_exact", "kit_near") and shared & set(e["value"].split("~")):
-                    e["flagged"] = True
-                    flagged.setdefault(f'{e["type"]}:{e["value"]}', {"type": e["type"], "value": e["value"]})
-        return evidence, flagged, corpus
+def without_safeguard() -> Linker:
+    cfg = copy.deepcopy(config.load("linking"))
+    cfg["decoy"]["hold_shared_pages"] = False
+    return Linker(cfg)
 
 
 def add_large_operation(data: dict, seed: int, second_story: str | None) -> None:
@@ -148,7 +129,7 @@ def run_seed(seed: int) -> list[dict]:
             pages = pages_of(data["sites"], seed, share)
             own = {p for d, s in data["sites"].items() if s["operation"] == BIG for p in pages[d]} - {STOCK_PAGE}
             paged = with_pages(items, pages)
-            for name, linker in (("without", Linker()), ("with", HoldSharedPages())):
+            for name, linker in (("without", without_safeguard()), ("with", Linker())):
                 for when, m in measure(linker, data, paged, own).items():
                     if name == "with" or when == "first":
                         rows.append({"seed": seed, "story": story, "share": share, "safeguard": name if when == "first" else "with, reviewed", **m})
