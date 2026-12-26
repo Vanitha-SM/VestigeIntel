@@ -4,38 +4,60 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vestige Intel – Cyber Patrolling</title>
-<link rel="stylesheet" href="styles.css?v=0.1.2">
+<link rel="stylesheet" href="styles.css?v=0.2.0">
 </head>
 <body>
 <div id="login" class="login hidden">
-  <form id="loginForm" class="login-card">
-    <h1>Vestige Intel</h1>
-    <p class="muted">Evidence-explained campaign intelligence for cyber patrolling</p>
-    <label>Username <input name="username" autocomplete="username" required></label>
-    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-    <button class="primary" type="submit">Sign in</button>
-    <p id="loginErr" class="err"></p>
-    <p class="muted small">First-run passwords are in <code>data/initial_credentials.txt</code>.</p>
-  </form>
+  <div class="login-shell">
+    <section class="login-intro">
+      <div class="login-mark"><span>V</span> VESTIGE INTEL</div>
+      <div class="login-copy">
+        <p class="eyebrow">CYBER PATROLLING · FIELD DESK</p>
+        <h1>See the operation<br>behind the signal.</h1>
+        <p>Connect complaints, preserve evidence, and keep every decision in an officer’s hands.</p>
+      </div>
+      <div class="login-foot">LOCAL WORKSPACE <span>·</span> EVIDENCE-LED INTELLIGENCE</div>
+    </section>
+    <form id="loginForm" class="login-card">
+      <p class="eyebrow">SECURE ACCESS</p>
+      <h2>Welcome back</h2>
+      <p class="muted">Sign in to your patrol workspace.</p>
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      <p id="loginErr" class="err"></p>
+      <p class="muted small">First-run passwords are in <code>data/initial_credentials.txt</code>.</p>
+    </form>
+  </div>
 </div>
 <div id="app" class="hidden">
-  <header class="top">
-    <div class="brand">Vestige <span>Intel</span></div>
+  <aside class="sidebar">
+    <a class="brand" href="#/dashboard" aria-label="Vestige Intel home"><span class="brand-mark">V</span><span>VESTIGE <b>INTEL</b></span></a>
+    <p class="side-caption">CYBER PATROLLING<br>FIELD DESK</p>
     <nav id="nav">
-      <a href="#/dashboard">Dashboard</a>
-      <a href="#/queue">Patrol queue</a>
-      <a href="#/campaigns">Campaigns</a>
-      <a href="#/complaints">Complaints</a>
-      <a href="#/intel">Intelligence</a>
-      <a href="#/monitor">Monitoring</a>
-      <a href="#/notices">Notices</a>
-      <a href="#/records">Records</a>
-      <a href="#/admin">Admin</a>
+      <span class="nav-label">WORKSPACE</span>
+      <a href="#/dashboard"><i>01</i>Dashboard</a>
+      <a href="#/queue"><i>02</i>Patrol queue</a>
+      <a href="#/campaigns"><i>03</i>Campaigns</a>
+      <a href="#/complaints"><i>04</i>Complaints</a>
+      <span class="nav-label">INTELLIGENCE</span>
+      <a href="#/intel"><i>05</i>Infrastructure</a>
+      <a href="#/monitor"><i>06</i>Monitoring</a>
+      <span class="nav-label">CASEWORK</span>
+      <a href="#/notices"><i>07</i>Notices</a>
+      <a href="#/records"><i>08</i>Records</a>
+      <a href="#/admin"><i>09</i>Administration</a>
     </nav>
-    <div class="who"><span id="who"></span> <button id="logout" class="link">Sign out</button></div>
-  </header>
-  <div id="banner" class="banner"></div>
-  <main id="view"></main>
+    <div class="sidebar-foot"><span class="local-dot"></span><div><b>LOCAL WORKSPACE</b><small>Evidence stays on this device</small></div></div>
+  </aside>
+  <section class="workspace">
+    <header class="top">
+      <div><p class="eyebrow">OPERATIONS / TN</p><span class="top-title">Cyber patrolling desk</span></div>
+      <div class="who"><span class="user-mark">◎</span><span id="who"></span><button id="logout" class="link">Sign out</button></div>
+    </header>
+    <div id="banner" class="banner"></div>
+    <main id="view"></main>
+  </section>
 </div>
 <div id="toast" class="toast hidden"></div>
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
@@ -45,6 +67,6 @@
     <div class="row"><span class="spacer"></span><button type="button" id="modalCancel">Cancel</button><button class="primary" type="submit">Confirm</button></div>
   </form>
 </div>
-<script src="app.js?v=0.1.2"></script>
+<script src="app.js?v=0.2.0"></script>
 </body>
 </html>
