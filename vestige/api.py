@@ -49,7 +49,10 @@ class LoginIn(BaseModel):
 
 @app.post("/api/login")
 def login(body: LoginIn, response: Response):
-    token = auth.login(body.username, body.password)
+    try:
+        token = auth.login(body.username, body.password)
+    except auth.Locked as e:
+        raise HTTPException(429, str(e))
     if not token:
         raise HTTPException(401, "invalid username or password")
     response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=8 * 3600)

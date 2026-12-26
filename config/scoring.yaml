@@ -63,7 +63,7 @@ rules:
   - {id: D7, group: domain, name: Blacklist / threat-intelligence match, weight: 4, requires: [blacklist.status],
      when: {fact: blacklist.status, op: in, value: [Confirmed Blacklisted, Reported, Suspected]}, reason: "Blacklist status: {blacklist.status} ({blacklist.source})."}
   - {id: D8, group: domain, name: Suspicious SSL/certificate characteristics, weight: 1, requires: [tls.checked],
-     when: {any: [{fact: tls.self_signed, op: truthy}, {fact: tls.hostname_mismatch, op: truthy}, {fact: tls.expired, op: truthy}, {fact: tls.cert_age_days, op: lt, value: 14}, {fact: tls.missing, op: truthy}]},
+     when: {any: [{fact: tls.self_signed, op: truthy}, {fact: tls.hostname_mismatch, op: truthy}, {fact: tls.expired, op: truthy}, {fact: tls.cert_age_days, op: lt, value: 14}, {fact: tls.missing, op: truthy}, {fact: tls.untrusted, op: truthy}]},
      reason: "Certificate issue: {tls.summary}."}
   - {id: D9, group: domain, name: Frequent DNS/IP changes, weight: 1, requires: [infra.ip_change_count],
      when: {fact: infra.ip_change_count, op: gte, value: 2}, reason: "Resolved IP changed {infra.ip_change_count} times."}

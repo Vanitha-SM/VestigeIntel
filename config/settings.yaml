@@ -5,6 +5,8 @@ app:
   port: 8000
   data_dir: data            # SQLite DB, evidence vault and exports live here (git-ignored)
   session_hours: 8
+  max_failed_logins: 5      # wrong passwords in a row before sign-in is refused for that name
+  lock_minutes: 15
 
 network:
   # Live lookups send requests to third parties. Keep false on air-gapped desks;
@@ -79,6 +81,7 @@ planner:
 
 monitoring:
   interval_minutes: 0       # 0 = officer-triggered only; >0 starts a background scheduler
+  content_similarity: 0.9   # an alert on page text needs the wording to be less alike than this; changed contact and payment details always alert
 
 # Public threat feeds pulled on demand (only when network.allow_live_lookups is true).
 # Authorised internal lists can be uploaded instead in the UI (Intelligence > Import blacklist).

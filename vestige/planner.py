@@ -40,14 +40,15 @@ def _one_capture(url: str, profile: str) -> dict:
     r["mode"], r["fetch_url"] = mode, fetch_url
     html = r["body"].decode("utf-8", "replace") if r.get("body") else ""
     if not r["failure"]:
-        b = capture.browser_capture(r["final_url"] or fetch_url, mode, profile)
+        b = capture.browser_capture(r["final_url"] or fetch_url, mode, profile, any(h.get("certificate") for h in r["chain"]))
         r["browser"] = b
         if not b.get("error"):
             html = b.get("html") or html
             if b.get("final_url") and b["final_url"] != r["final_url"]:
                 r["chain"].append({"url": b["final_url"], "status": b.get("status"), "client_side": True})
                 r["final_url"] = b["final_url"]
-        key = capture.classify_body(r["status"], html)
+        host = registrable(urlsplit(r["final_url"] or fetch_url).hostname or "")
+        key = capture.classify_body(r["status"], html, platform=host in config.known().get("platform_domains", []))
         r["failure"] = key
     r["html"] = html
     return r
@@ -83,6 +84,8 @@ def run(website: dict, username: str = "system") -> dict:
     cid = db.run("INSERT INTO captures(website_id,ts,mode,profile,requested_url) VALUES(?,?,?,?,?)", (wid, db.now(), r["mode"], "desktop", url))
     note("primary_capture", "run", "every URL gets a read-only capture",
          f"{capture.FAILURES.get(r['failure'], 'ok') if r['failure'] else 'HTTP ' + str(r['status'])} via {r['mode']}")
+    if bad := next((h for h in r["chain"] if h.get("certificate")), None):
+        note("certificate", "run", "the site's certificate cannot be trusted; the page was read anyway and nothing was sent", f"{bad['certificate']}: {urlsplit(bad['url']).hostname}")
     analysis = None
     html_path = html_sha = shot_path = shot_sha = None
     if r.get("html"):

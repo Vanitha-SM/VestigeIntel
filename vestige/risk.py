@@ -56,6 +56,10 @@ def build_facts(website: dict, capture: dict | None, analysis: dict | None, inte
         f["tls.summary"] = ", ".join(issues) or "none"
     else:
         f["tls.checked"] = None
+    bad = next((h["certificate"] for h in (db.unj((capture or {}).get("redirect_chain"), []) or []) if h.get("certificate")), None)
+    if bad and f.get("tls.summary", "none") == "none":               # met while capturing the page, even with lookups switched off
+        f.update({"tls.checked": True, "tls.summary": bad, "tls.self_signed": bad == "self-signed", "tls.expired": bad == "expired",
+                  "tls.hostname_mismatch": bad == "for another site", "tls.untrusted": True})
     # ---- content
     if analysis:
         f["page.available"] = True

@@ -136,15 +136,24 @@ def _match(pattern: str, text: str) -> str | None:
     return m.group(0) if m else None
 
 
+def _sensitive(fields: list[dict]) -> list[str]:
+    return sorted({label for f in fields for label, pat in SENSITIVE.items()
+                   if re.search(pat, " ".join([f["name"], f["id"], f["placeholder"], f["autocomplete"], f["type"]]), re.I)
+                   or (label == "password" and f["type"] == "password")})
+
+
+def asks_for_secrets(p: _Parser) -> bool:
+    """Does the page itself have a box for a password, OTP, card or identity number?"""
+    return bool((SECRETS | {"password"}) & set(_sensitive([f for form in p.forms for f in form["fields"]] + p.inputs_outside)))
+
+
 def analyze(html: str, url: str) -> dict:
     p = parse(html)
     text = re.sub(r"\s+", " ", " ".join(p.text_parts))
     low = text.lower()
     host = registrable(urlsplit(url).hostname or "")
     fields = [f for form in p.forms for f in form["fields"]] + p.inputs_outside
-    sensitive = sorted({label for f in fields for label, pat in SENSITIVE.items()
-                        if re.search(pat, " ".join([f["name"], f["id"], f["placeholder"], f["autocomplete"], f["type"]]), re.I)
-                        or (label == "password" and f["type"] == "password")})
+    sensitive = _sensitive(fields)
     abs_links = [urljoin(url, h) for h in p.links if not h.startswith(("javascript:", "#", "mailto:", "tel:"))]
     ext_domains = sorted({registrable(urlsplit(h).hostname or "") for h in abs_links if urlsplit(h).hostname} - {host})
     inds = Extractor().extract(text + " " + " ".join(p.links), source="page")

@@ -311,10 +311,10 @@ function noticePanel(d, p, decided, listed) {
 }
 
 function evidencePane(d, cap) {
-  const shot = cap.has_shot && can("view_evidence");
+  const shot = cap.has_shot && can("view_evidence"), bad = (cap.redirect_chain || []).find((h) => h.certificate);
   return `<div class="cols shot-cols">${panel("Captured page", `${cap.mode === "demo_replica" ? notice("info", "Captured from an offline demo replica, not a live site.") : ""}
      ${shot ? `<a href="/api/evidence/${cap.id}/screenshot" target="_blank" rel="noopener" title="Open full size"><img class="shot" src="/api/evidence/${cap.id}/screenshot" alt="Screenshot of the captured page"></a>` : `<p class="muted">${cap.failure_reason ? "No screenshot: " + esc(cap.failure_reason) : can("view_evidence") ? "No screenshot was taken." : "Your role cannot open evidence files."}</p>`}`)}
-    <div>${panel("Where it came from", `${kv([["Address asked for", `<span class="mono">${esc(cap.requested_url)}</span>`], ["Address reached", `<span class="mono">${esc(cap.final_url)}</span>`], ["Answer", `${esc(cap.status_code ?? "—")} over ${(cap.requested_url || "").startsWith("https") ? "HTTPS" : "HTTP"}`], ["Captured", when(cap.ts)], ["Outcome", esc(cap.failure_reason || "Captured")], ["Page title", esc(cap.title)],
+    <div>${panel("Where it came from", `${kv([["Address asked for", `<span class="mono">${esc(cap.requested_url)}</span>`], ["Address reached", `<span class="mono">${esc(cap.final_url)}</span>`], ["Answer", `${esc(cap.status_code ?? "—")} over ${(cap.requested_url || "").startsWith("https") ? "HTTPS" : "HTTP"}${bad ? `. Its certificate cannot be trusted: ${esc(bad.certificate)}` : ""}`], ["Captured", when(cap.ts)], ["Outcome", esc(cap.failure_reason || "Captured")], ["Page title", esc(cap.title)],
        ["Redirects", (cap.redirect_chain || []).map((h) => `<div class="mono">${esc(h.status)} ${esc(h.url)}${h.client_side ? " (by the page itself)" : ""}</div>`).join("")],
        ["Screenshot SHA-256", `<span class="mono">${esc(cap.screenshot_sha256 || "—")}</span>`], ["HTML SHA-256", `<span class="mono">${esc(cap.html_sha256 || "—")}</span>`], ["Layout fingerprint", `<span class="mono">${esc((cap.kit || {}).simhash || "—")}</span>`]])}
        ${cap.html_sha256 && can("view_evidence") ? `<p><a href="/api/evidence/${cap.id}/html" target="_blank" rel="noopener">Open the captured HTML as text ${icon("external")}</a></p>` : ""}`)}</div></div>
