@@ -57,16 +57,16 @@ On first run three accounts are created and their passwords written to `data/ini
 |---|---|---|
 | `analyst` | analyst | ingest, review, capture, draft notices, export, view evidence |
 | `officer` | authorised_officer | all of the above + approve/reject notices + see complainant details |
-| `admin` | admin | users, audit log, configuration editor (no case evidence) |
+| `admin` | admin | users, audit trail, configuration editor (no case evidence) |
 
-Then: sign in as `analyst` → **Load synthetic demo dataset** (≈90 s: 73 fictional complaints,
+Then: sign in as `analyst` → **Load the demo dataset** (≈90 s: 73 fictional complaints,
 20 websites captured from local replica sites with real Chromium screenshots).
 
 ### 5-minute demo path
 The timed flow from import to draft notice, with the points that need explaining, is in [docs/DEMO.md](docs/DEMO.md). A longer tour:
 
 1. **Patrol queue** – websites sorted by risk; open `citizen-refund-cell.in`.
-2. **Evidence** tab – screenshot, SHA-256 hashes, redirect chain, page elements, and the *planner decisions* table (it followed the fee page and decoded the QR payee).
+2. **Evidence** tab – screenshot, SHA-256 hashes, redirect chain, page elements, and the *Checks made* table (it followed the fee page and decoded the QR payee).
 3. **Risk profile** – every red flag with a written reason; dismiss one and watch the score recompute; "could not be assessed" is listed, not counted as clean.
 4. **Verify & notice** – try drafting a notice (refused), record a decision, draft DOCX/PDF; sign in as `officer` → **Notices** → approve (the drafter cannot approve their own draft).
 5. **Campaigns** – start with *Questions for you*: each answer shows what it would merge or split. Then QuickProfit rotated `.xyz → .top` with new UPI IDs: linked by identical Kit DNA + TLD look-alike. The loan and rental operations both advertised on `shared-info-portal.in`: the portal is flagged and the bridge between them is *held*, not merged. Click a dashed link to see why; mark the identifier *genuine* or *decoy* and watch campaigns recompute.
@@ -78,9 +78,9 @@ The timed flow from import to draft notice, with the points that need explaining
 ## Safety and legal guardrails
 * **Read-only capture**: no clicks, no form submission, no credentials, no payments, no downloads, no CAPTCHA bypass. Bot walls, login walls, private/suspended profiles, geo-blocks, expired domains, DNS failures and timeouts are *recorded as failure reasons*.
 * **Isolated**: each capture uses a fresh, disposable browser context. Every request and every redirect hop is checked against policy (the browser guard follows redirects itself because Chromium does not route redirect hops); only GET/HEAD leave the browser; WebSockets are closed; non-global addresses (private, loopback, link-local, CGNAT, metadata) are refused. Demo mode reaches only the exact replica origin.
-* **Offline by default**: `network.allow_external_capture` and `network.allow_live_lookups` are `false`. The demo uses local replica sites (`capture_mode=demo_replica`) and fixture intelligence labelled *Simulated fixture data*.
+* **Offline by default**: `network.allow_external_capture` and `network.allow_live_lookups` are `false`. The demo uses local replica sites (`capture_mode=demo_replica`) and fixture intelligence labelled *Sample data (offline demo)*.
 * **Human in the loop**: AI output is decision support. A notice cannot be drafted until an officer accepts/modifies the classification, needs a second person with `approve_notice`, and is never sent by the system.
-* **Integrity**: evidence files and the audit log are SHA-256 hash-chained; Admin → *Verify* re-hashes everything. Paths are stored relative to `data/`, so the folder can be archived or moved.
+* **Integrity**: evidence files and the audit log are SHA-256 hash-chained; Administration → *Integrity checks* re-hashes everything, and the **Audit trail** page lists every entry. Paths are stored relative to `data/`, so the folder can be archived or moved.
 * **Privacy**: complainant details are kept apart from suspect details, never used for linking, masked for roles without `view_complainant_pii`, and every evidence view is audited.
 * The Section 79(3)(b) template text is a placeholder for the Legal Section (`config/notice_templates.yaml`). The Section 63(4) BSA certificate is not generated; the stored hashes and capture metadata are the inputs it needs.
 
@@ -97,7 +97,7 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 183 tests: requirement items (a) to (p), replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 185 tests: requirement items (a) to (p), replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
 .venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
 .venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text

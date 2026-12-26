@@ -10,14 +10,14 @@ The demo has its own data folder, so it never touches the normal application dat
 $env:VESTIGE_DATA_DIR = "data-demo"; python run.py
 ```
 
-Sign-in details are in `data-demo/initial_credentials.txt`. An empty folder starts an empty demo; use *Load synthetic demo dataset*.
+Sign-in details are in `data-demo/initial_credentials.txt`. An empty folder starts an empty demo; use *Load the demo dataset*.
 
 ## The flow, timed on 26 December 2026
 One run from an empty database, clicked by a script on the project laptop. These are the app's times; talking and reading come on top.
 
 | Step | Where | App time |
 |---|---|---:|
-| 1. Import 73 complaints, capture 21 web addresses, link | Dashboard, *Load synthetic demo dataset* | 84 s |
+| 1. Import 73 complaints, capture 21 web addresses, link | Overview, *Load the demo dataset* | 84 s |
 | 2. Confirm whose the shared details are (19 then, 18 now) | Confirm details | 14 s (0.7 s each) |
 | 3. See why complaints are linked | Campaigns, first campaign; the best-supported link is open, click any other | 1.5 s |
 | 4. Confirm two red flags and one payment ID | The campaign's `quickprofit-trade.top`, Risk profile and Payment tabs | 4.4 s |
@@ -30,7 +30,7 @@ One run from an empty database, clicked by a script on the project laptop. These
 |---|---|
 | **Import takes 84 s**, about 3.3 s for each web address, each in a fresh browser | Import before the audience arrives, or talk over it |
 | Import slows down when something else uses the graphics card | It took 160 s with a game running. Close games and video tools first |
-| **18 details to confirm**, one by one | Confirm 3 or 4 aloud, for example `qpdesk77@ybl` (suspect's) and the courier helpline `9840090001` (neither); do the rest beforehand |
+| **18 details to confirm**, one by one | Confirm 3 or 4 aloud, for example `qpdesk77@ybl` (suspect's) and the courier helpline `9840090001` (neither, which asks once more because it cannot be changed on the same screen); do the rest beforehand |
 | The helpline is suggested as the suspect's | A wrong suggestion, and a good example of why an officer decides |
 | Campaigns already exist before any confirmation | Websites link without confirmation; phones, payment IDs and accounts do not |
 | 86% of the links in the largest campaign are strong, but only 42% in the second | "Strong" needs two independent kinds of evidence. The rest are suspected links, which also join complaints. The app calls this share "confidence" in its data; it is not the chance that the campaign is real |

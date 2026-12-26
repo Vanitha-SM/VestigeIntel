@@ -3,71 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vestige Intel – Cyber Patrolling</title>
-<link rel="stylesheet" href="styles.css?v=0.2.1">
+<meta name="theme-color" content="#161616">
+<title>Vestige Intel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23161616'/%3E%3Cpath d='M8 9l8 14 8-14' fill='none' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M8 9l8 14 8-14' fill='none' stroke='%23161616' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=0.3.4">
 </head>
 <body>
+<a class="skip" href="#view" id="skip">Skip to content</a>
+
 <div id="login" class="login hidden">
-  <div class="login-shell">
-    <section class="login-intro">
-      <div class="login-mark"><span>V</span> VESTIGE INTEL</div>
-      <div class="login-copy">
-        <p class="eyebrow">CYBER PATROLLING · FIELD DESK</p>
-        <h1>See the operation<br>behind the signal.</h1>
-        <p>Connect complaints, preserve evidence, and keep every decision in an officer’s hands.</p>
-      </div>
-      <div class="login-foot">LOCAL WORKSPACE <span>·</span> EVIDENCE-LED INTELLIGENCE</div>
-    </section>
-    <form id="loginForm" class="login-card">
-      <p class="eyebrow">SECURE ACCESS</p>
-      <h2>Welcome back</h2>
-      <p class="muted">Sign in to your patrol workspace.</p>
-      <label>Username <input name="username" autocomplete="username" required></label>
-      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-      <button class="primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
-      <p id="loginErr" class="err"></p>
-      <p class="muted small">First-run passwords are in <code>data/initial_credentials.txt</code>.</p>
-    </form>
-  </div>
-</div>
-<div id="app" class="hidden">
-  <aside class="sidebar">
-    <a class="brand" href="#/dashboard" aria-label="Vestige Intel home"><span class="brand-mark">V</span><span>VESTIGE <b>INTEL</b></span></a>
-    <p class="side-caption">CYBER PATROLLING<br>FIELD DESK</p>
-    <nav id="nav">
-      <span class="nav-label">WORKSPACE</span>
-      <a href="#/dashboard"><i>01</i>Dashboard</a>
-      <a href="#/queue"><i>02</i>Patrol queue</a>
-      <a href="#/campaigns"><i>03</i>Campaigns</a>
-      <a href="#/complaints"><i>04</i>Complaints</a>
-      <a href="#/ownership"><i>05</i>Confirm details</a>
-      <span class="nav-label">INTELLIGENCE</span>
-      <a href="#/intel"><i>06</i>Infrastructure</a>
-      <a href="#/monitor"><i>07</i>Monitoring</a>
-      <span class="nav-label">CASEWORK</span>
-      <a href="#/notices"><i>08</i>Notices</a>
-      <a href="#/records"><i>09</i>Records</a>
-      <a href="#/admin"><i>10</i>Administration</a>
-    </nav>
-    <div class="sidebar-foot"><span class="local-dot"></span><div><b>LOCAL WORKSPACE</b><small>Evidence stays on this device</small></div></div>
-  </aside>
-  <section class="workspace">
-    <header class="top">
-      <div><p class="eyebrow">OPERATIONS / TN</p><span class="top-title">Cyber patrolling desk</span></div>
-      <div class="who"><span class="user-mark">◎</span><span id="who"></span><button id="logout" class="link">Sign out</button></div>
-    </header>
-    <div id="banner" class="banner"></div>
-    <main id="view"></main>
-  </section>
-</div>
-<div id="toast" class="toast hidden"></div>
-<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
-  <form id="modalForm" class="modal-card">
-    <h3 id="modalTitle"></h3>
-    <label>Remarks <textarea id="modalText" rows="3"></textarea></label>
-    <div class="row"><span class="spacer"></span><button type="button" id="modalCancel">Cancel</button><button class="primary" type="submit">Confirm</button></div>
+  <svg class="login-mark" viewBox="0 0 420 320" aria-hidden="true" focusable="false"><path class="band" d="M-430 -692 210 290 850 -692"/><path class="cut" d="M-430 -692 210 290 850 -692"/><path class="inner" d="M-430 -729.5 210 252.5 850 -729.5"/></svg>
+  <header class="login-head">
+    <p class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path class="o" d="M6 7l10 18L26 7"/><path class="i" d="M6 7l10 18L26 7"/></svg>Vestige Intel</p>
+    <h1>See the operation behind the signal.</h1>
+    <p class="login-lede">Finds scam complaints that share a trail, and shows an officer why.</p>
+  </header>
+  <form id="loginForm" class="login-card">
+    <h2>Sign in</h2>
+    <label for="lu">Username</label><input id="lu" name="username" autocomplete="username" spellcheck="false" autocapitalize="none" required>
+    <label for="lp">Password</label><span class="with-btn"><input id="lp" name="password" type="password" autocomplete="current-password" required><button type="button" class="quiet" id="showPw" aria-pressed="false" aria-controls="lp">Show</button></span>
+    <p id="loginErr" class="err" role="alert"></p>
+    <button class="primary" type="submit">Sign in</button>
+    <p class="muted">First time on this computer? The passwords are in <code>initial_credentials.txt</code>, in the data folder. Every sign-in is recorded.</p>
   </form>
 </div>
-<script src="app.js?v=0.2.1"></script>
+
+<div id="app" class="hidden">
+  <aside class="rail" id="rail">
+    <div class="rail-top"><a class="brand" href="#/dashboard"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path class="o" d="M6 7l10 18L26 7"/><path class="i" d="M6 7l10 18L26 7"/></svg>Vestige Intel</a><button type="button" class="quiet icon-btn" id="railClose" aria-label="Close menu"></button></div>
+    <nav id="nav" aria-label="Main">
+      <h2>Investigate</h2>
+      <a href="#/dashboard" data-i="dashboard">Overview</a>
+      <a href="#/queue" data-i="queue">Patrol queue</a>
+      <a href="#/campaigns" data-i="campaigns">Campaigns</a>
+      <a href="#/complaints" data-i="complaints">Complaints</a>
+      <a href="#/ownership" data-i="ownership">Confirm details</a>
+      <h2>Watch</h2>
+      <a href="#/intel" data-i="intel">Infrastructure</a>
+      <a href="#/monitor" data-i="monitor">Monitoring</a>
+      <h2>Record</h2>
+      <a href="#/notices" data-i="notices">Notices</a>
+      <a href="#/records" data-i="records">Records</a>
+      <a href="#/audit" data-i="audit" data-perm="view_audit">Audit trail</a>
+      <a href="#/admin" data-i="admin">Administration</a>
+    </nav>
+    <div class="rail-foot"><div><b id="who"></b><span id="whoRole"></span></div><button id="logout" type="button" class="quiet icon-btn" aria-label="Sign out" title="Sign out"></button></div>
+  </aside>
+  <div class="scrim hidden" id="scrim"></div>
+  <div class="work">
+    <header class="bar">
+      <button type="button" class="quiet icon-btn" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="rail"></button>
+      <button type="button" class="find" id="findBtn"><span class="find-i"></span><span>Find a complaint, website or campaign</span><kbd>Ctrl K</kbd></button>
+      <a class="quiet icon-btn bell" id="bell" href="#/monitor" aria-label="Monitoring alerts"></a>
+    </header>
+    <div id="banner" class="banner" role="status" aria-live="polite"></div>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<dialog id="modal" class="modal" aria-labelledby="modalTitle">
+  <form id="modalForm">
+    <h2 id="modalTitle"></h2>
+    <div id="modalEffect"></div>
+    <label id="modalNote">Remarks, kept in the audit trail <textarea id="modalText" rows="3"></textarea></label>
+    <div class="actions"><button type="button" id="modalCancel">Cancel</button><button class="primary" type="submit" id="modalOk">Confirm</button></div>
+  </form>
+</dialog>
+<dialog id="find" class="finder" aria-label="Find">
+  <div class="finder-in"><span class="find-i"></span><input id="findText" type="search" autocomplete="off" spellcheck="false" aria-label="Find a complaint, website or campaign" placeholder="Number, address, fraud type or district…"><button type="button" class="quiet icon-btn" id="findClose" aria-label="Close"></button></div>
+  <div id="findOut" class="finder-out" aria-live="polite"></div>
+</dialog>
+<script src="ui.js?v=0.3.4"></script>
+<script src="graph.js?v=0.3.4"></script>
+<script src="app.js?v=0.3.4"></script>
 </body>
 </html>
