@@ -64,7 +64,10 @@ def build_facts(website: dict, capture: dict | None, analysis: dict | None, inte
         f["page.unrealistic_offer"] = cl.get("unrealistic")
         f["page.urgent_payment"] = cl.get("urgent") if (cl.get("urgent") and analysis.get("payment_page")) else None
         official = brand is None and registrable(domain) in [o for offs in config.known().get("protected_brands", {}).values() for o in offs]
-        ent = analysis.get("gov_identity") or analysis.get("bank_identity")
+        known = config.known()
+        official = official or registrable(domain) in known.get("official_sites", []) or any(f".{domain}".endswith(f".{s}") for s in known.get("restricted_suffixes", []))
+        f["page.official"] = official
+        ent = analysis.get("posing_as")
         title_brand = None
         for b, sites in config.known().get("protected_brands", {}).items():
             if domain.split("/")[0] in sites:
@@ -162,15 +165,16 @@ def score(facts: dict, dismissed: set[str] | None = None) -> dict:
     fired = [r for r in res["fired"] if r["id"] not in dismissed]
     dismissed_flags = [r for r in res["fired"] if r["id"] in dismissed]
     passed = res["passed"] + dismissed_flags
-    groups = {}
-    for g, gw in cfg["groups"].items():
+    groups, clear = {}, 1.0                                          # clear = what the areas so far leave unexplained
+    for g, area in cfg["groups"].items():
         app = [r for r in fired + passed if r["group"] == g]
         tot = sum(r["weight"] for r in app)
         hit = sum(r["weight"] for r in fired if r["group"] == g)
-        groups[g] = {"weight": gw, "applicable_weight": tot, "fired_weight": hit,
-                     "percent": round(100 * hit / tot, 1) if tot else None, "flags": sum(1 for r in fired if r["group"] == g)}
-    used = [g for g in groups.values() if g["percent"] is not None]
-    pct = round(sum(g["weight"] * g["percent"] for g in used) / sum(g["weight"] for g in used), 1) if used else 0.0
+        strength = min(1.0, hit / area["full"])
+        clear *= 1 - area["most"] * strength
+        groups[g] = {"most": round(100 * area["most"]), "applicable_weight": tot, "fired_weight": hit,
+                     "percent": round(100 * strength, 1) if tot else None, "flags": sum(1 for r in fired if r["group"] == g)}
+    pct = round(100 * (1 - clear), 1)
     applied_floors = []
     for fl in cfg.get("floors", []):
         if rules.evaluate(fl["when"], facts) and fl["min_percent"] > pct:
@@ -178,13 +182,18 @@ def score(facts: dict, dismissed: set[str] | None = None) -> dict:
     if applied_floors:
         pct = max(pct, max(f["min_percent"] for f in applied_floors))
     total_app = sum(r["weight"] for r in fired + passed)
+    level = rules.level_for(pct, cfg["levels"])
+    missing = [k for k in cfg["low_needs"] if facts.get(k) is None]
+    if missing and level == next(iter(cfg["levels"])):               # nothing found because the page was never read is not a low risk
+        pct, level = None, "Not assessed"
     return {
         "red_flags": len(fired), "applicable_criteria": len(fired) + len(passed),
         "weighted_score": f"{sum(r['weight'] for r in fired):g} / {total_app:g}",
-        "percent": pct, "level": rules.level_for(pct, cfg["levels"]) if used else "Not assessed",
+        "percent": pct, "level": level, "page_read": not missing,
+        "flag_percent": round(100 * sum(r["weight"] for r in fired) / total_app, 1) if total_app else None,
         "groups": groups, "flags": fired, "dismissed": dismissed_flags, "floors": applied_floors,
         "not_assessed": res["unassessed"],
-        "action": (cfg.get("actions") or {}).get(rules.level_for(pct, cfg["levels"]), "Verify"),
+        "action": (cfg.get("actions") or {}).get(level, "Verify"),
     }
 
 
@@ -229,7 +238,7 @@ def recommend_type(narrative: str, analysis: dict | None, domain: str, facts: di
     elif wt["score"] == 0 and facts.get("blacklist.status") == "Confirmed Blacklisted" and "other_fraud" in names:
         wt = {"id": "other_fraud", "name": names["other_fraud"], "score": 1.0, "matched": ["on an authorised blacklist"]}
     elif wt["score"] == 0:
-        wt = {"id": "undetermined", "name": "Suspicious website – category undetermined", "score": 0.5 if risk["percent"] >= 30 else 0.2, "matched": []}
+        wt = {"id": "undetermined", "name": "Suspicious website – category undetermined", "score": 0.5 if (risk["percent"] or 0) >= 30 else 0.2, "matched": []}
     # these inputs say how suspicious the site is, not what kind it is, so they only support an existing suggestion
     age, support = facts.get("domain.age_days"), 0
     for source, finding, hit in (("Domain age", f"{age} days" if age is not None else "not available", age is not None and age < 90),

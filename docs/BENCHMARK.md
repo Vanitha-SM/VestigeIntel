@@ -232,3 +232,20 @@ once on the 16 unseen sentences, after the prompt settings and format checks wer
 * The generator and the linker were written by the same team; the benchmark shows the mechanism works on the failure modes we know about, not real-world accuracy.
 * Extraction F1 on generated text is near-perfect by construction. Measure it on an annotated sample of real NCRP narratives before quoting.
 * Thresholds in `config/linking.yaml` were set once and then evaluated across five seeds; they were not grid-searched against these seeds. The question settings were chosen on these five seeds and tested on held-out seeds.
+
+## Risk score on made-up pages
+`python -m bench.risk_pages`: AI-written pages of invented sites, with typed-in domain facts. The settings were chosen on 13 "dev" pages, then fixed.
+The "check" pages below were written afterwards and scored once. The old rules are the ones in use before 26 December 2026.
+
+| 20 check pages | Critical | High | Medium | Low |
+|---|---:|---:|---:|---:|
+| 10 fraud pages, old rules | 0 | 0 | 0 | 10 |
+| 10 fraud pages, now | 2 | 4 | 3 | 1 |
+| 10 honest pages, old rules | 0 | 1 | 0 | 9 |
+| 10 honest pages, now | 0 | 1 | 3 | 6 |
+
+* The old score averaged the areas, so everything a page did not do pulled it down, and only fixed minimums could make a site High.
+* **Still missed:** a share-trading page that only shows a bank account (Low), and a card-stealing courier page, a loan page in Tamil and a page with only a QR picture (Medium). The phrase rules know little Tamil.
+* **Wrongly raised:** a two-month-old honest shop with a sign-in box (High); a news story naming a bank, a crypto news blog and an old classifieds site named in five complaints (Medium).
+* One more page, never captured, was 0% Low before and is "Not assessed" now.
+* Same author for both sets and only 20 pages, so this shows the rules behave sensibly; it is not an accuracy figure for real sites.

@@ -102,6 +102,11 @@ cdn_ip_prefixes:     # simple prefix match on dotted IPv4
 cdn_ns_suffixes: [ns.cloudflare.com, domaincontrol.com, registrar-servers.com, awsdns, googledomains.com, hostinger.com, dns-parking.com, nsone.net]
 
 # Brands that look-alike detection protects (label -> official domains)
+# Names under these endings are given only to government bodies and banks, so a page there is not posing as one.
+restricted_suffixes: [gov.in, nic.in, bank.in]
+# Official sites of banks that are not in protected_brands below.
+official_sites: [kotak.com, canarabank.com, indianbank.in, pnbindia.in, netpnb.com, bankofbaroda.in, bobibanking.com]
+
 protected_brands:
   sbi: [sbi.co.in, onlinesbi.sbi]
   hdfcbank: [hdfcbank.com]

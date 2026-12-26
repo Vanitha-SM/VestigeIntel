@@ -224,7 +224,7 @@ def test_a_benign_suggestion_never_lowers_risk_hides_a_site_or_moves_it_down(app
             pipeline.assess(wid, "an", {"analysis": a})
         queue = app.get("/api/websites").json()
         sites = [app.get(f"/api/websites/{r['website_id']}").json() for r in queue]
-        return ([(r["website_id"], r["Risk Level"], r["Red-Flag Percentage"], r["Payment Risk %"], r["Action Recommended"], r["Website Type"], r["Human Verification"]) for r in queue],
+        return ([(r["website_id"], r["Risk Level"], r["Risk Score"], r["Red-Flag Percentage"], r["Payment Risk %"], r["Action Recommended"], r["Website Type"], r["Human Verification"]) for r in queue],
                 [(s["risk"], s["payment"], s["facts"]) for s in sites], {s["classification"]["model"].get("website_type") for s in sites})
     model.reply = {"fraud_type": "invented"}                                                                     # no usable answer
     before = look()

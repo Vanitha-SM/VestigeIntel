@@ -1,0 +1,274 @@
+{
+ "dev": {
+  "levels": {
+   "fraud": {
+    "Critical": 4,
+    "High": 2
+   },
+   "honest": {
+    "Low": 5,
+    "Medium": 2
+   }
+  },
+  "pages": [
+   {
+    "name": "bank sign-in asking for card and OTP",
+    "expected": "fraud",
+    "percent": 83.5,
+    "level": "Critical",
+    "minimum": []
+   },
+   {
+    "name": "income tax refund with card form",
+    "expected": "fraud",
+    "percent": 78.0,
+    "level": "Critical",
+    "minimum": []
+   },
+   {
+    "name": "daily profit scheme paid by UPI",
+    "expected": "fraud",
+    "percent": 76.6,
+    "level": "Critical",
+    "minimum": []
+   },
+   {
+    "name": "loan with fee in advance",
+    "expected": "fraud",
+    "percent": 66.5,
+    "level": "High",
+    "minimum": []
+   },
+   {
+    "name": "electricity bill warning",
+    "expected": "fraud",
+    "percent": 81.0,
+    "level": "Critical",
+    "minimum": []
+   },
+   {
+    "name": "gift card tax demand",
+    "expected": "fraud",
+    "percent": 72.8,
+    "level": "High",
+    "minimum": []
+   },
+   {
+    "name": "established shop with sign-in and gateway",
+    "expected": "honest",
+    "percent": 18.8,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "old marketplace named in three complaints",
+    "expected": "honest",
+    "percent": 30,
+    "level": "Medium",
+    "minimum": [
+     "F5"
+    ]
+   },
+   {
+    "name": "new bakery",
+    "expected": "honest",
+    "percent": 20.0,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "school portal",
+    "expected": "honest",
+    "percent": 18.8,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "bank's own site",
+    "expected": "honest",
+    "percent": 18.8,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "government office",
+    "expected": "honest",
+    "percent": 18.8,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "small shop taking UPI on its page",
+    "expected": "honest",
+    "percent": 30.0,
+    "level": "Medium",
+    "minimum": []
+   }
+  ]
+ },
+ "check": {
+  "levels": {
+   "fraud": {
+    "Medium": 3,
+    "Critical": 2,
+    "High": 4,
+    "Low": 1,
+    "Not assessed": 1
+   },
+   "honest": {
+    "Medium": 3,
+    "High": 1,
+    "Low": 6
+   }
+  },
+  "pages": [
+   {
+    "name": "courier address update asking for card",
+    "expected": "fraud",
+    "percent": 54.6,
+    "level": "Medium",
+    "minimum": []
+   },
+   {
+    "name": "part-time job tasks with deposit",
+    "expected": "fraud",
+    "percent": 86.0,
+    "level": "Critical",
+    "minimum": []
+   },
+   {
+    "name": "bank page in a hacked old site",
+    "expected": "fraud",
+    "percent": 68.8,
+    "level": "High",
+    "minimum": []
+   },
+   {
+    "name": "discount phones paid to an individual",
+    "expected": "fraud",
+    "percent": 58.0,
+    "level": "High",
+    "minimum": []
+   },
+   {
+    "name": "quiet share-trading app page",
+    "expected": "fraud",
+    "percent": 25.2,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "customer care number page",
+    "expected": "fraud",
+    "percent": 68.1,
+    "level": "High",
+    "minimum": []
+   },
+   {
+    "name": "police fine page",
+    "expected": "fraud",
+    "percent": 84.8,
+    "level": "Critical",
+    "minimum": []
+   },
+   {
+    "name": "loan page written in Tamil",
+    "expected": "fraud",
+    "percent": 51.6,
+    "level": "Medium",
+    "minimum": []
+   },
+   {
+    "name": "page that is only a QR picture",
+    "expected": "fraud",
+    "percent": 34.0,
+    "level": "Medium",
+    "minimum": []
+   },
+   {
+    "name": "betting site",
+    "expected": "fraud",
+    "percent": 70.8,
+    "level": "High",
+    "minimum": []
+   },
+   {
+    "name": "regional news story about bank fraud",
+    "expected": "honest",
+    "percent": 37.5,
+    "level": "Medium",
+    "minimum": []
+   },
+   {
+    "name": "young online shop with a gateway",
+    "expected": "honest",
+    "percent": 65.0,
+    "level": "High",
+    "minimum": []
+   },
+   {
+    "name": "gym membership page",
+    "expected": "honest",
+    "percent": 12.5,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "temple donation by bank transfer",
+    "expected": "honest",
+    "percent": 12.0,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "software company with staff sign-in",
+    "expected": "honest",
+    "percent": 18.8,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "insurance agent",
+    "expected": "honest",
+    "percent": 18.8,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "old classifieds site named in five complaints",
+    "expected": "honest",
+    "percent": 37.0,
+    "level": "Medium",
+    "minimum": []
+   },
+   {
+    "name": "new restaurant taking UPI",
+    "expected": "honest",
+    "percent": 29.6,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "crypto news blog",
+    "expected": "honest",
+    "percent": 36.0,
+    "level": "Medium",
+    "minimum": []
+   },
+   {
+    "name": "college admission portal",
+    "expected": "honest",
+    "percent": 18.8,
+    "level": "Low",
+    "minimum": []
+   },
+   {
+    "name": "site that was never captured",
+    "expected": "fraud",
+    "percent": null,
+    "level": "Not assessed",
+    "minimum": []
+   }
+  ]
+ }
+}
