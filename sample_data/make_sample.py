@@ -70,7 +70,7 @@ for i in range(6):
     bits = ["they promised 9 percent daily returns on the Pro plan"]
     bits.append(R.choice(["link was quickprofit-trade(dot)top", "https://quickprofit-trade.top/deposit", "site quickprofit-trade.top"]))
     if R.random() < 0.6:
-        bits.append("I transferred to qpro.desk5@paytm through GPay")
+        bits.append("I transferred to qpro.desk5@axl through GPay")
     if R.random() < 0.4:
         bits.append("USDT sent to TXk3rC5mHq7zUeW8bN2pLsV9yJd4fGa6Qe wallet")
     add(FIN, "Investment Scam", story("investment", *bits))
@@ -87,18 +87,18 @@ for i in range(9):
     add(FIN, "Part Time Job Scam", story("task_job", *bits), mobile=wa if i % 2 else "")
 for i in range(2):
     add(FIN, "Investment Scam", story("investment", "they moved me from tasks to a trading plan", "I paid kavin.mule@okicici on GPay"))
-# C. SBI KYC phishing on two look-alike domains (same kit, same certificate)
+# C. Bank KYC phishing (invented bank) on two look-alike domains (same kit, same certificate)
 for i in range(7):
-    dom = "sbi-kyc-update.co" if i < 4 else "sbl-kyc-update.co"
+    dom = "neithal-kyc-update.co" if i < 4 else "neithai-kyc-update.co"
     bits = [f"SMS link {R.choice(['http://' + dom, 'hxxp://' + dom.replace('.', '[.]')])}"]
     if R.random() < 0.5:
         bits.append(f"caller said he is bank manager from {R.choice(['7010203040', '7010203041'])}")
     add(FIN, "Phishing / KYC Fraud", story("kyc_banking", *bits))
-# D. Fake TN Police refund portal (recovery scam)
+# D. Fake police refund portal (invented state) (recovery scam)
 for i in range(5):
-    bits = ["after my earlier complaint someone said police recovered my money", "they gave link https://tnpolice-refund.in"]
+    bits = ["after my earlier complaint someone said police recovered my money", "they gave link https://citizen-refund-cell.in"]
     if R.random() < 0.6:
-        bits.append("asked processing fee to refunddesk.tn@ybl")
+        bits.append("asked processing fee to refunddesk.cell@ybl")
     if R.random() < 0.5:
         bits.append("officer whatsapp 9345612780")
     add(FIN, "Impersonation", story("digital_arrest" if "digital_arrest" in CATEGORY_PHRASES else "customer_care", *bits))
@@ -106,7 +106,7 @@ for i in range(5):
 for i in range(5):
     bits = ["loan app link instaloan-now.in"]
     if R.random() < 0.6:
-        bits.append("processing fee sent to A/c no 3344556677889 IFSC SBIN0004321")
+        bits.append("processing fee sent to A/c no 3344556677889 IFSC NTHB0004321")
     if i < 3:
         bits.append("I first saw the ad on shared-info-portal.in")
     add(FIN, "Loan App Fraud", story("loan", *bits))
@@ -118,7 +118,7 @@ for i in range(4):
     add(FIN, "Rental Fraud", story("rental", *bits))
 # G. Fake shop impersonating a brand
 for i in range(4):
-    add(FIN, "E-commerce Fraud", story("ecommerce", R.choice(["ordered from https://amazon-festive-deals.shop", "website amazon-festive-deals.shop sale"]),
+    add(FIN, "E-commerce Fraud", story("ecommerce", R.choice(["ordered from https://zuvano-festive-deals.shop", "website zuvano-festive-deals.shop sale"]),
                                          "I paid by card on the checkout page"))
 # H. Cloaked reward site (content shown only on mobile)
 for i in range(3):
@@ -165,11 +165,11 @@ seed = {
         {"value": "quickprofit-trade.xyz", "status": "Previously Reported", "category": "fake_investment", "source": "Cyber Patrol desk register (sample)"},
         {"value": "quickprofit-trade.in", "status": "Previously Actioned", "category": "fake_investment", "source": "Cyber Patrol desk register (sample)",
          "action_detail": "79(3)(b) notice issued, domain suspended (sample record)"},
-        {"value": "tnpolice-refund.in", "status": "Under Monitoring", "category": "fake_gov", "source": "Cyber Patrol desk register (sample)"},
+        {"value": "citizen-refund-cell.in", "status": "Under Monitoring", "category": "fake_gov", "source": "Cyber Patrol desk register (sample)"},
         {"value": "taskhubfee@ybl", "kind": "upi", "status": "Previously Reported", "source": "Cyber Patrol desk register (sample)"},
     ],
     "blacklist": [
-        {"value": "sbi-kyc-update.co", "source": "Internal blocklist (sample)", "reason": "bank KYC phishing", "confidence": 0.95, "status": "Confirmed Blacklisted"},
+        {"value": "neithal-kyc-update.co", "source": "Internal blocklist (sample)", "reason": "bank KYC phishing", "confidence": 0.95, "status": "Confirmed Blacklisted"},
         {"value": "quickprofit-trade.in", "source": "Internal blocklist (sample)", "reason": "investment fraud", "confidence": 0.9, "status": "Confirmed Blacklisted"},
         {"value": "parttime-taskhub.site", "source": "Partner feed (sample)", "reason": "task fraud reports", "confidence": 0.6, "status": "Reported"},
     ],
@@ -192,12 +192,12 @@ fixtures = {
     "quickprofit-trade.top": fx("NameCheapish Registrar (sample)", 6, "203.0.113.10", ["ns1.bulkdns-host.net", "ns2.bulkdns-host.net"], "Sample VPS Hosting", "AS64500", "R3 Free CA (sample)", 5, "aa22" * 16),
     "parttime-taskhub.site": fx("Budget Domains (sample)", 75, "198.51.100.20", ["ns1.cheapdnshost.net", "ns2.cheapdnshost.net"], "Offshore Hosting (sample)", "AS64501", "R3 Free CA (sample)", 30, "bb11" * 16),
     "taskhub-earn.online": fx("Budget Domains (sample)", 12, "198.51.100.21", ["ns1.cheapdnshost.net", "ns2.cheapdnshost.net"], "Offshore Hosting (sample)", "AS64501", "R3 Free CA (sample)", 10, "bb22" * 16),
-    "sbi-kyc-update.co": fx("Budget Domains (sample)", 9, "192.0.2.44", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Sample Cloud Hosting", "AS64502", "R3 Free CA (sample)", 8, "cc11" * 16),
-    "sbl-kyc-update.co": fx("Budget Domains (sample)", 3, "192.0.2.44", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Sample Cloud Hosting", "AS64502", "R3 Free CA (sample)", 2, "cc11" * 16),
-    "tnpolice-refund.in": fx("IN Registrar (sample)", 18, "104.21.44.10", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Cloudflare, Inc.", "AS13335", "Google Trust Services (sample)", 15, "dd11" * 16),
+    "neithal-kyc-update.co": fx("Budget Domains (sample)", 9, "192.0.2.44", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Sample Cloud Hosting", "AS64502", "R3 Free CA (sample)", 8, "cc11" * 16),
+    "neithai-kyc-update.co": fx("Budget Domains (sample)", 3, "192.0.2.44", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Sample Cloud Hosting", "AS64502", "R3 Free CA (sample)", 2, "cc11" * 16),
+    "citizen-refund-cell.in": fx("IN Registrar (sample)", 18, "104.21.44.10", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Cloudflare, Inc.", "AS13335", "Google Trust Services (sample)", 15, "dd11" * 16),
     "instaloan-now.in": fx("IN Registrar (sample)", 120, "104.21.87.3", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Cloudflare, Inc.", "AS13335", "Google Trust Services (sample)", 60, "ee11" * 16),
     "shared-info-portal.in": fx("IN Registrar (sample)", 2900, "198.51.100.200", ["ns1.portalhost.net", "ns2.portalhost.net"], "Portal Hosting (sample)", "AS64510", "DigiCert-like CA (sample)", 200, "ff11" * 16, privacy=False, mx=["mail.shared-info-portal.in"]),
-    "amazon-festive-deals.shop": fx("Budget Domains (sample)", 14, "104.21.87.3", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Cloudflare, Inc.", "AS13335", "R3 Free CA (sample)", 13, "ab12" * 16),
+    "zuvano-festive-deals.shop": fx("Budget Domains (sample)", 14, "104.21.87.3", ["ana.ns.cloudflare.com", "rick.ns.cloudflare.com"], "Cloudflare, Inc.", "AS13335", "R3 Free CA (sample)", 13, "ab12" * 16),
     "cloak-rewards.click": fx("Budget Domains (sample)", 5, "203.0.113.77", ["ns1.bulkdns-host.net", "ns2.bulkdns-host.net"], "Sample VPS Hosting", "AS64500", "R3 Free CA (sample)", 4, "ac12" * 16),
     "secure-verify.site": fx("Budget Domains (sample)", 30, "203.0.113.90", ["ns1.bulkdns-host.net", "ns2.bulkdns-host.net"], "Sample VPS Hosting", "AS64500", "R3 Free CA (sample)", 25, "ad12" * 16),
     "mega-offer-expired.in": {"rdap": {"registrar": "IN Registrar (sample)", "created_days_ago": 400, "expires_in_days": -10, "status": ["redemption period"]},

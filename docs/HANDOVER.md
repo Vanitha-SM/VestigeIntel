@@ -50,7 +50,7 @@ vestige/
   api.py                   FastAPI routes; serves web/
   synth.py                 synthetic complaint generator (demo + benchmark)
 web/                       no-build UI (index.html, app.js, styles.css)
-mock_sites/server.py       fictional replica sites for the offline demo
+mock_sites/server.py       fictional replica sites for the offline demo (steps and timings: docs/DEMO.md)
 sample_data/               make_sample.py -> ncrp_sample.xlsx, intel_seed.json, intel_fixtures.json
 bench/evaluate.py          benchmark vs baselines + ablations
 bench/questions.py         officer-question order vs random (dev and held-out seeds)

@@ -25,16 +25,16 @@ demo_hosts:
   enabled: true
   base_url: http://127.0.0.1:8765
   map:
-    tnpolice-refund.in: /tnpolice-refund
-    sbi-kyc-update.co: /sbi-kyc
-    sbl-kyc-update.co: /sbi-kyc
+    citizen-refund-cell.in: /refund-cell
+    neithal-kyc-update.co: /neithal-kyc
+    neithai-kyc-update.co: /neithal-kyc
     quickprofit-trade.xyz: /quickprofit
     quickprofit-trade.top: /quickprofit-v2
     parttime-taskhub.site: /taskhub
     taskhub-earn.online: /taskhub-v2
     instaloan-now.in: /instaloan
     shared-info-portal.in: /info-portal
-    amazon-festive-deals.shop: /shop
+    zuvano-festive-deals.shop: /shop
     cloak-rewards.click: /cloak
     secure-verify.site: /captcha
     mega-offer-expired.in: /expired

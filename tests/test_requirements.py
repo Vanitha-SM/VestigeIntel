@@ -59,7 +59,7 @@ def test_b_accounts_on_platforms_are_told_apart():
 
 
 def test_c_status_and_repeats(app):
-    assert site(app, "sbi-kyc-update.co")[1]["classification"]["register_status"] == "Blacklisted"
+    assert site(app, "neithal-kyc-update.co")[1]["classification"]["register_status"] == "Blacklisted"
     look = site(app, "quickprofit-trade.top")[1]["classification"]["lookalike"]["known_variants"]
     assert any(v["domain"] == "quickprofit-trade.in" and "TLD" in v["method"] for v in look)
     repeats = [i for c in app.get("/api/complaints").json()[:20] for i in app.get(f"/api/complaints/{c['complaint_id']}").json()["indicators"] if i["also_in"]]
@@ -74,7 +74,7 @@ def test_d_websites_profiles_and_failures_are_recorded(app):
     assert d["classification"]["website_type"] == "fake_investment" and d["risk"]["groups"]["domain"]["flags"] == 0
     assert site(app, "secure-verify.site")[1]["captures"][0]["failure_reason"] == "CAPTCHA/bot protection"
     assert site(app, "mega-offer-expired.in")[1]["captures"][0]["failure_reason"] == "Domain expired"
-    assert len(site(app, "tnpolice-refund.in")[1]["captures"][-1]["redirect_chain"]) == 2
+    assert len(site(app, "citizen-refund-cell.in")[1]["captures"][-1]["redirect_chain"]) == 2
 
 
 def test_d_short_links_are_opened_but_platform_home_pages_are_not():
@@ -87,7 +87,7 @@ def test_d_short_links_are_opened_but_platform_home_pages_are_not():
 
 
 def test_e_f_domain_intelligence_and_blacklist_source(app):
-    _, d = site(app, "sbi-kyc-update.co")
+    _, d = site(app, "neithal-kyc-update.co")
     s, bl = d["intel"]["summary"], d["classification"]["blacklist"]
     assert d["intel"]["_source"] == "fixture" and all(s[k] for k in ("registrar", "created", "ip", "asn", "tls_issuer", "nameservers"))
     assert bl["status"] == "Confirmed Blacklisted" and all(bl[k] for k in ("source", "listed_at", "reason", "confidence"))
@@ -108,7 +108,7 @@ def test_g_h_payment_findings_need_a_person(app):
 
 
 def test_i_j_risk_profile_explains_itself(app):
-    r = site(app, "sbi-kyc-update.co")[1]["risk"]
+    r = site(app, "neithal-kyc-update.co")[1]["risk"]
     assert r["level"] == "Critical" and r["red_flags"] <= r["applicable_criteria"] and all(f["reason"] for f in r["flags"])
 
 
@@ -143,7 +143,7 @@ def test_m_infrastructure_clusters(app):
 
 def test_l_n_o_verified_decision_reaches_the_notice(app):
     from docx import Document
-    wid, d = site(app, "sbl-kyc-update.co")
+    wid, d = site(app, "neithai-kyc-update.co")
     assert app.post(f"/api/websites/{wid}/notice").status_code == 409
     flags = [f["id"] for f in d["risk"]["flags"]]
     app.post(f"/api/websites/{wid}/flags/{flags[0]}", json={"decision": "confirm"})
@@ -183,7 +183,7 @@ def test_consolidated_record_has_every_field_of_section_c(app):
             "Red-Flag Percentage", "Risk Level", "AI Confidence", "Evidence Available", "Human Verification", "Reviewer Remarks", "Action Recommended", "Date/Time"]
     ws = load_workbook(io.BytesIO(app.get("/api/export/records.xlsx").content))["Consolidated records"]
     assert set(need) <= {c.value for c in ws[1]}
-    row = next(r for r in app.get("/api/records").json() if r["Domain"] == "sbl-kyc-update.co")
+    row = next(r for r in app.get("/api/records").json() if r["Domain"] == "neithai-kyc-update.co")
     assert row["Website Type"] == "Fake banking/financial website" and row["Verified Website Type"] == "Phishing website"
     reported = next(r for r in app.get("/api/records").json() if r["Domain"] == "parttime-taskhub.site")
     assert reported["Blacklist Status"] == "Yes (Reported)"

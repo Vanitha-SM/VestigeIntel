@@ -63,7 +63,9 @@ Then: sign in as `analyst` → **Load synthetic demo dataset** (≈90 s: 73 fict
 20 websites captured from local replica sites with real Chromium screenshots).
 
 ### 5-minute demo path
-1. **Patrol queue** – websites sorted by risk; open `tnpolice-refund.in`.
+The timed flow from import to draft notice, with the points that need explaining, is in [docs/DEMO.md](docs/DEMO.md). A longer tour:
+
+1. **Patrol queue** – websites sorted by risk; open `citizen-refund-cell.in`.
 2. **Evidence** tab – screenshot, SHA-256 hashes, redirect chain, page elements, and the *planner decisions* table (it followed the fee page and decoded the QR payee).
 3. **Risk profile** – every red flag with a written reason; dismiss one and watch the score recompute; "could not be assessed" is listed, not counted as clean.
 4. **Verify & notice** – try drafting a notice (refused), record a decision, draft DOCX/PDF; sign in as `officer` → **Notices** → approve (the drafter cannot approve their own draft).
@@ -95,7 +97,7 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 120 tests: requirement items (a) to (p), local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 173 tests: requirement items (a) to (p), replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
 .venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
 .venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text

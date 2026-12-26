@@ -171,7 +171,7 @@
       "hostname_mismatch": false
     }
   },
-  "sbi-kyc-update.co": {
+  "neithal-kyc-update.co": {
     "rdap": {
       "registrar": "Budget Domains (sample)",
       "created_days_ago": 9,
@@ -209,7 +209,7 @@
       "hostname_mismatch": false
     }
   },
-  "sbl-kyc-update.co": {
+  "neithai-kyc-update.co": {
     "rdap": {
       "registrar": "Budget Domains (sample)",
       "created_days_ago": 3,
@@ -247,7 +247,7 @@
       "hostname_mismatch": false
     }
   },
-  "tnpolice-refund.in": {
+  "citizen-refund-cell.in": {
     "rdap": {
       "registrar": "IN Registrar (sample)",
       "created_days_ago": 18,
@@ -363,7 +363,7 @@
       "hostname_mismatch": false
     }
   },
-  "amazon-festive-deals.shop": {
+  "zuvano-festive-deals.shop": {
     "rdap": {
       "registrar": "Budget Domains (sample)",
       "created_days_ago": 14,
