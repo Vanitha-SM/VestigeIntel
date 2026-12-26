@@ -169,6 +169,6 @@ def score(facts: dict, dismissed: set[str] | None = None) -> dict:
     res["fired"] = [r for r in res["fired"] if r not in dismissed_flags]
     total = sum(r["weight"] for r in applicable)
     fired = sum(r["weight"] for r in res["fired"])
-    pct = round(min(100.0, 100 * fired / cfg["full"]), 1) if total else 0.0
+    pct = round(min(100.0, 100 * fired / cfg["full"]), 1) if total else None
     return {"flags": res["fired"], "dismissed": dismissed_flags, "count": len(res["fired"]), "applicable": len(applicable),
             "not_assessed": res["unassessed"], "percent": pct, "level": rules.level_for(pct, cfg["levels"]) if total else "Not assessed"}

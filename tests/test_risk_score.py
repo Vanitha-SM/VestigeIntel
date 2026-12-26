@@ -57,6 +57,8 @@ def test_complaints_alone_ask_for_a_check_and_with_a_sign_on_the_site_make_it_hi
 def test_a_page_that_was_never_read_is_not_assessed(temp_db):
     s = risk.score(facts(None, "never-seen.xyz"))
     assert s["level"] == "Not assessed" and s["percent"] is None and "Capture" in s["action"]
+    unread = payments.score({"payment.evaluated": None})
+    assert unread["percent"] is None and unread["level"] == "Not assessed"
     listed = risk.score({**facts(None, "never-seen.xyz"), "blacklist.status": "Confirmed Blacklisted"})
     assert listed["level"] == "Critical"                                          # what is known still counts
     order = sorted([{"Risk Level": x, "Risk Score": None, "website_id": 1} for x in ("Low", "Not assessed", "Critical", "Medium")], key=export.queue_order)

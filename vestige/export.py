@@ -53,7 +53,7 @@ def records() -> list[dict]:
                 "Human Verification": VERDICT.get(rv["decision"], "Pending") if rv else "Pending",
                 "Reviewer Remarks": rv["remarks"] if rv else "", "Action Recommended": rval.get("action") or risk.get("action", ""),
                 "Date/Time": cap.get("ts") or "", "Campaign": camp_of.get(cid, ""), "Domain Status": cls.get("register_status", ""),
-                "Screenshot SHA-256": cap.get("screenshot_sha256") or "", "Payment Risk %": pscore.get("percent", ""),
+                "Screenshot SHA-256": cap.get("screenshot_sha256") or "", "Payment Risk %": "" if pscore.get("percent") is None else pscore["percent"],
                 "Verified Website Type": rval.get("website_type_name") or "" if verified else "",
                 "Verified Fraud Type": rval.get("fraud_type_name") or "" if verified and rv["decision"] != "benign" else "",
                 "Model Website Type (unconfirmed)": (cls.get("model") or {}).get("website_type_name", ""),

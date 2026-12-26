@@ -97,8 +97,10 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 185 tests: requirement items (a) to (p), replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 256 tests: requirement items (a) to (p), risk score, notice text, capture faults, replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
 .venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
+.venv\Scripts\python.exe -m bench.large_sets # linking up to 1,000 complaints
+.venv\Scripts\python.exe -m bench.risk_pages # risk score on made-up fraud and honest pages
 .venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text
 ```
