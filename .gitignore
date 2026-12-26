@@ -9,6 +9,7 @@ bench/questions_results.json
 dataset/private/
 bench/suggestions_results.json
 bench/ownership_results.json
+bench/shared_pages_results.json
 training/generated/
 training/runs/
 .venv-train/
