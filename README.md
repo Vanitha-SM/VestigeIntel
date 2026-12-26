@@ -77,90 +77,12 @@ Taken from the running application with its built-in demo data.
 **Notices.** A second person approves or rejects each draft. The system never sends one.
 
 ## Architecture
+<img width="1698" height="2288" alt="image" src="https://github.com/user-attachments/assets/ee94c54c-59a3-4c4a-8ddc-3613e85edb12" />
 
+<img width="924" height="1798" alt="image" src="https://github.com/user-attachments/assets/cf3211cc-2257-49e2-a63a-fe46da63ee52" />
 
-flowchart TB
-    U["User"] --> UI["Client / Chat Interface"]
-    UI --> API["FastAPI Backend"]
-
-    subgraph APP["Application Layer"]
-        API --> ORCH["Request Orchestrator"]
-        ORCH --> RET["Context Retrieval"]
-        ORCH --> PROMPT["Prompt Construction"]
-    end
-
-    subgraph RAG["RAG Retrieval Layer"]
-        RET --> EMB["Sentence Transformer"]
-        EMB --> FAISS[("FAISS Vector Index")]
-        FAISS --> CTX["Retrieved Document Chunks"]
-    end
-
-    subgraph AI["LLM Inference Layer"]
-        CTX --> PROMPT
-        PROMPT --> GROQ["Groq API"]
-        GROQ --> LLM["Llama 3.1 8B Instant"]
-    end
-
-    subgraph DATA["Knowledge Base"]
-        DOC["Cybersecurity Documents"]
-        DOC --> CHUNK["Document Chunking"]
-        CHUNK --> EMBED["Embedding Generation"]
-        EMBED --> FAISS
-    end
-
-    LLM --> ORCH
-    ORCH --> RESP["Grounded Response"]
-    RESP --> UI
-
-flowchart TD
-    A["Cybersecurity Knowledge Sources"] --> B["Document Loading"]
-    B --> C["Text Extraction"]
-    C --> D["Text Cleaning and Normalization"]
-    D --> E["Chunking"]
-    E --> F["Sentence Transformer"]
-    F --> G["Vector Embeddings"]
-    G --> H[("FAISS Index")]
-    E --> I["Document Metadata"]
-    I --> J[("Metadata Storage")]
-    H --> K["Searchable Knowledge Base"]
-    J --> K
-
-sequenceDiagram
-    actor User
-    participant API as FastAPI
-    participant R as Retrieval Engine
-    participant E as Sentence Transformer
-    participant F as FAISS
-    participant P as Prompt Builder
-    participant G as Groq LLM
-
-    User->>API: Submit cybersecurity question
-    API->>R: Process query
-    R->>E: Generate query embedding
-    E-->>R: Query vector
-    R->>F: Similarity search
-    F-->>R: Relevant document chunks
-    R->>P: Pass retrieved context
-    P->>G: Context + user question
-    G-->>P: Generated answer
-    P-->>API: Grounded response
-    API-->>User: Return answer
-
-flowchart LR
-    A["Evaluation Dataset"] --> B["Test Queries"]
-    B --> C["RAG Pipeline"]
-    C --> D["Generated Responses"]
-    D --> E["Evaluation Engine"]
-
-    E --> F["Retrieval Recall@5"]
-    E --> G["QA Accuracy"]
-    E --> H["Citation Correctness"]
-    E --> I["End-to-End Latency"]
-
-    F --> J["Evaluation Report"]
-    G --> J
-    H --> J
-    I --> J
+<img width="3298" height="1530" alt="image" src="https://github.com/user-attachments/assets/a5e43945-f314-41a6-a65f-47fe81bbfdc8" />
+<img width="3180" height="752" alt="image" src="https://github.com/user-attachments/assets/d9ab0028-aeb8-4e26-a17d-e2216903c58e" />
 
 
 ## Investigation workflow
