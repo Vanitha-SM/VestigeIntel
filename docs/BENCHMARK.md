@@ -119,6 +119,22 @@ installation starts at the "before any review" row and reaches those figures as 
 Confirmation doesn't improve linking here, because the generated text rarely confuses the rules. Its value is safety on real text, which this
 benchmark can't measure. A real officer will also make mistakes, which it doesn't model.
 
+## Several pages for each website
+`python -m bench.site_pages`. Until 26 December 2026 linking kept only the last captured page's fingerprint for each domain. Now every page counts,
+two websites count as one piece of evidence however many pages match, and block, error and parking pages are left out. The sections above give each
+site one fingerprint, so none of their figures moved. This one gives each captured site a home page, an inner page or both, in random order.
+
+| Case (mean of 5 seeds) | Pages used | Precision | Recall | F1 | Misplaced | Strong links |
+|---|---|---:|---:|---:|---:|---:|
+| Sites use only their own pages | last only (before) | 0.993 | 0.759 | 0.856 | 1.6 | 172.6 |
+| | **every page (now)** | 0.993 | 0.838 | **0.906** | 1.6 | 219.2 |
+| 20% of all sites share one ready-made page | last only (before) | 0.861 | 0.760 | **0.800** | 9.0 | 165.6 |
+| | every page (now) | 0.521 | 0.832 | 0.637 | 29.2 | 201.8 |
+
+* **Better where pages belong to the site, worse where unrelated sites use the same ready-made page**, such as a common checkout. The old method hid
+  part of that problem by discarding pages. An officer can remove the wrong links; nothing holds them automatically yet.
+* The 20% is an assumption, not a measured share. Real sites were not tested.
+
 ## Extraction on messy text
 `python -m bench.extraction` scores rules on **AI-generated** sentences (spaced digits, `name @ bank`, Tanglish, Tamil script).
 

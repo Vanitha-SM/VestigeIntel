@@ -255,20 +255,42 @@ class Linker:
                 add(a, b, etype, val, w, note)
 
         # kit fingerprints: exact and near (only across different domains)
+        # A site has one fingerprint per captured page. However many of its pages match, two sites count as one piece of
+        # evidence: the closest match, so a site captured on more pages does not get a stronger link.
         kit_members = {v: index[("kit", v)] for v in kit_values}
         kv = sorted(kit_members)
+        matches: dict[tuple[str, str], list[tuple]] = defaultdict(list)
+
+        def match(a: str, v: str, b: str, u: str, similarity: float) -> None:
+            if a == b:
+                return
+            if b < a:
+                a, v, b, u = b, u, a, v
+            from_a, from_b = prov[("kit", v)][a] or {f"?{a}"}, prov[("kit", u)][b] or {f"?{b}"}
+            if not from_a & from_b:                               # two pages of one website say nothing about a second one
+                matches[(a, b)].append((-similarity, *sorted((v, u)), {(x, y) for x in from_a for y in from_b}))
+
         for i, v in enumerate(kv):
             ms_ = sorted(kit_members[v])
             for x in range(len(ms_)):
                 for y in range(x + 1, len(ms_)):
-                    if not same_source(("kit", v), ms_[x], ms_[y]):
-                        add(ms_[x], ms_[y], "kit_exact", v, self.cfg["evidence"]["kit_exact"]["weight"], "identical page-structure fingerprint on different domains")
+                    match(ms_[x], v, ms_[y], v, 1.0)
             for u in kv[i + 1:]:
                 s = _kit_similarity(v, u)
                 if s >= ms["kit_near_threshold"]:
                     for a in kit_members[v]:
                         for b in kit_members[u]:
-                            add(a, b, "kit_near", f"{v}~{u}", self.cfg["evidence"]["kit_near"]["weight"], f"fingerprint similarity {s:.2f}")
+                            match(a, v, b, u, s)
+        for (a, b), found in matches.items():
+            counted: set[tuple[str, str]] = set()
+            for closeness, v, u, sites in sorted(found, key=lambda m: m[:3]):
+                if counted & sites:
+                    continue
+                counted |= sites
+                if v == u:
+                    add(a, b, "kit_exact", v, self.cfg["evidence"]["kit_exact"]["weight"], "identical page-structure fingerprint on different domains")
+                else:
+                    add(a, b, "kit_near", f"{v}~{u}", self.cfg["evidence"]["kit_near"]["weight"], f"fingerprint similarity {-closeness:.2f}")
 
         # look-alike sibling domains (rotation of a domain inside one operation)
         domains = [v for (t, v) in index if t == "domain"]

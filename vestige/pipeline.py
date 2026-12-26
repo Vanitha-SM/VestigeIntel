@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import audit, config, db, domain_intel, kitdna, llm, ownership, page, payments, planner, register, risk
 from .extract import Extractor, ground, merge_proposals, page_target
+from .capture import FAILURES
 from .linking import LINK_TYPES, Item, Linker, Overrides
 from .normalize import canonical
 from .text import classify, mask
@@ -229,6 +230,12 @@ def flag_decisions(wid: int) -> dict[str, str]:
     return {r["target_id"].split(":", 1)[1]: r["decision"] for r in _latest_flag_reviews(wid)}
 
 
+def confirmed_reasons(wid: int) -> dict[str, str]:
+    """What each confirmed red flag said when the officer confirmed it: flag id -> reason."""
+    return {r["target_id"].split(":", 1)[1]: (db.unj(r["value"], {}) or {}).get("reason") or ""
+            for r in _latest_flag_reviews(wid) if r["decision"] == "confirm"}
+
+
 def _latest_flag_reviews(wid: int) -> list[dict]:
     rows = db.rows("SELECT * FROM reviews WHERE target_type='flag' AND target_id LIKE ? ORDER BY id", (f"{wid}:%",))
     latest = {}
@@ -246,14 +253,20 @@ def analyse_website(wid: int, username: str = "system") -> dict:
 
 
 # ------------------------------------------------------------------ linking
+# A block, error or parking page is the host's or a protection service's, so its layout says nothing about who built the site.
+NOT_THE_SITE = {FAILURES[k] for k in ("denied", "captcha", "geo", "unavailable", "suspended", "expired")}
+
+
 def linking_items() -> tuple[list[Item], dict]:
     items = []
     intel = {r["domain"]: (db.unj(r["data"], {}) or {}).get("summary") or {} for r in db.rows("SELECT domain, data FROM domain_intel")}
-    kits = {}
-    for r in db.rows("SELECT w.domain, c.kit FROM captures c JOIN websites w ON w.id=c.website_id WHERE c.profile='desktop' AND c.kit IS NOT NULL ORDER BY c.id"):
+    kits: dict[str, set[str]] = {}                                   # every page captured on a domain counts, not only the last one
+    for r in db.rows("SELECT w.domain, c.kit, c.failure_reason FROM captures c JOIN websites w ON w.id=c.website_id WHERE c.profile='desktop' AND c.kit IS NOT NULL"):
+        if r["failure_reason"] in NOT_THE_SITE:
+            continue
         k = db.unj(r["kit"], {}) or {}
         if k.get("simhash"):
-            kits[r["domain"]] = k["simhash"]
+            kits.setdefault(r["domain"], set()).add(k["simhash"])
     ip_count: dict[str, int] = {}
     for s in intel.values():
         if s.get("ip"):
@@ -275,8 +288,7 @@ def linking_items() -> tuple[list[Item], dict]:
                 lst.append(("nameserver_set", "|".join(sorted(s["nameservers"])), d))
             if s.get("tls_fingerprint"):
                 lst.append(("cert_fingerprint", s["tls_fingerprint"], d))
-            if d in kits:
-                lst.append(("kit", kits[d], d))
+            lst += [("kit", k, d) for k in kits.get(d, ())]
     for c in db.rows("SELECT complaint_id, narrative, fraud_type FROM complaints"):
         items.append(Item(c["complaint_id"], c["narrative"] or "", c["fraud_type"] or "other", sorted(set(by_c.get(c["complaint_id"], [])))))
     return items, ip_count

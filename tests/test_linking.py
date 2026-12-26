@@ -80,3 +80,46 @@ def test_known_helpline_and_cdn_ip_count_for_little():
     assert lk.weight("phone", "1930")[0] < 0.1
     assert lk.weight("ip", "104.21.44.10")[0] < 0.1
     assert lk.weight("upi", "x@ybl")[0] >= 0.8
+
+
+K1, K2, K3 = "ff00ff00ff00ff00", "ff00ff00ff00ff01", "00ff00ff00ff0f0f"
+
+
+def _kits(items):
+    links = Linker().run(items)["links"]
+    return [(e["type"], e["weight"]) for l in links for e in l["evidence"] if e["type"].startswith("kit_")]
+
+
+def test_a_match_on_any_captured_page_links_two_sites_and_counts_once():
+    one = [Item("a", INVEST, "investment", [("domain", "p.xyz"), ("kit", K1, "p.xyz")]),
+           Item("b", LOAN, "loan", [("domain", "q.top"), ("kit", K1, "q.top")])]
+    assert len(_kits(one)) == 1
+    # more pages on both sites: another exact match and several near ones, still one piece of evidence with the same weight
+    many = [Item("a", INVEST, "investment", one[0].identifiers + [("kit", K2, "p.xyz"), ("kit", K3, "p.xyz")]),
+            Item("b", LOAN, "loan", one[1].identifiers + [("kit", K2, "q.top"), ("kit", K3, "q.top")])]
+    assert _kits(many) == _kits(one) and _kits(one)[0][0] == "kit_exact"
+    # a second pair of sites is separate evidence
+    two = [Item("a", INVEST, "investment", one[0].identifiers + [("domain", "r.xyz"), ("kit", K3, "r.xyz")]),
+           Item("b", LOAN, "loan", one[1].identifiers + [("domain", "s.top"), ("kit", K3, "s.top")])]
+    assert len(_kits(two)) == 2
+
+
+def test_two_similar_pages_of_one_website_are_not_evidence():
+    site = [("domain", "p.xyz"), ("kit", K1, "p.xyz"), ("kit", K2, "p.xyz")]
+    assert _kits([Item("a", INVEST, "investment", site), Item("b", LOAN, "loan", site)]) == []
+
+
+def test_every_captured_page_of_a_domain_keeps_its_fingerprint(temp_db):
+    """The last page captured used to replace the others; a block page must not stand in for the site either."""
+    from vestige import db, pipeline
+    pages = [("p.xyz", "http://p.xyz/", K1, None), ("p.xyz", "http://p.xyz/deposit", K3, None), ("p.xyz", "http://p.xyz/x", "0" * 15 + "1", "CAPTCHA/bot protection"),
+             ("q.top", "http://q.top/", K1, None)]
+    for domain, url, kit, failure in pages:
+        wid = db.run("INSERT INTO websites(url,domain,created_at) VALUES(?,?,?)", (url, domain, db.now()))
+        db.run("INSERT INTO captures(website_id,ts,mode,profile,requested_url,kit,failure_reason) VALUES(?,?,?,?,?,?,?)", (wid, db.now(), "demo", "desktop", url, db.j({"simhash": kit}), failure))
+    for cid, domain, text in (("a", "p.xyz", INVEST), ("b", "q.top", LOAN)):
+        db.run("INSERT INTO complaints(complaint_id,narrative,fraud_type) VALUES(?,?,'other')", (cid, text))
+        db.run("INSERT INTO indicators(complaint_id,type,value,normalized,role,verified) VALUES(?,'domain',?,?,'suspect',1)", (cid, domain, domain))
+    items, _ = pipeline.linking_items()
+    assert {i[1] for i in items[0].identifiers if i[0] == "kit"} == {K1, K3}
+    assert [k for k, _ in _kits(items)] == ["kit_exact"]
