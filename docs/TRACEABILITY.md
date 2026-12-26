@@ -1,36 +1,44 @@
-# Requirement traceability
+# Requirement check
 
-Status: **Done** = implemented and exercised in the demo/tests; **Partial** = implemented with a stated limit; **Config** = works once a live source is enabled.
+Each item of the requirement document, checked against the code on 25 December 2026.
+**Working** = runs on the demo data and a test proves it. **Partial** = works with the limit stated. **Missing** = not built.
+Tests named `test_a_…` to `test_p_…` are in `tests/test_requirements.py`, which imports the sample file and runs the whole flow once.
+The demo uses local replica sites and labelled sample domain records. Live capture is switched off and was not tested. Live lookups are switched off in the app and were tried only as item (e) says.
 
-| Req | Item | Status | Where / notes |
+| Item | Status | Proof | Limits |
 |---|---|---|---|
-| a | Read daily XLSX/CSV; Crime Additional Information + suspect fields | Done | `ingest.py` (header row detected in first 15 rows, NCRP column aliases, problems reported per row, duplicate IDs skipped, file SHA-256 recorded) |
-| b | URLs, domains, social profile URLs, Instagram, Facebook, Telegram, WhatsApp links/numbers, emails, phones, payment IDs/links, other identifiers | Done | `extract.py`: + UPI deep links, bank accounts with IFSC, crypto wallets (ETH/TRON/BTC), APK names, gift-card requests; de-obfuscation with source offsets |
-| b | Keyword patterns + NLP + local LLM | Done / Config | patterns + context-cue NLP + TF-IDF; Ollama adapter (`llm.py`) with source grounding, off by default |
-| c | Previously reported domains, repeated URLs/handles/payment IDs | Done | `register.domain_status`, `register.repeated`, campaign links; "Previously Reported" = earlier batch/register/feed |
-| c | Look-alike, TLD and typo variations; previously identified fraud sites; blacklisted; infra association | Done | `lookalike.py` (TLD swap, edit distance, transposition, homoglyph, brand-in-label) vs protected brands *and* known register/blacklist domains |
-| c | Status New / Previously Reported / Blacklisted / Under Monitoring / Previously Actioned / Whitelisted or Benign | Done | `register.DOMAIN_STATUSES` |
-| d | Open in controlled environment, screenshot, actual + final URL, time, HTTP/HTTPS status, redirects, SHA-256, local storage, visible text, elements | Done | `capture.py`, `planner.py`, `page.py`; fresh Chromium context per capture; SSRF checks every hop |
-| d | Failure reasons (unavailable, login, private, suspended, denied, CAPTCHA, geo, timeout, expired, DNS) | Done | `capture.FAILURES` + body signatures (heuristic for platform-specific pages) |
-| d | No transactions / no sensitive submissions | Done | no interaction at all; POST never issued; downloads disabled |
-| e | Registrar, registration, created/expiry, status, abuse/legal email, DNS, NS, MX, IP, hosting org, ASN, CDN, TLS issuer/validity | Config | live RDAP/DNS/Team-Cymru/TLS in `domain_intel.py`; offline demo uses labelled fixtures |
-| e | Historical DNS/IP | Partial | from our own monitoring observations (`intel_history`); no third-party passive DNS wired |
-| f | Blacklist match with source, date, reason, confidence, prior complaints, prior action, related blacklisted domains; Confirmed/Reported/Suspected/Not Found/Unknown | Done | `register.blacklist_status`, Intelligence tab; authorised list import + configurable feeds; match treated as indicator, not verdict |
-| g | Payment modes (UPI, UPI QR, bank, IMPS/NEFT/RTGS, card, net banking, gateway, wallets, crypto, gift cards, links, QR, international, other) | Done | `payments.MODES`, QR decoded passively (`capture.decode_qr`) |
-| g | 16 payment red flags | Done | `config/payment_flags.yaml`; heuristic flags say so in their reason |
-| h | Payment table + configurable weighted Payment Risk % + reasons + verification | Done | Payment tab; per-flag confirm/dismiss and website verification |
-| i | Website Risk Profile: domain/infra, content, payment, intel red flags | Done | `config/scoring.yaml` (35 rules); infra-change rules need ≥2 monitoring captures |
-| j | Number of flags, applicable criteria, weighted score, %, level, reasons; configurable | Done | Risk profile tab; floors and not-assessed listed |
-| k | Website/fraud type classification (21 types) using listed inputs | Done / Partial | keyword + signal classifier over narrative, page text, URL, forms, impersonation signals; LLM recommendation optional. Domain age, infra and similarity feed the risk profile shown beside it rather than the classifier |
-| l | Accept / reject / modify / other category / further examination / benign / remarks / evidence / confirm flags | Done | Verify tab; flags confirm/dismiss; original AI recommendation retained |
-| m | Related domains, shared hosting/NS/certificate, infra clusters, related payment infra, redirect/page-referenced domains | Done / Partial | `domain_intel.infra_neighbours`, linking evidence, planner `related_domains`; registrant-pattern correlation limited to what RDAP exposes |
-| n | Evidence: URL, final URL, screenshot, time, title, text, payment method/gateway/IDs, QR image, HTML, source reference | Done | captures + evidence vault (hash chain) |
-| o | Draft 79(3)(b) notice, category template, DOCX + PDF, human-verified classification | Done | `notices.py`; four-eyes approval; never sent |
-| p | Periodic checks: IP, DNS, hosting, registrar, TLS, content, gateway, payment IDs, related domains, blacklist, availability; alerts; CSV/XLSX | Done | `monitor.py` (manual or `interval_minutes` scheduler) |
-| C | Consolidated record fields | Done | `export.FIELDS` (+ campaign, domain status, screenshot hash, payment %) |
-| D | Local; local LLM; explainability; evidence integrity + access control; configurable scoring; add categories/rules/sources without code; human verification mandatory | Done | see README "Safety and legal guardrails" |
+| (a) Read the daily complaint file | Working | `test_a_…`; `ingest.py` | Tested with sample files only, not a real NCRP export |
+| (b) Find URLs, profiles, phones, emails, payment IDs | Partial | `test_b_…`, `tests/test_extract.py` | A page named only in words ("facebook page Chennai Deals") is not found. An Instagram post link does not reveal the account |
+| (c) Repeats, look-alikes, six domain statuses | Working | `test_c_…`; `register.py`, `lookalike.py` | |
+| (d) Controlled capture, hashes, redirects, failure reasons | Partial | `test_d_…`, `tests/test_browser_status.py`; `capture.py` | Demo replicas only. Telegram, Instagram and Facebook pages are opened like any page; platforms often demand a login, which is recorded as the failure reason. The app never logs in |
+| (e) Domain and hosting details | Partial | `test_e_f_…`; `domain_intel.py` | Demo uses sample records. Live RDAP, DNS and TLS lookups were tried on eight well-known legitimate domains on 25 December 2026 (`tools/check_lookups.py`): all 13 fields came back for seven; for example.com the computer's DNS server gave no answer. Not tried on suspect sites, and off by default. Past addresses come only from the app's own checks, not a historical DNS service |
+| (f) Blacklist match with source, date, reason, confidence | Working | `test_e_f_…`; `register.blacklist_status` | Uses lists the unit imports; a match is an indicator, not a verdict |
+| (g) Payment modes and 16 red flags | Working | `test_g_h_…`; `payments.py`, `config/payment_flags.yaml` | Read from the page only; the app never pays or submits anything |
+| (h) Payment table, weighted risk, human verification | Working | `test_g_h_…` | |
+| (i) Website risk profile | Working | `test_i_…`; `config/scoring.yaml` | Rules about changes need at least two checks of a site |
+| (j) Flag count, applicable criteria, percentage, level, reasons | Working | `test_i_j_…` | |
+| (k) Website type and fraud type | Partial | `test_k_…`; `risk.recommend_type` | Keyword and evidence rules. Accuracy on real complaints has not been measured |
+| (l) Officer accepts, rejects or changes the result | Working | `test_l_n_o_…`, `tests/test_api.py` | |
+| (m) Related domains and infrastructure clusters | Partial | `test_m_…`; `pipeline.infrastructure_clusters` | Registrant matches depend on what registration records show, and most are private |
+| (n) Evidence record | Working | `test_d_…`, `test_l_n_o_…` | |
+| (o) Draft Section 79(3)(b) notice, DOCX and PDF | Working | `test_l_n_o_…`, `test_o_…` | States only the type, flags and payment IDs an officer confirmed, plus the page address, complaint numbers and capture record; hosting and registrar lookups stay in the app. A second officer approves; the app never sends it. Wording needs legal review |
+| (p) Monitoring and alerts | Working | `test_p_…`; `monitor.py` | Automatic checks are off until `monitoring.interval_minutes` is set. The demo change is a labelled button |
+| Consolidated record (section C) | Working | `test_consolidated_record_…` | Suggested and verified types are separate columns |
 
-### Beyond the requirement
-* Evidence-explained, tiered, decoy-aware **campaign linking** with officer overrides and a benchmark vs baselines.
-* **Kit DNA** to follow operations across rotated domains; **bounded planner** with logged decisions.
-* **Training-data export** of officer decisions for future model work (`tools/export_training_data.py`).
+## Key conditions
+
+| Condition | Status | Proof |
+|---|---|---|
+| Runs locally | Working | Demo needs no internet; `settings.yaml` keeps live capture off |
+| Local language model | Working for type suggestions only | `llm.types_for` suggests a fraud and website type beside the rules' answer; an officer confirms one, and the rules carry on alone if it fails (`tests/test_type_suggestions.py`). Measured on AI-generated test data only. Suspect or victim stays with the rules; see `MODEL_TEST_PLAN.md` |
+| Reasons shown for every score and suggestion | Working | `test_i_j_…`, `test_k_…` |
+| Evidence integrity and role-based access | Working | `tests/test_api.py`, `tests/test_guards.py` |
+| Rules, weights and categories changed without code | Working | `config/*.yaml`, `tests/test_guards.py` |
+| Officer decides before any notice | Working; the notice leaves out the automated risk score, campaign links and every unconfirmed suggestion | `tests/test_api.py`, `test_l_n_o_…`, `tests/test_type_suggestions.py` |
+| Officer confirms whose a detail is before it links or is noticed | Working, on by default for phones, payment IDs, accounts, e-mails and handles; website domains link without it | `tests/test_ownership.py`; `ownership.confirmation` in `settings.yaml`; effect on linking in `BENCHMARK.md` |
+
+## Beyond the requirement
+
+* Complaint links that explain their evidence, with officer questions and a preview of what each answer would merge or split.
+* Page-layout fingerprints that follow an operation across changed domains.
+* Export of officer decisions for later model work (`tools/export_training_data.py`).

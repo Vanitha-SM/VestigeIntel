@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import audit, capture, config, db, domain_intel, kitdna, page
-from .extract import registrable
+from .extract import is_hosted, registrable
 from .text import Corpus
 
 PAY_LINK = re.compile(r"pay|deposit|recharge|checkout|invest|register|apply|signup|sign-up|withdraw|wallet|kyc|verify", re.I)
@@ -95,7 +95,8 @@ def run(website: dict, username: str = "system") -> dict:
     final_display = _display_url(url, r)
     if r.get("html") and r["failure"] not in ("dns", "timeout", "policy", "blocked_target"):
         analysis = page.analyze(r["html"], final_display)
-    kit = kitdna.fingerprint(analysis) if analysis else None
+    # every page on one platform shares its layout, so a kit fingerprint would match unrelated accounts
+    kit = kitdna.fingerprint(analysis) if analysis and not is_hosted(website["domain"]) else None
 
     # ---- follow-ups (decided)
     budget = int(s.get("max_followups_per_url", 5))
@@ -185,15 +186,16 @@ def run(website: dict, username: str = "system") -> dict:
     known = config.known()
     dom = website["domain"]
     official = dom in known.get("platform_domains", []) or any(dom in offs for offs in known.get("protected_brands", {}).values())
-    if s.get("enable_domain_lookups", True) and not official:
+    hosted = is_hosted(dom)
+    if s.get("enable_domain_lookups", True) and not official and not hosted:
         intel = domain_intel.lookup(dom, force=True)
         note("domain_lookups", "run", "RDAP, DNS, ASN and TLS for a non-whitelisted domain",
              f"source: {intel.get('_source')}; registrar {intel.get('summary', {}).get('registrar') or '?'}; IP {intel.get('summary', {}).get('ip') or '?'}")
     else:
-        note("domain_lookups", "skip", "official/whitelisted domain" if official else "disabled")
+        note("domain_lookups", "skip", "page on a shared platform; the domain is the platform's" if hosted else "official/whitelisted domain" if official else "disabled")
 
     chain_hosts = set() if r.get("mode") == "demo_replica" else {registrable(urlsplit(h["url"]).hostname or "") for h in r.get("chain", [])}
-    related = sorted((chain_hosts | set((analysis or {}).get("external_domains", []))) - {dom, ""})
+    related = sorted((chain_hosts | set((analysis or {}).get("external_domains", []))) - {dom, dom.split("/")[0], ""})
     related = [d for d in related if d not in known.get("platform_domains", []) and not re.fullmatch(r"[\d.]+", d)]
     note("related_domains", "run" if related else "skip", "domains reached by redirect or referenced on the page", ", ".join(related[:10]))
 

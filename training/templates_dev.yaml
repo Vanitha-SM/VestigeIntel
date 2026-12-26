@@ -1,0 +1,188 @@
+# AI-GENERATED TEXT, used for development only: never add these to training. Invented stories and page texts, not real complaints.
+stories:
+  investment:
+    english:
+      - "During a free webinar on commodity futures the host offered to manage our capital. My ledger displayed Rs {amt} surplus, yet every redemption request was rejected citing a compliance hold."
+      - "My neighbour's chit promised that a teak plantation would multiply our deposit. We all contributed; nobody has seen a single tree."
+    tanglish:
+      - "Webinar la commodity pathi sollikuduthu, unga kaasa naanga manage panrom nu sonnaanga. Ledger la surplus irukku, aana redeem request ellam reject."
+      - "Thekku maram valarthu periya laabam nu chit potom. Yaarum oru maram kooda paakala."
+    tamil:
+      - "இலவச வகுப்பில் உங்கள் மூலதனத்தை நாங்கள் நிர்வகிக்கிறோம் என்றார்கள். கணக்கில் கூடுதல் காட்டுகிறது, ஆனால் திரும்பப் பெறும் கோரிக்கை நிராகரிக்கப்படுகிறது."
+      - "தேக்கு மரத் திட்டத்தில் முதலீடு செய்தால் பெரும் லாபம் என்று நம்ப வைத்தார்கள். தோட்டமே இல்லை."
+  task_job:
+    english:
+      - "An HR executive interviewed me by chat for a cabin crew role and wanted uniform and grooming charges before joining. The airline denied any vacancy."
+      - "I was paid to add products to a cart and mark them as liked. At level four I had to recharge my workbench with Rs {amt} to finish the bundle."
+    tanglish:
+      - "Cabin crew interview chat laye mudichitaanga, uniform ku kaasu ketaanga. Airline la kettaa vacancy ye illa nu sonnaanga."
+      - "Cart la product add panna kaasu tharuvom nu aarambichaanga, level 4 la workbench recharge ku Rs {amt} kattanum nu sonnaanga."
+    tamil:
+      - "விமானப் பணிப்பெண் வேலைக்கு அரட்டையிலேயே நேர்காணல் நடத்தி, சீருடைக் கட்டணம் வாங்கினார்கள். அந்த நிறுவனத்தில் காலியிடமே இல்லை."
+      - "பொருட்களை விருப்பப் பட்டியலில் சேர்த்தால் ஊதியம் என்றார்கள். நான்காம் நிலையில் ரூ {amt} நிரப்பினால்தான் முடிக்க முடியும் என்றார்கள்."
+  loan:
+    english:
+      - "To expand my tea stall I asked for working capital from an advertised lender. He wanted twelve advance instalments as proof of repayment capacity and disappeared."
+      - "The recovery men phoned my students' parents about a borrowing I had repaid, and shared a wanted poster with my face."
+    tanglish:
+      - "Tea kadai perusu panna kadan ketten. Munnadiye 12 thavanai kattunga, appo dhaan tharuvom nu vaangitu aal kaanom."
+      - "Naan thiruppi kuduthutta kadanukku students oda parents ku call panni, en moonji pota wanted poster anupuraanga."
+    tamil:
+      - "தேநீர்க் கடையை விரிவாக்கக் கடன் கேட்டேன். பன்னிரண்டு தவணையை முன்கூட்டியே கட்டச் சொல்லி வாங்கிக்கொண்டு மறைந்துவிட்டார்."
+      - "திருப்பிச் செலுத்திய கடனுக்காக என் மாணவர்களின் பெற்றோருக்கு அழைத்து அவமானப்படுத்துகிறார்கள்."
+  kyc_banking:
+    english:
+      - "An executive offered to convert my chip card to a contactless one and collected the numbers on both sides. Rs {amt} was swiped at a jewellery shop I never visited."
+      - "I was told my pension would pause because my life certificate was missing. After sharing the passcode my fixed deposit was broken."
+    tanglish:
+      - "Pazhaya card ku badhila contactless card tharom nu solli rendu pakkamum irukura number vaanginaanga. Nagai kadai la Rs {amt} swipe aagirukku."
+      - "Life certificate illa, pension nikkum nu sonnaanga. Passcode sonnadhum en FD ye odachitaanga."
+    tamil:
+      - "தொடாமல் பயன்படுத்தும் புதிய அட்டை தருவதாகக் கூறி இரு பக்க எண்களையும் வாங்கினார்கள். நகைக் கடையில் ரூ {amt} செலவாகியுள்ளது."
+      - "வாழ்நாள் சான்றிதழ் இல்லை, ஓய்வூதியம் நிற்கும் என்றார்கள். கடவு எண்ணைச் சொன்னதும் வைப்பு நிதி காலியானது."
+  digital_arrest:
+    english:
+      - "A caller posing as an anti-terror squad chief ordered my elderly parents to stay in a hotel room under online watch until they paid a surety of Rs {amt}."
+      - "They read out a non-bailable order over a conference link and warned that informing a lawyer would be contempt."
+    tanglish:
+      - "Anti terror squad chief nu pesi appa amma va hotel room la online kaaval la vechaanga, surety Rs {amt} kattura varaikum."
+      - "Conference link la jaameen illaadha order padichaanga, vakkeel kitta sonna innoru kutram nu bayamuruthinaanga."
+    tamil:
+      - "பயங்கரவாதத் தடுப்புப் படைத் தலைவர் என்று கூறி வயதான பெற்றோரை விடுதி அறையில் இணையக் கண்காணிப்பில் வைத்து ரூ {amt} பிணைத்தொகை வாங்கினார்கள்."
+      - "பிணையில் வர முடியாத ஆணை என்று வாசித்து, வழக்கறிஞரிடம் சொன்னால் இன்னொரு குற்றம் என்று அச்சுறுத்தினார்கள்."
+  courier:
+    english:
+      - "The dispatch rider claimed my medicines had to be rescheduled and texted a tracking form. Filling it drained Rs {amt}."
+      - "A freight desk wrote that a gift hamper from London needs an anti-money certificate before it can be handed over."
+    tanglish:
+      - "Marundhu dispatch ah reschedule pannanum nu tracking form anupinaanga. Fill pannadhum Rs {amt} kaali."
+      - "London la irundhu gift hamper vandhirukku, certificate vaangina dhaan kaiku varum nu freight desk la sonnaanga."
+    tamil:
+      - "மருந்து அனுப்புவதை மாற்றி அமைக்க வேண்டும் என்று ஒரு படிவம் அனுப்பினார்கள். நிரப்பியதும் ரூ {amt} காலியானது."
+      - "லண்டனிலிருந்து பரிசுக் கூடை வந்திருக்கிறது, சான்றிதழ் கட்டணம் செலுத்தினால்தான் ஒப்படைப்போம் என்றார்கள்."
+  ecommerce:
+    english:
+      - "I reserved concert passes through a reseller page. At the gate the barcode had been used already."
+      - "A second hand scooter was listed by someone claiming to be leaving the country. I sent Rs {amt} for its papers and the listing vanished."
+    tanglish:
+      - "Concert pass reseller kitta vaanginen, gate la barcode already use aayiduchu nu sonnaanga."
+      - "Second hand scooter, naan veli naadu poren nu pottirundhaan. Papers ku Rs {amt} anupinen, listing kaanom."
+    tamil:
+      - "இசை நிகழ்ச்சி அனுமதிச் சீட்டை மறுவிற்பனையாளரிடம் வாங்கினேன். வாசலில் அது ஏற்கெனவே பயன்படுத்தப்பட்டது என்றார்கள்."
+      - "பழைய ஸ்கூட்டர் விற்பனைக்கு என்று இருந்தது. ஆவணங்களுக்கு ரூ {amt} அனுப்பியதும் விளம்பரம் மறைந்தது."
+  customer_care:
+    english:
+      - "My cab fare was charged twice. The helpdesk contact I got from a search result had me share my display and approve a collect request."
+      - "I wanted to cancel a broadband plan. The technician who phoned back had me type an activation string that was really a transfer of Rs {amt}."
+    tanglish:
+      - "Cab ku rendu dhadava cut aachu. Search la kedaicha helpdesk la display share panna solli collect request approve panna vechaanga."
+      - "Broadband plan cancel panna call pannen, technician sonna number type pannen, adhu Rs {amt} transfer."
+    tamil:
+      - "வாடகை வண்டிக் கட்டணம் இரண்டு முறை பிடிக்கப்பட்டது. தேடலில் கிடைத்த உதவி மையம் என் திரையைப் பகிரச் சொல்லி ஒப்புதல் வாங்கியது."
+      - "இணைய இணைப்பை ரத்து செய்ய அழைத்தேன். தொழில்நுட்ப நபர் சொன்ன எண்ணைத் தட்டியதும் ரூ {amt} மாறிவிட்டது."
+  sextortion:
+    english:
+      - "A dating match switched to a hidden recording during our online date. The blackmailers want Rs {amt} before midnight or my employer gets the footage."
+      - "My ex-friend's hacked phone had intimate pictures of me and a stranger threatens to upload them."
+    tanglish:
+      - "Dating app la match aanavanga olinju record pannitaanga. Midnight kulla Rs {amt} varalana unga boss ku footage pogum nu solraanga."
+      - "Friend phone hack aagi en andharanga padangal veliya poiduchu, theriyaadhavan upload pannuven nu mirattraan."
+    tamil:
+      - "டேட்டிங் செயலியில் பழகியவர் ரகசியமாகப் பதிவு செய்தார். நள்ளிரவுக்குள் ரூ {amt} தராவிட்டால் மேலதிகாரிக்கு அனுப்புவேன் என்கிறார்."
+      - "தோழியின் கைபேசியிலிருந்து என் நெருக்கமான படங்கள் திருடப்பட்டன. பதிவேற்றுவேன் என்று அச்சுறுத்துகிறார்."
+  lottery:
+    english:
+      - "A supermarket bumper coupon supposedly matched my bill. The organiser wanted GST and handling before giving the gold coin."
+      - "An overseas sweepstake claimed my ticket had come first though I never bought one. I remitted Rs {amt} for the release stamp."
+    tanglish:
+      - "Supermarket bumper coupon la unga bill ku thanga kaasu nu sonnaanga, GST kattuna dhaan kudupom nu ketaanga."
+      - "Veli naattu seettu kulukkal la mudhal idam nu mail, naan ticket ye vaangala. Release stamp ku Rs {amt} kattinen."
+    tamil:
+      - "அங்காடியின் குலுக்கலில் உங்கள் ரசீதுக்குத் தங்க நாணயம் என்றார்கள். வரி கட்டினால்தான் தருவோம் என்றார்கள்."
+      - "வெளிநாட்டுச் சீட்டுக் குலுக்கலில் முதலிடம் என்று மின்னஞ்சல் வந்தது. நான் சீட்டே வாங்கவில்லை, ரூ {amt} கட்டினேன்."
+  rental:
+    english:
+      - "A serviced studio near the hospital was shown to me on camera by a caretaker. Security deposit of Rs {amt} was taken and the building turned out to be an office."
+      - "Our wedding hall reservation was accepted by someone who does not work at the hall."
+    tanglish:
+      - "Hospital pakkam studio veedu camera la kaatinaan, deposit Rs {amt} vaanginaan. Poi paatha adhu oru office building."
+      - "Kalyana mandapam booking ku kaasu vaanginavan andha mandapathula velaiye seyyala."
+    tamil:
+      - "மருத்துவமனை அருகே தங்கும் இடத்தைக் காணொளியில் காட்டி வைப்புத்தொகை ரூ {amt} வாங்கினார். நேரில் போனால் அது அலுவலகக் கட்டடம்."
+      - "திருமண மண்டபத்தை முன்பதிவு செய்ய வாங்கியவர் அந்த மண்டபத்தில் வேலை செய்பவரே இல்லை."
+  other:
+    english:
+      - "Someone cloned my late father's profile and is borrowing from our relatives."
+      - "A tarot healer online said a curse is on my family and took Rs {amt} for {days} nights of prayers."
+    tanglish:
+      - "Irandhu pona appa profile ah copy panni sondhakaaranga kitta kadan kekuraan."
+      - "Online josiyar kudumbathuku saabam nu solli {days} naal poojai ku Rs {amt} vaanginaar."
+    tamil:
+      - "மறைந்த என் தந்தையின் பக்கத்தை நகலெடுத்து உறவினர்களிடம் பணம் கேட்கிறார்கள்."
+      - "குடும்பத்துக்குச் சாபம் என்று சொல்லி இணைய ஜோதிடர் {days} நாள் பூஜைக்கு ரூ {amt} வாங்கினார்."
+pages:
+  phishing: {fraud: [kyc_banking, other], texts: ["Verify your cloud storage | Photos will be erased tomorrow. Re-enter your account password to retain them. [password]", "Payroll portal | Staff must revalidate their office login to view this month's slip. [password]"]}
+  fake_gov: {fraud: [digital_arrest, other], texts: ["Passport Seva clearance | Government desk. Your application is on hold. Remit verification fee and upload identity proof.", "District e-Court summons | You are named in a petition. Enter mobile number to download the summons and deposit surety."]}
+  fake_bank: {fraud: [kyc_banking], texts: ["{brand} pension desk | Submit life certificate. Provide account number, passcode and birth date. [password]", "{brand} contactless upgrade | Swap your chip card free of cost. Type both sides of the card."]}
+  fake_investment: {fraud: [investment], texts: ["{brand} Futures Desk | We manage your capital. Members gained 41% last month. Speak to a fund manager.", "{brand} Teak Estates | Own ten trees and harvest a fortune. Fixed yearly pay-out guaranteed in writing."]}
+  fake_loan: {fraud: [loan], texts: ["{brand} Lending | Working capital for small shops. Twelve instalments in advance show your repayment capacity.", "{brand} Rupee | Need cash before payday? Approved in 90 seconds. Share contacts and gallery."]}
+  fake_job: {fraud: [task_job], texts: ["{brand} Airways hiring | Cabin crew walk-in online. Uniform and grooming charge payable now.", "{brand} Workbench | Level 4 bundle: recharge to unlock the next set and collect commission."]}
+  fake_ecommerce: {fraud: [ecommerce], texts: ["{brand} Tickets | Sold-out concert passes available again. Limited seats, instant transfer only.", "{brand} Furniture | Warehouse closing. Teak cot Rs 1,999. Checkout by transfer."]}
+  fake_support: {fraud: [customer_care], texts: ["{brand} cab helpdesk | Charged twice? Our executive will share your display and return the fare.", "Broadband assistance | Cancel or change plan. Technician phones you back in five minutes."]}
+  fake_service: {fraud: [courier, other], texts: ["{brand} Dispatch | Reschedule your medicine drop. Rs 5 confirmation needed.", "Water board alert | Connection to be removed tomorrow. Clear arrears through this page."]}
+  fake_social_login: {fraud: [other], texts: ["Community standards appeal | Your reel was reported. Enter profile name and password within 24 hours. [password]", "Free followers | 10,000 followers in an hour. Link your profile by signing in. [password]"]}
+  malware: {fraud: [customer_care, loan], texts: ["Challan viewer | Get viewer.apk to see the photo of your vehicle. Accept unknown installation.", "Phone cleaner | 27 viruses found! Install cleaner now and grant all permissions."]}
+  gambling: {fraud: [other], texts: ["{brand} Lotto Numbers | Pick a digit, results each 3 minutes, tenfold payout. Load chips.", "{brand} Slots | Jackpot reels, sign-up chips free, wager to unlock."]}
+  crypto_scam: {fraud: [investment], texts: ["{brand} Staking | Lock ethereum for 30 days and earn 3% daily. Transfer to our vault.", "{brand} Airdrop | Paste your seed phrase to receive coins worth $500."]}
+  fraud_payment: {fraud: [rental, ecommerce], texts: ["Collect request | Approve Rs 9,500 to secure the scooter papers. Upload proof after sending.", "Hall advance | Transfer half the rent to this private number and send the slip."]}
+  impersonation: {fraud: [ecommerce, rental], texts: ["{brand} Motors authorised outlet | Sole agency for the south. Franchise forms open for five days.", "{brand} Resorts, official website | Run by the {brand} family. Reserve with full payment."]}
+  scam_landing: {fraud: [lottery], texts: ["Bumper coupon result | Your bill number matched! Gold coin reserved. Pay handling to collect.", "Lucky customer | You have been chosen among 10 people. Claim before the timer ends."]}
+  illegal_content: {fraud: [sextortion, other], texts: ["Hidden camera collection | 18+ footage, unlock album by payment.", "Exam papers for sale | Question papers one night before the test."]}
+  benign: {fraud: [investment, task_job, loan, ecommerce, courier, rental], texts: ["Kaveri Dental Clinic | Consultation hours, doctors and directions. Appointments at the reception.", "Village panchayat news | Water tank cleaning dates and gram sabha minutes."]}
+details:
+  suspect:
+    phone:
+      english: ["Whoever answers {phone} speaks Hindi.", "The profile picture on {phone} shows a police emblem.", "\"Note my new number, {phone},\" the lady texted."]
+      tanglish: ["{phone} nu truecaller la bank manager nu kaatudhu.", "\"Idhu en pudhu number {phone}\" nu avan anupinaan."]
+      tamil: ["{phone} இல் பேசியவர் இந்தியில் பேசினார்.", "\"இது என் புதிய எண் {phone}\" என்று அந்த நபர் அனுப்பினார்."]
+    upi:
+      english: ["The QR displayed {upi} as payee.", "Every instalment was credited to {upi}."]
+      tanglish: ["QR la payee {upi} nu irundhuchu.", "Ella thavanaiyum {upi} ku dhaan pochu."]
+      tamil: ["ஒவ்வொரு தவணையும் {upi} க்குச் சென்றது."]
+    account:
+      english: ["The slip shows beneficiary account number {account}."]
+      tanglish: ["Slip la beneficiary account number {account} nu irukku."]
+      tamil: ["ரசீதில் பெறுபவர் கணக்கு எண் {account} என்று உள்ளது."]
+    web:
+      english: ["Everything happened through {web}.", "The form was hosted at {web}."]
+      tanglish: ["Form irundha idam {web}."]
+      tamil: ["படிவம் இருந்த தளம் {web}."]
+    email:
+      english: ["Their desk replied using {email}."]
+      tanglish: ["Avanga desk {email} la reply pannaanga."]
+      tamil: ["அவர்களின் பதில் {email} இலிருந்து வந்தது."]
+    telegram:
+      english: ["The coordinator goes by @{telegram} on Telegram."]
+      tanglish: ["Coordinator Telegram peru @{telegram}."]
+      tamil: ["ஒருங்கிணைப்பாளரின் டெலிகிராம் பெயர் @{telegram}."]
+  victim:
+    phone:
+      english: ["I am available on {phone} for any enquiry.", "The SIM {phone} belongs to me.", "All those alerts landed on {phone} while I was asleep."]
+      tanglish: ["Visaranai ku {phone} la naan kedaipen.", "{phone} sim en peru la irukku.", "Naan thoongum bodhu {phone} ku alert ellam vandhuchu."]
+      tamil: ["விசாரணைக்கு {phone} இல் நான் கிடைப்பேன்.", "{phone} சிம் என் பெயரில் உள்ளது."]
+    upi:
+      english: ["The payer shown is {upi}, that is me.", "I had linked {upi} to my pension."]
+      tanglish: ["Payer {upi} nu irukku, adhu naan dhaan."]
+      tamil: ["செலுத்தியவர் {upi}, அது நான்தான்."]
+    account:
+      english: ["Passbook of account number {account} is in my name.", "I lost it all from account no {account}, opened by my father for me."]
+      tanglish: ["Account number {account} passbook en peru la irukku."]
+      tamil: ["கணக்கு எண் {account} என் பெயரில் உள்ளது."]
+    email:
+      english: ["Kindly acknowledge to {email}, I check it daily."]
+      tanglish: ["{email} ku acknowledge pannunga, daily paapen."]
+      tamil: ["{email} க்குப் பதில் அனுப்பவும், தினமும் பார்ப்பேன்."]
+  both:
+    english: ["The statement lists {upi_v} as sender and {upi_s} as receiver.", "While holding {phone_v}, I got a second call from {phone_s}.", "Rs {amt} left account no {account_v} for account no {account_s}."]
+    tanglish: ["Statement la anupinadhu {upi_v}, vaanginadhu {upi_s}.", "{phone_v} la pesitu irukkum bodhu {phone_s} la irundhu innoru call."]
+    tamil: ["அறிக்கையில் அனுப்பியவர் {upi_v}, பெற்றவர் {upi_s}.", "{phone_v} இல் பேசும்போது {phone_s} இலிருந்து இன்னொரு அழைப்பு வந்தது."]

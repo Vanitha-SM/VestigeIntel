@@ -96,8 +96,102 @@ redistributed here. Complaint text only, no website captures. We looked at these
 
 On that file the wording and look-alike evidence hurts: it joins ten noise complaints with identical text and numbered domains.
 
-## Extraction on messy hand-written text
-`python -m bench.extraction` scores rules on sentences we wrote by hand (spaced digits, `name @ bank`, Tanglish, Tamil script).
+## If an officer must confirm whose a detail is
+
+`python -m bench.ownership`: the same five generated sets of about 193 complaints. The simulated officer never makes a mistake and takes the
+values named in most complaints first. One decision covers one value in all complaints that name it.
+
+| Setting | Decisions made | Precision | Recall | F1 | Complaints in campaigns |
+|---|---:|---:|---:|---:|---:|
+| `none` | 0 | 0.993 | 0.838 | 0.906 | 130 |
+| `people` (default since 25 December 2026), before any review | 0 | 0.999 | 0.326 | 0.491 | 82 |
+| `people`, a quarter reviewed | 15 | 0.997 | 0.611 | 0.756 | 112 |
+| `people`, half reviewed | 30 | 0.993 | 0.735 | 0.842 | 121 |
+| `people`, all reviewed | 60 | 0.993 | 0.838 | 0.906 | 130 |
+| `all`, before any review | 0 | 0.000 | 0.000 | 0.000 | 0 |
+| `all`, half reviewed | 39 | 0.997 | 0.571 | 0.723 | 114 |
+| `all`, all reviewed | 78 | 0.993 | 0.838 | 0.906 | 130 |
+
+The other benchmark sections score the linking method itself, as if every detail had been confirmed. With the default setting, a new
+installation starts at the "before any review" row and reaches those figures as officers confirm shared details.
+
+`people` covers phones, payment IDs, accounts, e-mails and handles; website domains still link without confirmation. `all` includes domains.
+Confirmation doesn't improve linking here, because the generated text rarely confuses the rules. Its value is safety on real text, which this
+benchmark can't measure. A real officer will also make mistakes, which it doesn't model.
+
+## Several pages for each website
+`python -m bench.site_pages`. Until 26 December 2026 linking kept only the last captured page's fingerprint for each domain. Now every page counts,
+two websites count as one piece of evidence however many pages match, and block, error and parking pages are left out. The sections above give each
+site one fingerprint, so none of their figures moved. This one gives each captured site a home page, an inner page or both, in random order.
+
+| Case (mean of 5 seeds) | Pages used | Precision | Recall | F1 | Misplaced | Strong links |
+|---|---|---:|---:|---:|---:|---:|
+| Sites use only their own pages | last only (before) | 0.993 | 0.759 | 0.856 | 1.6 | 172.6 |
+| | **every page (now)** | 0.993 | 0.838 | **0.906** | 1.6 | 219.2 |
+| 20% of all sites share one ready-made page | last only | 0.992 | 0.760 | 0.856 | 2.2 | 165.6 |
+| | **every page (now)** | 0.929 | 0.832 | **0.877** | 6.0 | 201.0 |
+
+* The last two rows include the shared-page hold described next. Without it they were 0.861 / 0.760 / 0.800 (last page only) and 0.521 / 0.832 / 0.637
+  (every page). The first two rows are the same with and without it.
+* The 20% is an assumption, not a measured share. Real sites were not tested.
+
+### Holding links that rest only on a widely shared page
+`python -m bench.shared_pages`. In the app since 26 December 2026 (`decoy.hold_shared_pages`), exactly as measured: the rule, data and measures were
+committed before the first run and not changed afterwards, and the app's own code reproduces every figure.
+20 new generated datasets (seeds 600-619), each with one added operation of 120 complaints over 8 differently named websites that
+reuses its own page. The rule is the one already used for shared phones, with the same thresholds; the script describes it in full.
+
+Large operation that tells one story (means):
+
+| Sites with the shared page | Safeguard | Precision | Recall | F1 | False merges | Wrong links left active | Officer reviews | Large operation's own page flagged | Its true links held |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0% | without | 0.998 | 0.665 | 0.793 | 1.30 | 4 | 14.4 | - | 0 |
+| 0% | with | 0.998 | 0.665 | 0.793 | 1.30 | 4 | 14.4 | 0 of 20 | 0 |
+| 5% | without | 0.924 | 0.665 | 0.765 | 2.05 | 22 | 14.4 | - | 0 |
+| 5% | with | 0.971 | 0.665 | 0.781 | 1.45 | 6 | 15.2 | 0 of 20 | 0 |
+| 10% | without | 0.830 | 0.665 | 0.728 | 2.05 | 99 | 14.4 | - | 0 |
+| 10% | with | 0.983 | 0.665 | 0.787 | 1.60 | 5 | 15.4 | 0 of 20 | 0 |
+| 20% | without | 0.576 | 0.665 | 0.606 | 2.00 | 458 | 14.4 | - | 0 |
+| 20% | with | 0.948 | 0.665 | 0.772 | 2.65 | 8 | 15.4 | 0 of 20 | 0 |
+| 40% | without | 0.347 | 0.666 | 0.455 | 1.80 | 1780 | 14.3 | - | 0 |
+| 40% | with | 0.887 | 0.664 | 0.749 | 4.40 | 15 | 15.3 | 0 of 20 | 0 |
+
+Large operation that runs two kinds of scam (means):
+
+| Sites with the shared page | Safeguard | Precision | Recall | F1 | False merges | Wrong links left active | Officer reviews | Large operation's own page flagged | Its true links held |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0% | without | 0.998 | 0.593 | 0.741 | 1.30 | 4 | 41.3 | - | 0 |
+| 0% | with | 0.998 | 0.590 | 0.738 | 1.30 | 4 | 42.2 | 4 of 20 | 100 |
+| 5% | without | 0.921 | 0.593 | 0.715 | 2.05 | 24 | 41.3 | - | 0 |
+| 5% | with | 0.998 | 0.590 | 0.738 | 1.35 | 4 | 43.0 | 4 of 20 | 100 |
+| 10% | without | 0.825 | 0.593 | 0.679 | 2.05 | 107 | 41.3 | - | 0 |
+| 10% | with | 0.988 | 0.590 | 0.735 | 1.60 | 5 | 43.2 | 4 of 20 | 100 |
+| 20% | without | 0.562 | 0.593 | 0.565 | 2.00 | 483 | 41.3 | - | 0 |
+| 20% | with | 0.935 | 0.590 | 0.717 | 2.70 | 8 | 43.2 | 4 of 20 | 100 |
+| 40% | without | 0.333 | 0.594 | 0.425 | 1.80 | 1780 | 41.2 | - | 0 |
+| 40% | with | 0.781 | 0.589 | 0.663 | 4.65 | 17 | 43.0 | 4 of 20 | 111 |
+
+* **It helps whenever unrelated sites share a page.** With 5% or more of sites sharing it, F1 was better in 146 of 160 comparisons and worse in 4,
+  and the gain grows with the share. With no shared page it brings no benefit.
+* **It can wrongly hold a real operation.** With one story it never flagged the operation's page. With two stories it did in 4 of 20 datasets, holding 358 to 757
+  true links in each of them (the table shows the mean over all 20). The operation split into one or two more groups, and F1 fell by up to 0.018.
+* **Releasing them takes several answers.** Slightly different versions of one page are asked about separately, so the four affected datasets had 4 to 6
+  extra questions; the others had 0 to 2. With every page question answered correctly, all four operations returned to their earlier grouping. The
+  simulated officer is never wrong.
+* **It does not fix everything.** At 20% and 40% the count of false merges is higher with it (many small mixed groups instead of one huge one), and wrong
+  links remain where unrelated complaints use similar wording.
+* **Why recall is only about 0.665 in the one-story test with no shared pages.** The large operation holds 87% of all true pairs, so it decides the figure. Its 8 websites have
+  unrelated names, phones and payment IDs, and only its page ties them together. Of the missed pairs:
+  * about 63% join two groups of that operation that share nothing. In 99.5% of its missed pairs where both complaints name a detail, at least one belongs to
+    a website that was not captured (15% of sites are left uncaptured on purpose), so its page could not be compared. With every site captured, recall is 0.882.
+  * about 33% involve a complaint that names no phone, payment ID, account, handle or website at all.
+  * the rest, about 5%, are links held for review or smaller operations' separate groups.
+* **Officer review recovers little of it.** Answering every question correctly (10 on average) lifts recall from 0.665 to 0.692, 8% of the missed pairs, and precision stays
+  at 0.998. The app has no evidence to build a question from for the rest. Capturing more of the reported websites would recover far more.
+* Limits: generated complaints, one shared page design, and shares that are assumptions. Real sites were not tested.
+
+## Extraction on messy text
+`python -m bench.extraction` scores rules on **AI-generated** sentences (spaced digits, `name @ bank`, Tanglish, Tamil script).
 
 | Set | English | Tanglish | Tamil script |
 |---|---:|---:|---:|
@@ -108,9 +202,20 @@ On that file the wording and look-alike evidence hurts: it joins ten noise compl
 Quote only the last row, with its size: 10, 5 and 5 values. It is far too small for a general accuracy claim, especially for Tamil.
 Known misses: digits spelled as words, `w w w . name . com`, handles without `@`, and account numbers introduced only by "Beneficiary:".
 
-### Untrained local model
-`python -m bench.extraction --model <name>` adds an untrained local model to the rules and scores the same sentences. It never
-downloads anything and stops with an error if the model is missing. **No model has been measured yet.**
+### Untrained local model: qwen3:4b
+`python -m bench.extraction --model qwen3:4b` (Ollama, 2.5 GB, Q4_K_M, thinking off, temperature 0, reply held to a fixed structure). Run
+once on the 16 unseen sentences, after the prompt settings and format checks were settled on the first 32.
+
+| System | English F1 | Tanglish F1 | Tamil F1 | Correct of 20 | Wrong values added |
+|---|---:|---:|---:|---:|---:|
+| **Rules alone** | 0.75 | **0.89** | **1.00** | 15 | **0** |
+| Rules + qwen3:4b | **0.82** | 0.73 | 0.91 | 16 | 3 |
+| qwen3:4b alone | 0.67 | 0.60 | 0.80 | 12 | 3 |
+
+* **The untrained model does not help overall.** It finds one more value and adds three wrong ones, so it stays switched off.
+* With 20 values the difference is a few answers. This is a reason to collect more text, not a verdict on the model.
+* About 1 second per sentence on an RTX 5070 Laptop GPU (8 GB). With its thinking step on it gave no answer within 170 seconds.
+* The model was not trained or fine-tuned. In Ollama, `qwen3:4b` is the "Thinking 2507" version of Qwen3 4B. Human-written text is being collected for a fairer test: see [dataset/README.md](../dataset/README.md).
 
 ## Caveats (please keep these when quoting numbers)
 * The generator and the linker were written by the same team; the benchmark shows the mechanism works on the failure modes we know about, not real-world accuracy.

@@ -40,6 +40,10 @@ HUMAN = {
 }
 
 
+LINK_TYPES = {"upi", "bank_account", "crypto_wallet", "payment_link", "phone", "whatsapp", "email", "telegram",
+              "instagram", "facebook", "domain"}
+
+
 @dataclass
 class Item:
     id: str
@@ -202,6 +206,17 @@ class Linker:
                 return True
             return by_id[a].category != by_id[b].category and s < dec["different_category_similarity"]
 
+        def describe(etype: str, val: str, groups: list[list[str]]) -> dict:
+            key = f"{etype}:{val}"
+            return {
+                "type": etype, "value": val, "complaints": sum(map(len, groups)),
+                "groups": [{"size": len(g), "categories": dict(Counter(by_id[m].category for m in g).most_common(3)),
+                            "sample": g[:5]} for g in sorted(groups, key=len, reverse=True)],
+                "payment": self.kind(etype) == "payment",
+                "holds_links": self.kind(etype) not in dec["exempt_kinds"] and key not in ov.genuine_identifiers,
+                "officer_status": "decoy" if key in ov.decoy_identifiers else "shared" if key in ov.shared_identifiers else ("genuine" if key in ov.genuine_identifiers else "pending review"),
+            }
+
         flagged: dict[str, dict] = {}
         for (etype, val), members in index.items():
             if len(members) < dec["min_complaints"] or etype in ("kit",):
@@ -214,14 +229,24 @@ class Linker:
             key = f"{etype}:{val}"
             groups = _narrative_groups(sorted(members), clearly_different)
             if len(groups) >= 2:
-                flagged[key] = {
-                    "type": etype, "value": val, "complaints": len(members),
-                    "groups": [{"size": len(g), "categories": dict(Counter(by_id[m].category for m in g).most_common(3)),
-                                "sample": g[:5]} for g in sorted(groups, key=len, reverse=True)],
-                    "payment": self.kind(etype) == "payment",
-                    "holds_links": self.kind(etype) not in dec["exempt_kinds"] and key not in ov.genuine_identifiers,
-                    "officer_status": "decoy" if key in ov.decoy_identifiers else "shared" if key in ov.shared_identifiers else ("genuine" if key in ov.genuine_identifiers else "pending review"),
-                }
+                flagged[key] = describe(etype, val, groups)
+
+        # The same test for page fingerprints. They reach a complaint through its websites, so one site alone proves nothing.
+        shared_pages: dict[str, list[list[str]]] = {}
+        if dec["hold_shared_pages"]:
+            for v in kit_values:
+                members = index[("kit", v)]
+                if len(members) < dec["min_complaints"] or len(set().union(*prov[("kit", v)].values())) < 2:
+                    continue
+                groups = _narrative_groups(sorted(members), clearly_different)
+                if len(groups) >= 2:
+                    shared_pages[v] = groups
+
+        def flag_page(etype: str, value: str) -> None:
+            """Flag a page match when either of its fingerprints is shared by complaints that tell different stories."""
+            pages = [v for v in value.split("~") if v in shared_pages]
+            if pages:
+                flagged.setdefault(f"{etype}:{value}", describe(etype, value, max((shared_pages[v] for v in pages), key=lambda g: sum(map(len, g)))))
 
         # 3. pairwise evidence
         evidence: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -251,20 +276,43 @@ class Linker:
                 add(a, b, etype, val, w, note)
 
         # kit fingerprints: exact and near (only across different domains)
+        # A site has one fingerprint per captured page. However many of its pages match, two sites count as one piece of
+        # evidence: the closest match, so a site captured on more pages does not get a stronger link.
         kit_members = {v: index[("kit", v)] for v in kit_values}
         kv = sorted(kit_members)
+        matches: dict[tuple[str, str], list[tuple]] = defaultdict(list)
+
+        def match(a: str, v: str, b: str, u: str, similarity: float) -> None:
+            if a == b:
+                return
+            if b < a:
+                a, v, b, u = b, u, a, v
+            from_a, from_b = prov[("kit", v)][a] or {f"?{a}"}, prov[("kit", u)][b] or {f"?{b}"}
+            if not from_a & from_b:                               # two pages of one website say nothing about a second one
+                matches[(a, b)].append((-similarity, *sorted((v, u)), {(x, y) for x in from_a for y in from_b}))
+
         for i, v in enumerate(kv):
             ms_ = sorted(kit_members[v])
             for x in range(len(ms_)):
                 for y in range(x + 1, len(ms_)):
-                    if not same_source(("kit", v), ms_[x], ms_[y]):
-                        add(ms_[x], ms_[y], "kit_exact", v, self.cfg["evidence"]["kit_exact"]["weight"], "identical page-structure fingerprint on different domains")
+                    match(ms_[x], v, ms_[y], v, 1.0)
             for u in kv[i + 1:]:
                 s = _kit_similarity(v, u)
                 if s >= ms["kit_near_threshold"]:
                     for a in kit_members[v]:
                         for b in kit_members[u]:
-                            add(a, b, "kit_near", f"{v}~{u}", self.cfg["evidence"]["kit_near"]["weight"], f"fingerprint similarity {s:.2f}")
+                            match(a, v, b, u, s)
+        for (a, b), found in matches.items():
+            counted: set[tuple[str, str]] = set()
+            for closeness, v, u, sites in sorted(found, key=lambda m: m[:3]):
+                if counted & sites:
+                    continue
+                counted |= sites
+                flag_page(*(("kit_exact", v) if v == u else ("kit_near", f"{v}~{u}")))
+                if v == u:
+                    add(a, b, "kit_exact", v, self.cfg["evidence"]["kit_exact"]["weight"], "identical page-structure fingerprint on different domains")
+                else:
+                    add(a, b, "kit_near", f"{v}~{u}", self.cfg["evidence"]["kit_near"]["weight"], f"fingerprint similarity {-closeness:.2f}")
 
         # look-alike sibling domains (rotation of a domain inside one operation)
         domains = [v for (t, v) in index if t == "domain"]

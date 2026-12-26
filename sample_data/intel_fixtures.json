@@ -35,6 +35,26 @@
       "fingerprint": "aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11aa11",
       "self_signed": false,
       "hostname_mismatch": false
+    },
+    "after_change": {
+      "dns": {
+        "A": [
+          "203.0.113.77"
+        ],
+        "NS": [
+          "ns1.bulkdns-host.net",
+          "ns2.bulkdns-host.net"
+        ],
+        "MX": []
+      },
+      "ip": "203.0.113.77",
+      "tls": {
+        "issuer": "R3 Free CA (sample)",
+        "issued_days_ago": 1,
+        "fingerprint": "ef77ef77ef77ef77ef77ef77ef77ef77ef77ef77ef77ef77ef77ef77ef77ef77",
+        "self_signed": false,
+        "hostname_mismatch": false
+      }
     }
   },
   "quickprofit-trade.top": {
@@ -151,7 +171,7 @@
       "hostname_mismatch": false
     }
   },
-  "sbi-kyc-update.co": {
+  "neithal-kyc-update.co": {
     "rdap": {
       "registrar": "Budget Domains (sample)",
       "created_days_ago": 9,
@@ -189,7 +209,7 @@
       "hostname_mismatch": false
     }
   },
-  "sbl-kyc-update.co": {
+  "neithai-kyc-update.co": {
     "rdap": {
       "registrar": "Budget Domains (sample)",
       "created_days_ago": 3,
@@ -227,7 +247,7 @@
       "hostname_mismatch": false
     }
   },
-  "tnpolice-refund.in": {
+  "citizen-refund-cell.in": {
     "rdap": {
       "registrar": "IN Registrar (sample)",
       "created_days_ago": 18,
@@ -343,7 +363,7 @@
       "hostname_mismatch": false
     }
   },
-  "amazon-festive-deals.shop": {
+  "zuvano-festive-deals.shop": {
     "rdap": {
       "registrar": "Budget Domains (sample)",
       "created_days_ago": 14,

@@ -63,6 +63,9 @@ decoy:
   clearly_different_similarity: 0.12    # masked-narrative cosine below this = clearly different
   different_category_similarity: 0.22   # if fraud categories differ, cosine below this = clearly different
   corroborating_similarity: 0.5
+  # The same rule for page layouts: a fingerprint reached through two or more websites by complaints with clearly different
+  # narratives may be a ready-made page. It is flagged, and links resting only on it are held. Measured in docs/BENCHMARK.md.
+  hold_shared_pages: true
   exempt_kinds: [payment]               # payment identifiers are flagged but never held
 
 questions:

@@ -97,13 +97,20 @@ class Corpus:
         return {p for p, c in shared.items() if c >= min_shared}
 
 
+def _found(keyword: str, low: str) -> bool:
+    """Keywords match from the start of a word, so "emi" is not found in "premium". Endings stay open ("loanukku", "tasks"),
+    except for very short words, where "pg" would match "pgs..." and "won" would match "wonder"."""
+    end = r"(?![a-z0-9])" if len(keyword) <= 3 else ""
+    return re.search(r"(?<![a-z0-9])" + re.escape(keyword.lower()) + end, low) is not None
+
+
 def classify(text: str, kind: str = "fraud_types") -> dict:
     """Keyword-evidence classifier over config/categories.yaml. Returns best category with matched terms."""
     cats = config.load("categories").get(kind, [])
     low = (text or "").lower()
     best = None
     for c in cats:
-        hits = [k for k in c.get("keywords", []) if k and k.lower() in low]
+        hits = [k for k in c.get("keywords", []) if k and _found(k, low)]
         if not hits:
             continue
         score = sum(1 + 0.3 * k.count(" ") for k in hits)

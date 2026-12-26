@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import audit, auth, capture, config, db, domain_intel, export, ingest, llm, monitor, notices, pipeline, register
+from . import audit, auth, capture, config, db, domain_intel, export, ingest, llm, monitor, notices, ownership, payments, pipeline, register
 from .extract import registrable
 from .questions import answers_for, identifier_action
 
@@ -98,9 +98,10 @@ def summary(user: dict = Depends(require("view"))):
         "flagged_identifiers": len(link.get("flagged_identifiers", [])),
         "alerts_open": db.one("SELECT COUNT(*) n FROM alerts WHERE acknowledged=0")["n"],
         "notices_pending": db.one("SELECT COUNT(*) n FROM notices WHERE status='pending approval'")["n"],
+        "owners_waiting": ownership.queue()["shared"],
         "last_run": db.kv_get("last_run"), "last_monitor": db.kv_get("last_monitor"),
         "mode": {"live_lookups": s["network"]["allow_live_lookups"], "external_capture": s["network"]["allow_external_capture"],
-                 "demo_replicas": bool((s.get("demo_hosts") or {}).get("enabled")), "browser": capture.browser_available(),
+                 "demo_replicas": bool((s.get("demo_hosts") or {}).get("enabled")), "browser": capture.browser_status(),
                  "llm": llm.status()},
         "batches": db.rows("SELECT id, filename, sha256, ingested_at, imported, skipped, username FROM batches ORDER BY id DESC LIMIT 10"),
     }
@@ -167,11 +168,31 @@ def complaint(cid: str, user: dict = Depends(require("view"))):
     webs = db.rows("SELECT w.id, w.url, w.domain FROM websites w JOIN website_complaints wc ON wc.website_id=w.id WHERE wc.complaint_id=?", (cid,))
     link = db.kv_get("linking", {}) or {}
     links = [l for l in link.get("links", []) if cid in (l["a"], l["b"])]
+    inds = db.rows("SELECT * FROM indicators WHERE complaint_id=? ORDER BY start", (cid,))
+    for i in inds:
+        i["also_in"] = register.repeated(i["type"], i["normalized"], cid) if i["role"] not in ("complainant", "reference") else []
     return {**{k: c[k] for k in ("complaint_id", "reported_at", "district", "category_reported", "narrative", "fraud_type", "fraud_type_name")},
             "complainant": comp, "suspect": db.unj(c["suspect"], {}),
-            "indicators": db.rows("SELECT * FROM indicators WHERE complaint_id=? ORDER BY start", (cid,)),
-            "llm": db.kv_get(f"llm_extract:{cid}"), "websites": webs, "campaign": _campaign_of().get(cid),
+            "indicators": inds,
+            "llm": db.kv_get(f"llm_extract:{cid}"), "types": {**(db.kv_get(f"types:{cid}") or {}), "confirmed": pipeline.confirmed_fraud_type(cid)},
+            "fraud_types": config.load("categories")["fraud_types"], "model_scores": llm.types_settings().get("measured"), "websites": webs, "campaign": _campaign_of().get(cid),
             "links": sorted(links, key=lambda l: -l["score"])[:40]}
+
+
+class FraudTypeIn(BaseModel):
+    fraud_type: str
+
+
+@app.post("/api/complaints/{cid}/type")
+def confirm_type(cid: str, body: FraudTypeIn, user: dict = Depends(require("review"))):
+    try:
+        pipeline.confirm_fraud_type(cid, body.fraud_type, user["username"])
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    pipeline.recompute_campaigns(user["username"])
+    return {"ok": True}
 
 
 class IndicatorReview(BaseModel):
@@ -187,8 +208,34 @@ def review_indicator(iid: int, body: IndicatorReview, user: dict = Depends(requi
         raise HTTPException(404, "indicator not found")
     role = body.role if body.role in ("suspect", "complainant", "unknown", "reference") else i["role"]
     db.run("UPDATE indicators SET verified=?, role=?, note=? WHERE id=?", (1 if body.verified else 0, role, body.note or i["note"], iid))
+    ownership.record(i["complaint_id"], i["type"], i["normalized"], role, body.verified, user["username"])
     audit.log(user["username"], "review_indicator", f"{i['complaint_id']}:{i['type']}:{i['normalized']}", f"verified={body.verified} role={role} {body.note}")
     return {"ok": True}
+
+
+class OwnerDecision(BaseModel):
+    type: str
+    value: str
+    role: str
+    complaint_ids: list[str] | None = None
+    website_id: int | None = None
+
+
+@app.get("/api/ownership")
+def ownership_queue(user: dict = Depends(require("view"))):
+    return ownership.queue()
+
+
+@app.post("/api/ownership")
+def confirm_owner(body: OwnerDecision, user: dict = Depends(require("review"))):
+    try:
+        n = ownership.decide(body.type, body.value, body.role, user["username"], body.complaint_ids, body.website_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    stats = pipeline.recompute_campaigns(user["username"])["stats"] if body.website_id is None else {}
+    return {"complaints": n, "campaigns": stats.get("campaigns")}
 
 
 # ------------------------------------------------------------------ websites
@@ -197,7 +244,7 @@ def websites(user: dict = Depends(require("view"))):
     recs = {}
     for r in export.records():
         recs.setdefault(r["website_id"], {**r, "complaints": []})["complaints"].append(r["Complaint ID"])
-    return list(recs.values())
+    return sorted(recs.values(), key=export.queue_order)
 
 
 @app.get("/api/websites/{wid}")
@@ -215,14 +262,21 @@ def website(wid: int, user: dict = Depends(require("view"))):
     intel = domain_intel.lookup(w["domain"]) if db.one("SELECT 1 FROM domain_intel WHERE domain=?", (w["domain"],)) else None
     complaints = [r["complaint_id"] for r in db.rows("SELECT complaint_id FROM website_complaints WHERE website_id=?", (wid,))]
     camp = _campaign_of()
-    return {"website": w, "facts": db.unj(a.get("facts")), "risk": db.unj(a.get("risk")), "payment": db.unj(a.get("payment")),
+    decisions = pipeline.flag_decisions(wid)
+    site_review = notices.verification(wid)
+    pay = db.unj(a.get("payment")) or {}
+    if pay.get("score"):
+        ok, withheld = ownership.for_notice(wid, (pay.get("table") or {}).get("Payment identifiers", []))
+        pay["notice_identifiers"] = {"allowed": ok, "withheld": withheld, "mode": ownership.mode()}
+        pay["verification"] = payments.verification(pay["score"], decisions, site_review["decision"] if site_review else None)
+    return {"website": w, "flag_decisions": decisions, "facts": db.unj(a.get("facts")), "risk": db.unj(a.get("risk")), "payment": pay,
             "classification": db.unj(a.get("classification")), "llm": db.unj(a.get("llm")), "assessed_at": a.get("ts"),
             "captures": caps, "intel": intel, "history": domain_intel.history(w["domain"]),
             "complaints": complaints, "campaigns": sorted({camp[c] for c in complaints if c in camp}),
             "reviews": db.rows("SELECT * FROM reviews WHERE (target_type='website' AND target_id=?) OR (target_type='flag' AND target_id LIKE ?) ORDER BY id DESC", (str(wid), f"{wid}:%")),
             "notices": db.rows("SELECT id, ts, created_by, status, decided_by, decided_at, docx_sha256, pdf_sha256 FROM notices WHERE website_id=? ORDER BY id DESC", (wid,)),
             "alerts": db.rows("SELECT * FROM alerts WHERE website_id=? ORDER BY id DESC LIMIT 50", (wid,)),
-            "categories": config.load("categories")}
+            "categories": config.load("categories"), "model_scores": llm.types_settings().get("measured")}
 
 
 @app.post("/api/websites/{wid}/recapture")
@@ -256,10 +310,18 @@ def review(wid: int, body: ReviewIn, user: dict = Depends(require("review"))):
     fnames = {c["id"]: c["name"] for c in cats["fraud_types"]}
     if body.decision == "modify" and (body.website_type not in wnames or (body.fraud_type and body.fraud_type not in fnames)):
         raise HTTPException(400, "modify requires a valid website_type (and optional fraud_type) from config/categories.yaml")
-    wt = body.website_type if body.decision == "modify" else ("benign" if body.decision == "benign" else cls.get("website_type"))
-    ft = (body.fraud_type or cls.get("fraud_type")) if body.decision == "modify" else cls.get("fraud_type")
+    model = cls.get("model") or {}
+    for key, picked in (("website_type", body.website_type), ("fraud_type", body.fraud_type)):
+        if body.decision in ("accept", "modify") and not picked and key in cls.get("differs", []):
+            raise HTTPException(400, f"the rules and the model give a different {key.replace('_', ' ')}; choose one")
+        if body.decision == "accept" and picked and picked not in (cls.get(key), model.get(key)):
+            raise HTTPException(400, f"that {key.replace('_', ' ')} was not suggested; use modify to choose another")
+    chosen = body.decision in ("accept", "modify")
+    wt = "benign" if body.decision == "benign" else (body.website_type if chosen else None) or cls.get("website_type")
+    ft = (body.fraud_type if chosen else None) or cls.get("fraud_type")
     value = {"website_type": wt, "website_type_name": wnames.get(wt, wt), "fraud_type": ft, "fraud_type_name": fnames.get(ft, ft),
-             "ai_recommendation": {k: cls.get(k) for k in ("website_type", "fraud_type", "confidence", "source")}, "action": body.action}
+             "ai_recommendation": {k: cls.get(k) for k in ("website_type", "fraud_type", "confidence", "source")},
+             "model_suggestion": {k: model.get(k) for k in ("status", "model", "website_type", "fraud_type")} if model else None, "action": body.action}
     db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES(?,?,?,?,?,?,?,?)",
            ("website", str(wid), user["username"], db.now(), body.decision, db.j(value), body.remarks, body.evidence))
     if body.decision == "benign":
@@ -283,8 +345,18 @@ class FlagIn(BaseModel):
 def review_flag(wid: int, flag_id: str, body: FlagIn, user: dict = Depends(require("review"))):
     if body.decision not in ("confirm", "dismiss"):
         raise HTTPException(400, "decision must be confirm or dismiss")
-    db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES(?,?,?,?,?,?,?,?)",
-           ("flag", f"{wid}:{flag_id}", user["username"], db.now(), body.decision, "{}", body.remarks, ""))
+    if not db.one("SELECT 1 FROM websites WHERE id=?", (wid,)):
+        raise HTTPException(404, "website not found")
+    rules_ = config.load("scoring")["rules"] + config.load("payment_flags")["flags"]
+    rule = next((r for r in rules_ if r["id"] == flag_id), None)
+    if not rule:
+        raise HTTPException(404, "unknown red flag")
+    # the risk profile and the payment score both show some findings; one decision covers both
+    a = db.one("SELECT risk, payment FROM assessments WHERE website_id=? AND current=1", (wid,)) or {}
+    shown = {f["id"]: f.get("reason") for f in (db.unj(a.get("risk"), {}) or {}).get("flags", []) + ((db.unj(a.get("payment"), {}) or {}).get("score") or {}).get("flags", [])}
+    for r in (r for r in rules_ if r["when"] == rule["when"]):
+        db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES(?,?,?,?,?,?,?,?)",
+               ("flag", f"{wid}:{r['id']}", user["username"], db.now(), body.decision, db.j({"reason": shown.get(r["id"])}), body.remarks, ""))
     audit.log(user["username"], "review_flag", f"{wid}:{flag_id}", f"{body.decision} {body.remarks}")
     res = pipeline.assess(wid, user["username"])
     return {"ok": True, "risk": res["risk"]}
@@ -483,7 +555,12 @@ def feeds_refresh(user: dict = Depends(require("review"))):
     return register.refresh_feeds(user["username"])
 
 
-@app.get("/api/domain/{domain}")
+@app.get("/api/infrastructure")
+def infrastructure(user: dict = Depends(require("view"))):
+    return pipeline.infrastructure_clusters()
+
+
+@app.get("/api/domain/{domain:path}")
 def domain_view(domain: str, user: dict = Depends(require("view"))):
     d = registrable(domain)
     return {"status": register.domain_status(d), "lookalikes": register.lookalikes(d),
@@ -534,6 +611,25 @@ def notice_file(nid: int, fmt: str, user: dict = Depends(require("view_evidence"
 @app.post("/api/monitor/run")
 def monitor_run(user: dict = Depends(require("capture"))):
     return {"job": pipeline.start_job("monitoring", monitor.run_all, user["username"])}
+
+
+@app.get("/api/monitor/status")
+def monitor_status(user: dict = Depends(require("view"))):
+    return {"interval_minutes": int(config.settings().get("monitoring", {}).get("interval_minutes") or 0),
+            "last": db.kv_get("last_monitor"), "demo": bool((config.settings().get("demo_hosts") or {}).get("enabled")),
+            "demo_changed": bool(db.kv_get("demo_change")), "monitored": db.one("SELECT COUNT(*) n FROM websites WHERE monitored=1")["n"]}
+
+
+@app.post("/api/demo/change")
+def demo_change(user: dict = Depends(require("capture"))):
+    """Demo only: switch one local replica to a later version, so monitoring has a real difference to find."""
+    if not (config.settings().get("demo_hosts") or {}).get("enabled"):
+        raise HTTPException(400, "replica sites are switched off")
+    from mock_sites import server
+    server.changed = not server.changed
+    db.kv_set("demo_change", server.changed)
+    audit.log(user["username"], "demo_change", "replica sites", f"changed={server.changed}")
+    return {"changed": server.changed}
 
 
 @app.get("/api/alerts")

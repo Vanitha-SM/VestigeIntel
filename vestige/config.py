@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+import re
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,7 @@ def reload() -> None:
 
 
 LINKING_KEYS = {
+    "decoy": ("hold_shared_pages",),
     "method_similarity": ("min_similarity", "attach_min_campaign", "attach_min_matches"),
     "questions": ("max_script_questions", "min_phrase_complaints", "ignore_names", "likelihood"),
 }
@@ -39,7 +41,7 @@ REQUIRED = {
     "payment_flags": ["levels", "flags"],
     "categories": ["website_types", "fraud_types"],
     "known_legit": [],
-    "notice_templates": ["templates", "default_template", "watermark", "header", "authority_block"],
+    "notice_templates": ["opening", "opening_status", "watermark", "header", "authority_block"],
 }
 
 
@@ -60,6 +62,8 @@ def validate(name: str, parsed: dict) -> None:
             host = (urlsplit(str(demo.get("base_url", ""))).hostname or "").lower()
             if host not in ("127.0.0.1", "localhost", "::1"):
                 raise ValueError("demo_hosts.base_url must point to the local replica server (loopback only)")
+    if name == "settings" and (parsed.get("ownership") or {}).get("confirmation", "none") not in ("none", "people", "all"):
+        raise ValueError("ownership.confirmation must be none, people or all")
     if name == "linking":
         gaps = [f"{section}.{key}" for section, keys in LINKING_KEYS.items() for key in keys if key not in (parsed[section] or {})]
         if gaps:
@@ -88,6 +92,12 @@ def validate(name: str, parsed: dict) -> None:
                 rules.validate_condition(fl["when"])
             except (ValueError, KeyError) as e:
                 raise ValueError(f"floor {fl.get('id', '?')}: {e}")
+    if name == "settings":
+        for p in ((parsed.get("llm") or {}).get("types") or {}).get("instruction_patterns") or []:
+            try:
+                re.compile(p)
+            except (re.error, TypeError) as e:
+                raise ValueError(f"llm.types.instruction_patterns: {p!r}: {e}")
     if name == "categories":
         for kind in ("website_types", "fraud_types"):
             for c in parsed[kind]:

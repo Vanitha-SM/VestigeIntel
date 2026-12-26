@@ -14,7 +14,7 @@
       "action_detail": "79(3)(b) notice issued, domain suspended (sample record)"
     },
     {
-      "value": "tnpolice-refund.in",
+      "value": "citizen-refund-cell.in",
       "status": "Under Monitoring",
       "category": "fake_gov",
       "source": "Cyber Patrol desk register (sample)"
@@ -28,7 +28,7 @@
   ],
   "blacklist": [
     {
-      "value": "sbi-kyc-update.co",
+      "value": "neithal-kyc-update.co",
       "source": "Internal blocklist (sample)",
       "reason": "bank KYC phishing",
       "confidence": 0.95,

@@ -7,18 +7,43 @@ import traceback
 import uuid
 from pathlib import Path
 
-from . import audit, config, db, domain_intel, kitdna, llm, page, payments, planner, register, risk
-from .extract import Extractor, ground, registrable
-from .linking import Item, Linker, Overrides
+from . import audit, config, db, domain_intel, kitdna, llm, ownership, page, payments, planner, register, risk
+from .extract import Extractor, ground, merge_proposals, page_target
+from .capture import FAILURES
+from .linking import LINK_TYPES, Item, Linker, Overrides
 from .normalize import canonical
 from .text import classify, mask
 
-LINK_TYPES = {"upi", "bank_account", "crypto_wallet", "payment_link", "phone", "whatsapp", "email", "telegram",
-              "instagram", "facebook", "domain"}
 PAYMENT_TYPES = ("upi", "bank_account", "crypto_wallet")
 
 
 # ------------------------------------------------------------------ extraction
+def _named(answer: dict) -> dict:
+    names = {t["id"]: t["name"] for t in config.load("categories")["fraud_types"]}
+    return {**answer, "fraud_type_name": names[answer["fraud_type"]]} if answer.get("fraud_type") else answer
+
+
+def confirmed_fraud_type(cid: str) -> dict | None:
+    """The fraud type an officer confirmed for this complaint, if any."""
+    r = db.one("SELECT username, ts, value FROM reviews WHERE target_type='complaint' AND target_id=? ORDER BY id DESC LIMIT 1", (cid,))
+    return {**db.unj(r["value"], {}), "username": r["username"], "ts": r["ts"]} if r else None
+
+
+def confirm_fraud_type(cid: str, fraud_type: str, username: str) -> dict:
+    """Record an officer's fraud type for a complaint. Only this, never the model's suggestion, replaces the rules' type."""
+    names = {t["id"]: t["name"] for t in config.load("categories")["fraud_types"]}
+    if fraud_type not in names:
+        raise ValueError("fraud_type must be one of the types in config/categories.yaml")
+    if not db.one("SELECT 1 FROM complaints WHERE complaint_id=?", (cid,)):
+        raise LookupError("complaint not found")
+    value = {"fraud_type": fraud_type, "fraud_type_name": names[fraud_type], "suggested": db.kv_get(f"types:{cid}")}
+    db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES('complaint',?,?,?,'accept',?,'','')",
+           (cid, username, db.now(), db.j(value)))
+    db.run("UPDATE complaints SET fraud_type=?, fraud_type_name=? WHERE complaint_id=?", (fraud_type, names[fraud_type], cid))
+    audit.log(username, "confirm_fraud_type", cid, fraud_type)
+    return value
+
+
 def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]:
     ex = extractor or Extractor()
     c = db.one("SELECT * FROM complaints WHERE complaint_id=?", (cid,))
@@ -37,28 +62,29 @@ def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]
     proposals = llm.propose_indicators(c["narrative"] or "")
     if proposals is not None:
         accepted, rejected = ground(proposals, c["narrative"] or "")
-        have = {(i.type, i.normalized) for i in inds}
-        added = [a for a in accepted if (a.type, a.normalized) not in have]
+        added = merge_proposals(inds, accepted)
         inds += added
         llm_note = {"accepted_new": len(added), "rejected": rejected}
     db.run("DELETE FROM indicators WHERE complaint_id=?", (cid,))
     db.many("INSERT INTO indicators(complaint_id,type,value,normalized,role,source,method,start,end,context,verified,note) "
             "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             [(cid, i.type, i.value, i.normalized, i.role, i.source, i.method, i.start, i.end, i.context, 1, i.note) for i in inds])
+    ownership.reapply(cid)
     ft = classify((c["narrative"] or "") + " " + (c["category_reported"] or ""), "fraud_types")
+    db.kv_set(f"types:{cid}", {"rules": {"fraud_type": ft["id"], "fraud_type_name": ft["name"]}, "model": _named(llm.types_for(c["narrative"] or ""))})
+    if done := confirmed_fraud_type(cid):                            # the officer's choice outlives reprocessing
+        ft = {**ft, "id": done["fraud_type"], "name": done["fraud_type_name"]}
     db.run("UPDATE complaints SET fraud_type=?, fraud_type_name=?, fraud_type_score=?, masked_narrative=? WHERE complaint_id=?",
            (ft["id"], ft["name"], ft["score"], mask(c["narrative"] or ""), cid))
     if llm_note:
         db.kv_set(f"llm_extract:{cid}", llm_note)
     wids = []
     for i in inds:
-        if i.role == "complainant" or i.type not in ("url", "payment_link") or not i.normalized.startswith("http"):
+        target = None if i.role in ("complainant", "reference") else page_target(i, config.known())
+        if not target:
             continue
-        dom = registrable(i.normalized.split("//", 1)[1].split("/")[0])
-        if dom in config.known().get("platform_domains", []):
-            continue
-        db.run("INSERT OR IGNORE INTO websites(url,domain,created_at) VALUES(?,?,?)", (i.normalized, dom, db.now()))
-        w = db.one("SELECT id FROM websites WHERE url=?", (i.normalized,))
+        db.run("INSERT OR IGNORE INTO websites(url,domain,created_at) VALUES(?,?,?)", (*target, db.now()))
+        w = db.one("SELECT id FROM websites WHERE url=?", (target[0],))
         db.run("INSERT OR IGNORE INTO website_complaints(website_id,complaint_id) VALUES(?,?)", (w["id"], cid))
         wids.append(w["id"])
     return sorted(set(wids))
@@ -93,7 +119,8 @@ def _neighbours(domain: str) -> dict:
 
     ip_ok = me.get("ip") and lk.weight("ip", me["ip"])[0] >= 0.1
     ns_ok = me.get("nameservers") and lk.weight("nameserver_set", "|".join(sorted(me["nameservers"])))[0] >= 0.1
-    for kind, ds in n.items():
+    for kind in ("ip", "nameservers", "certificate", "registrant"):     # past addresses are shown but prove little
+        ds = n[kind]
         if (kind == "ip" and not ip_ok) or (kind == "nameservers" and not ns_ok):
             continue
         for d in ds:
@@ -105,6 +132,26 @@ def _neighbours(domain: str) -> dict:
             if bl:
                 bad_bl.add(d)
     return {"bad": sorted(bad), "bad_ip": sorted(bad_ip), "bad_blacklisted": sorted(bad_bl), "all": n, "common_infra_ignored": not ip_ok}
+
+
+def infrastructure_clusters() -> list[dict]:
+    """Groups of domains joined by a shared address, name servers, certificate or registrant (requirement m).
+    Common hosting (CDNs, big registrars) is ignored, as it is in linking."""
+    lk = Linker()
+    holders: dict[tuple[str, str], set[str]] = {}
+    for r in db.rows("SELECT domain, data FROM domain_intel"):
+        s = (db.unj(r["data"], {}) or {}).get("summary") or {}
+        for kind, evidence, value in (("IP address", "ip", s.get("ip")), ("name servers", "nameserver_set", "|".join(sorted(s.get("nameservers") or []))),
+                                      ("certificate", "cert_fingerprint", s.get("tls_fingerprint")), ("registrant", None, s.get("registrant"))):
+            if value and (evidence is None or lk.weight(evidence, value)[0] >= 0.1):
+                holders.setdefault((kind, value), set()).add(r["domain"])
+    shared = {k: v for k, v in holders.items() if len(v) > 1}
+    clusters: list[set[str]] = []
+    for ds in shared.values():
+        joined = set(ds).union(*(c for c in clusters if c & ds))
+        clusters = [c for c in clusters if not c & ds] + [joined]
+    return [{"domains": sorted(c), "shared": [{"kind": k, "value": v.replace("|", ", "), "domains": sorted(ds)} for (k, v), ds in shared.items() if ds <= c]}
+            for c in sorted(clusters, key=lambda c: (-len(c), min(c)))]
 
 
 def _payment_repeats(wid: int, site_ids: list[str], include_complaint_ids: bool = True) -> dict:
@@ -121,6 +168,18 @@ def _payment_repeats(wid: int, site_ids: list[str], include_complaint_ids: bool 
         if n:
             out.append({"value": v, "count": n, "complaints": sorted(set(others))[:10], "websites": sorted(set(sites))[:10]})
     return {"checked": bool(values), "repeated": out}
+
+
+def _model_types(complaint_ids: list[str], analysis: dict | None, facts: dict) -> dict:
+    """The model was measured on one complaint and one page, so it is asked about one: the first complaint naming the site."""
+    if not llm.types_settings().get("enabled"):
+        return {"status": "off"}
+    if facts.get("intel.shared_identifier_flag"):
+        return {"status": "skipped", "reason": "unrelated complaints name this site"}
+    cid = complaint_ids[0] if complaint_ids else None
+    text = (db.one("SELECT narrative FROM complaints WHERE complaint_id=?", (cid,)) or {}).get("narrative") or "" if cid else ""
+    page_ = (analysis.get("title", ""), analysis.get("text", "")) if analysis else (None, None)
+    return {**llm.types_for(text, *page_), "complaint_id": cid}
 
 
 def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict:
@@ -145,16 +204,17 @@ def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict
     history_ids = [set((db.unj(h["payment"], {}) or {}).get("page_identifiers", [])) for h in hist_caps]
     pay = payments.analyse(analysis, w["domain"], qr, followups, history_ids,
                            (analysis or {}).get("gov_identity") or (analysis or {}).get("bank_identity") or (analysis or {}).get("title"))
-    pscore = payments.score(pay["facts"])
+    decisions = flag_decisions(wid)
+    dismissed = {flag for flag, decision in decisions.items() if decision == "dismiss"}
+    pscore = payments.score(pay["facts"], dismissed)
     neighbours = _neighbours(w["domain"])
     # payments named in complaints are not attributable to a domain the linker flagged as shared/decoy
     shared = ("domain", w["domain"]) in {(x["type"], x["value"]) for x in (db.kv_get("linking", {}) or {}).get("flagged_identifiers", [])}
     repeats = _payment_repeats(wid, pay.get("identifiers", []), include_complaint_ids=not shared)
     facts = risk.build_facts(w, cap, analysis, intel, reg, look, pay["facts"], kit, cloaking, neighbours,
                              domain_intel.history(w["domain"]), repeats)
-    dismissed = {r["target_id"].split(":", 1)[1] for r in _latest_flag_reviews(wid) if r["decision"] == "dismiss"}
     rsk = risk.score(facts, dismissed)
-    llm_out = llm.recommend(narrative, (analysis or {}).get("title", ""), (analysis or {}).get("text", "")) if analysis else None
+    llm_out = _model_types(sorted(complaints), analysis, facts)
     cls = risk.recommend_type(narrative, analysis, w["domain"], facts, rsk, llm_out)
     db.run("UPDATE assessments SET current=0 WHERE website_id=?", (wid,))
     aid = db.run("INSERT INTO assessments(website_id,ts,facts,risk,payment,classification,llm,current) VALUES(?,?,?,?,?,?,?,1)",
@@ -163,6 +223,17 @@ def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict
                         "neighbours": neighbours, "repeats": repeats}), db.j(llm_out)))
     audit.log(username, "assess", w["url"], f"assessment={aid} level={rsk['level']} pct={rsk['percent']}")
     return {"assessment_id": aid, "risk": rsk, "payment": pscore, "classification": cls}
+
+
+def flag_decisions(wid: int) -> dict[str, str]:
+    """Latest officer decision per red flag: flag id -> confirm | dismiss."""
+    return {r["target_id"].split(":", 1)[1]: r["decision"] for r in _latest_flag_reviews(wid)}
+
+
+def confirmed_reasons(wid: int) -> dict[str, str]:
+    """What each confirmed red flag said when the officer confirmed it: flag id -> reason."""
+    return {r["target_id"].split(":", 1)[1]: (db.unj(r["value"], {}) or {}).get("reason") or ""
+            for r in _latest_flag_reviews(wid) if r["decision"] == "confirm"}
 
 
 def _latest_flag_reviews(wid: int) -> list[dict]:
@@ -182,21 +253,27 @@ def analyse_website(wid: int, username: str = "system") -> dict:
 
 
 # ------------------------------------------------------------------ linking
+# A block, error or parking page is the host's or a protection service's, so its layout says nothing about who built the site.
+NOT_THE_SITE = {FAILURES[k] for k in ("denied", "captcha", "geo", "unavailable", "suspended", "expired")}
+
+
 def linking_items() -> tuple[list[Item], dict]:
     items = []
     intel = {r["domain"]: (db.unj(r["data"], {}) or {}).get("summary") or {} for r in db.rows("SELECT domain, data FROM domain_intel")}
-    kits = {}
-    for r in db.rows("SELECT w.domain, c.kit FROM captures c JOIN websites w ON w.id=c.website_id WHERE c.profile='desktop' AND c.kit IS NOT NULL ORDER BY c.id"):
+    kits: dict[str, set[str]] = {}                                   # every page captured on a domain counts, not only the last one
+    for r in db.rows("SELECT w.domain, c.kit, c.failure_reason FROM captures c JOIN websites w ON w.id=c.website_id WHERE c.profile='desktop' AND c.kit IS NOT NULL"):
+        if r["failure_reason"] in NOT_THE_SITE:
+            continue
         k = db.unj(r["kit"], {}) or {}
         if k.get("simhash"):
-            kits[r["domain"]] = k["simhash"]
+            kits.setdefault(r["domain"], set()).add(k["simhash"])
     ip_count: dict[str, int] = {}
     for s in intel.values():
         if s.get("ip"):
             ip_count[s["ip"]] = ip_count.get(s["ip"], 0) + 1
     inds = db.rows("SELECT complaint_id, type, normalized FROM indicators WHERE verified=1 AND role NOT IN ('complainant','reference')")
     by_c: dict[str, list] = {}
-    for i in inds:
+    for i in ownership.usable(inds):
         if i["type"] not in LINK_TYPES:
             continue
         t = "phone" if i["type"] == "whatsapp" else i["type"]
@@ -211,8 +288,7 @@ def linking_items() -> tuple[list[Item], dict]:
                 lst.append(("nameserver_set", "|".join(sorted(s["nameservers"])), d))
             if s.get("tls_fingerprint"):
                 lst.append(("cert_fingerprint", s["tls_fingerprint"], d))
-            if d in kits:
-                lst.append(("kit", kits[d], d))
+            lst += [("kit", k, d) for k in kits.get(d, ())]
     for c in db.rows("SELECT complaint_id, narrative, fraud_type FROM complaints"):
         items.append(Item(c["complaint_id"], c["narrative"] or "", c["fraud_type"] or "other", sorted(set(by_c.get(c["complaint_id"], [])))))
     return items, ip_count

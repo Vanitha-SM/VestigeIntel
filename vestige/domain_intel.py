@@ -9,13 +9,17 @@ monitoring can show historical DNS/IP relationships from our own observations.
 from __future__ import annotations
 
 import json
+import threading
+import time
+import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import config, db
 from .capture import tls_info
-from .extract import registrable
+from .extract import is_hosted, registrable
 
 FIXTURES = config.ROOT / "sample_data" / "intel_fixtures.json"
 PRIVACY = ("redacted", "privacy", "proxy", "whoisguard", "withheld", "data protected", "not disclosed", "domains by proxy")
@@ -28,10 +32,30 @@ def _fixtures() -> dict:
     return {}
 
 
+RDAP_GAP = 1.2                  # rdap.org allows about ten requests in ten seconds
+_rdap_turn, _rdap_last = threading.Lock(), [0.0]
+
+
+def _rdap_open(req: urllib.request.Request) -> bytes:
+    """One request at a time, spaced out. If the service still asks us to slow down, wait as told (up to 30 s) and try once more."""
+    for last_try in (False, True):
+        with _rdap_turn:
+            time.sleep(max(0.0, _rdap_last[0] + RDAP_GAP - time.monotonic()))
+            _rdap_last[0] = time.monotonic()
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or last_try:
+                raise
+            wait = e.headers.get("Retry-After") or ""
+            time.sleep(min(30, int(wait)) if wait.isdigit() else 10)
+    raise AssertionError("unreachable")
+
+
 def _rdap(domain: str) -> dict:
-    req = urllib.request.Request(f"https://rdap.org/domain/{domain}", headers={"Accept": "application/rdap+json"})
-    with urllib.request.urlopen(req, timeout=15) as r:
-        data = json.loads(r.read().decode("utf-8"))
+    req = urllib.request.Request(f"https://rdap.org/domain/{domain}", headers={"Accept": "application/rdap+json", "User-Agent": "rdap-client/1.0"})
+    data = json.loads(_rdap_open(req).decode("utf-8"))
     out = {"status": data.get("status", []), "nameservers_rdap": [n.get("ldhName", "").lower() for n in data.get("nameservers", [])]}
     for ev in data.get("events", []):
         a = ev.get("eventAction")
@@ -76,15 +100,32 @@ def _dns(domain: str) -> dict:
     import dns.resolver
     r = dns.resolver.Resolver()
     r.lifetime = 8
-    out = {}
-    for rt in ("A", "AAAA", "NS", "MX", "CNAME"):
+
+    def ask(rt: str) -> tuple[list[str], str | None]:
         try:
-            out[rt] = sorted(str(x).rstrip(".").lower() for x in r.resolve(domain if rt != "CNAME" else "www." + domain, rt))
+            return sorted(str(x).rstrip(".").lower() for x in r.resolve(domain if rt != "CNAME" else "www." + domain, rt)), None
+        except dns.resolver.NoAnswer:              # the server answered: there is no such record
+            return [], None
         except Exception as e:  # noqa: BLE001
-            out[rt] = []
-            if rt == "A":
-                out["A_error"] = type(e).__name__
+            return [], type(e).__name__
+    types = ("A", "AAAA", "NS", "MX", "CNAME")
+    with ThreadPoolExecutor(len(types)) as pool:   # a slow DNS server then costs one wait, not five
+        answers = dict(zip(types, pool.map(ask, types)))
+    out = {rt: a[0] for rt, a in answers.items()}
+    if errors := {rt: a[1] for rt, a in answers.items() if a[1] and rt != "CNAME"}:
+        out["errors"] = errors
+    if "A" in out.get("errors", {}):
+        out["A_error"] = out["errors"]["A"]
     return out
+
+
+def _tls(domain: str) -> dict:
+    """Certificate of the bare domain or, when that one fails, of its www address. `host` says which one was read."""
+    first = {**tls_info(domain), "host": domain}
+    if not first.get("error"):
+        return first
+    www = {**tls_info("www." + domain), "host": "www." + domain}
+    return {**www, "bare_domain_error": first["error"]} if not www.get("error") else first
 
 
 def _asn(ip: str) -> dict:
@@ -102,22 +143,31 @@ def _asn(ip: str) -> dict:
 
 def lookup(domain: str, force: bool = False) -> dict:
     d = registrable(domain)
+    if is_hosted(d):
+        return {"domain": d, "note": "page on a shared platform; registration and hosting belong to the platform", "summary": {},
+                "_source": "not applicable", "_ts": db.now()}
     cached = db.one("SELECT * FROM domain_intel WHERE domain=?", (d,))
     if cached and not force:
         return {**db.unj(cached["data"], {}), "_source": cached["source"], "_ts": cached["ts"]}
     if config.settings()["network"].get("allow_live_lookups"):
         data, source = {"domain": d}, "live"
-        for name, fn in (("rdap", _rdap), ("dns", _dns)):
+
+        def attempt(fn) -> dict:
             try:
-                data[name] = fn(d)
+                return fn(d)
             except Exception as e:  # noqa: BLE001
-                data[name] = {"error": f"{type(e).__name__}: {str(e)[:150]}"}
+                return {"error": f"{type(e).__name__}: {str(e)[:150]}"}
+        parts = {"rdap": _rdap, "dns": _dns, "tls": _tls}
+        with ThreadPoolExecutor(len(parts)) as pool:
+            data.update(zip(parts, pool.map(attempt, parts.values())))
         a = (data.get("dns") or {}).get("A") or []
         data["ip"] = a[0] if a else None
         data["asn"] = _asn(a[0]) if a else {"error": "no A record"}
-        data["tls"] = tls_info(d)
     else:
         fx = _fixtures().get(d)
+        if fx and "after_change" in fx:            # the demo's "change this site" button, still labelled as fixture data
+            later = fx.pop("after_change")
+            fx = {**fx, **later} if db.kv_get("demo_change") else fx
         if not fx:
             data, source = {"domain": d, "note": "no fixture for this domain and live lookups are disabled"}, "unavailable"
         else:
@@ -168,6 +218,7 @@ def summarise(data: dict) -> dict:
     return {
         "registrar": rd.get("registrar"), "created": created, "expires": rd.get("expires"), "age_days": age,
         "status": rd.get("status"), "abuse_email": rd.get("abuse_email"), "legal_email": rd.get("legal_email"),
+        "registrant": None if rd.get("privacy_protected") else (rd.get("registrant") or {}).get("org") or (rd.get("registrant") or {}).get("fn"),
         "privacy_protected": rd.get("privacy_protected") if rd and "error" not in rd else None,
         "ip": data.get("ip"), "ipv6": (dn.get("AAAA") or [None])[0], "nameservers": ns, "mx": dn.get("MX") or [],
         "asn": asn.get("asn"), "hosting_org": asn.get("org"), "country": asn.get("country"),
@@ -175,7 +226,7 @@ def summarise(data: dict) -> dict:
         "tls_issuer": tls.get("issuer"), "tls_valid_from": tls.get("not_before"), "tls_valid_to": tls.get("not_after"),
         "tls_fingerprint": tls.get("fingerprint"), "tls_self_signed": tls.get("self_signed"),
         "tls_hostname_mismatch": tls.get("hostname_mismatch"), "tls_expired": tls.get("expired") or expired_tls,
-        "tls_missing": tls.get("missing"), "tls_cert_age_days": cert_age, "tls_checked": bool(tls),
+        "tls_missing": tls.get("missing"), "tls_cert_age_days": cert_age, "tls_checked": bool(tls) and not tls.get("unreachable"),
     }
 
 
@@ -185,10 +236,12 @@ def history(domain: str) -> list[dict]:
 
 
 def infra_neighbours(domain: str) -> dict:
-    """Other domains sharing IP, nameserver set or certificate (requirement m)."""
+    """Other domains sharing IP, nameserver set, certificate or registrant, now or earlier (requirement m)."""
     d = registrable(domain)
     me = (lookup(d).get("summary") or {})
-    out = {"ip": [], "nameservers": [], "certificate": []}
+    out = {"ip": [], "nameservers": [], "certificate": [], "registrant": [], "past_ip": []}
+    if not me:
+        return out
     for r in db.rows("SELECT domain, data FROM domain_intel WHERE domain!=?", (d,)):
         s = (db.unj(r["data"], {}) or {}).get("summary") or {}
         if me.get("ip") and s.get("ip") == me["ip"]:
@@ -197,4 +250,11 @@ def infra_neighbours(domain: str) -> dict:
             out["nameservers"].append(r["domain"])
         if me.get("tls_fingerprint") and s.get("tls_fingerprint") == me["tls_fingerprint"]:
             out["certificate"].append(r["domain"])
+        if me.get("registrant") and (s.get("registrant") or "").lower() == me["registrant"].lower():
+            out["registrant"].append(r["domain"])
+    seen: dict[str, set[str]] = {}
+    for r in db.rows("SELECT domain, data FROM intel_history"):
+        if ip := (db.unj(r["data"], {}) or {}).get("ip"):
+            seen.setdefault(ip, set()).add(r["domain"])
+    out["past_ip"] = sorted({o for ds in seen.values() if d in ds for o in ds} - {d} - set(out["ip"]))
     return out

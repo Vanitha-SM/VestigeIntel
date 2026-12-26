@@ -6,10 +6,15 @@ dispatch is a manual, offline act outside this software.
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import audit, config, db
+from . import audit, config, db, ownership, pipeline
 from .audit import sha256_file
+
+
+FLAG_HEADING = "Red flags confirmed by the reviewing officer"
+LEGAL_GAP = "[Legal Section to insert statutory wording and timelines.]"
 
 
 class NotVerified(Exception):
@@ -27,46 +32,66 @@ def _context(wid: int) -> dict:
     if not rv or rv["decision"] not in ("accept", "modify"):
         raise NotVerified("A notice can only be drafted after an officer accepts or modifies the classification.")
     val = db.unj(rv["value"], {}) or {}
-    if val.get("website_type") == "benign":
+    names = {c["id"]: c["name"] for c in config.load("categories")["website_types"]}
+    type_id = val.get("website_type")
+    if type_id not in names:                                         # never filled in from the suggestion
+        raise NotVerified("The officer's decision has no website type; record the decision again.")
+    if type_id == "benign":
         raise NotVerified("The verified classification is Benign; no notice can be drafted.")
     a = db.one("SELECT * FROM assessments WHERE website_id=? AND current=1", (wid,)) or {}
     risk = db.unj(a.get("risk"), {}) or {}
     pay = db.unj(a.get("payment"), {}) or {}
-    cls = db.unj(a.get("classification"), {}) or {}
     cap = db.one("SELECT * FROM captures WHERE website_id=? AND profile='desktop' ORDER BY id DESC LIMIT 1", (wid,)) or {}
-    intel = db.one("SELECT data FROM domain_intel WHERE domain=?", (w["domain"],))
-    summary = ((db.unj(intel["data"], {}) if intel else {}) or {}).get("summary") or {}
     complaints = [r["complaint_id"] for r in db.rows("SELECT complaint_id FROM website_complaints WHERE website_id=?", (wid,))]
-    confirmed_flags = [r for r in risk.get("flags", [])]
+    # only flags an officer confirmed go into a notice; the rest stay in the application as automated indications
+    decisions = pipeline.flag_decisions(wid)
+    seen = pipeline.confirmed_reasons(wid)                           # as the officer saw them, not as a later capture words them
+    confirmed_flags = [{"id": f["id"], "name": f["name"], "reason": seen.get(f["id"], "")}
+                       for f in risk.get("flags", []) + (pay.get("score") or {}).get("flags", []) if decisions.get(f["id"]) == "confirm"]
+    confirmed_flags = list({f["reason"] or f["name"]: f for f in confirmed_flags}.values())
     tpl = config.load("notice_templates")
-    type_id = val.get("website_type") or cls.get("website_type")
-    names = {c["id"]: c["name"] for c in config.load("categories")["website_types"]}
-    key = tpl.get("type_map", {}).get(type_id, tpl.get("default_template", "generic"))
-    justification = tpl["templates"].get(key, tpl["templates"]["generic"])["justification"].format(classification=names.get(type_id, type_id))
-    linking = db.kv_get("linking", {}) or {}
-    campaign = next((c for c in linking.get("campaigns", []) if set(complaints) & set(c["members"])), None)
-    return {"w": w, "review": rv, "verified": val, "risk": risk, "pay": pay, "cap": cap, "summary": summary,
-            "complaints": complaints, "flags": confirmed_flags, "tpl": tpl, "justification": justification,
-            "type_name": names.get(type_id, type_id), "campaign": campaign}
+    identifiers, withheld = ownership.for_notice(wid, (pay.get("table") or {}).get("Payment identifiers", []))
+    return {"identifiers": identifiers, "withheld": withheld, "w": w, "review": rv, "verified": val, "risk": risk, "pay": pay, "cap": cap,
+            "complaints": complaints, "flags": confirmed_flags, "tpl": tpl,
+            "type_name": names.get(type_id, type_id)}
+
+
+def opening(ctx: dict) -> str:
+    """The first paragraph: complaint references, the confirmed type and the confirmed red flags, and nothing else."""
+    findings = f'website type "{ctx["type_name"]}"'
+    if ctx["flags"]:
+        findings += "; red flags: " + ", ".join(f["name"] for f in ctx["flags"])
+    ids = ", ".join(ctx["complaints"]) or "[no complaint reference recorded]"
+    return ctx["tpl"]["opening"].replace("{complaints}", ids).replace("{findings}", findings).strip()
+
+
+def _bullets(ctx: dict) -> list[str]:
+    return [f"{f['name']}: {f['reason']}" if f["reason"] else f["name"] for f in ctx["flags"]]
+
+
+def _ist(ts: str | None) -> str:
+    """Stored times are UTC; a notice shows Indian time and says so."""
+    if not ts:
+        return "—"
+    return datetime.fromisoformat(ts).astimezone(timezone(timedelta(hours=5, minutes=30))).strftime("%d-%m-%Y %H:%M:%S IST")
 
 
 def _lines(ctx: dict) -> list[tuple[str, str]]:
-    w, cap, s, pay = ctx["w"], ctx["cap"], ctx["summary"], ctx["pay"].get("table", {})
+    """Reference data of the page and its saved copy, plus what an officer recorded. Automated findings and lookups stay in the application."""
+    w, cap = ctx["w"], ctx["cap"]
     return [
         ("Resource (URL)", w["url"]),
         ("Final URL after redirection", cap.get("final_url") or "—"),
-        ("Domain", w["domain"]),
-        ("Verified classification", f"{ctx['type_name']} (verified by {ctx['review']['username']} on {ctx['review']['ts']})"),
-        ("Registrar / abuse contact", f"{s.get('registrar') or '—'} / {s.get('abuse_email') or '—'}"),
-        ("Hosting / IP / ASN", f"{s.get('hosting_org') or '—'} / {s.get('ip') or '—'} / {s.get('asn') or '—'}"),
-        ("Evidence captured at", cap.get("ts") or "—"),
+        ("Page on platform" if "/" in w["domain"] else "Domain", w["domain"]),
+        ("Verified classification", f"{ctx['type_name']} (verified by {ctx['review']['username']} on {_ist(ctx['review']['ts'])})"),
+        ("Evidence captured at", _ist(cap.get("ts"))),
         ("Page title", cap.get("title") or "—"),
         ("Screenshot SHA-256", cap.get("screenshot_sha256") or "not available"),
         ("Page HTML SHA-256", cap.get("html_sha256") or "not available"),
-        ("Payment identifiers displayed", ", ".join(pay.get("Payment identifiers", [])) or "—"),
-        ("Risk assessment", f"{ctx['risk'].get('level')} ({ctx['risk'].get('percent')}%), {ctx['risk'].get('red_flags')} red flags"),
-        ("NCRP complaint references", ", ".join(ctx["complaints"][:20])),
-        ("Linked campaign", f"{ctx['campaign']['id']} ({ctx['campaign']['size']} complaints)" if ctx["campaign"] else "—"),
+        ("Officer's remarks", ctx["review"]["remarks"] or "—"),
+        ("Supporting evidence recorded", ctx["review"]["evidence"] or "—"),
+        ("Payment identifiers confirmed by an officer", ", ".join(ctx["identifiers"]) or "none"),
+        ("NCRP complaint references", ", ".join(ctx["complaints"]) or "—"),
     ]
 
 
@@ -85,7 +110,7 @@ def generate(wid: int, username: str) -> dict:
     db.run("UPDATE notices SET docx_path=?, pdf_path=?, docx_sha256=?, pdf_sha256=? WHERE id=?",
            (config.rel_data(docx_path), config.rel_data(pdf_path), dh, ph, nid))
     audit.log(username, "draft_notice", ctx["w"]["url"], f"notice={nid} docx={dh} pdf={ph}")
-    return {"id": nid, "ref": ref, "status": "pending approval", "docx_sha256": dh, "pdf_sha256": ph}
+    return {"id": nid, "ref": ref, "status": "pending approval", "docx_sha256": dh, "pdf_sha256": ph, "withheld": ctx["withheld"]}
 
 
 def decide(nid: int, decision: str, username: str, remarks: str = "") -> dict:
@@ -127,16 +152,17 @@ def _docx(ctx: dict, ref: str, path: Path) -> None:
     d.add_heading(tpl["header"], level=1)
     d.add_paragraph(f"Reference: {ref}        Date: {db.now()[:10]}")
     d.add_paragraph("To: The Grievance Officer / Nodal Officer of the intermediary concerned")
-    d.add_paragraph(ctx["justification"])
+    d.add_paragraph().add_run(tpl["opening_status"]).italic = True
+    d.add_paragraph(opening(ctx))
     t = d.add_table(rows=0, cols=2)
     t.style = "Table Grid"
     for k, v in _lines(ctx):
         row = t.add_row().cells
         row[0].text, row[1].text = k, str(v)
     if ctx["flags"]:
-        d.add_heading("Red flags noted (decision support, verified by officer)", level=2)
-        for f in ctx["flags"][:15]:
-            d.add_paragraph(f"{f['name']}: {f.get('reason', '')}", style="List Bullet")
+        d.add_heading(FLAG_HEADING, level=2)
+        for line in _bullets(ctx):
+            d.add_paragraph(line, style="List Bullet")
     shot = config.abs_data(ctx["cap"].get("screenshot_path"))
     if shot and shot.exists():
         d.add_heading("Screenshot (as captured)", level=2)
@@ -144,7 +170,7 @@ def _docx(ctx: dict, ref: str, path: Path) -> None:
             d.add_picture(str(shot), width=Inches(5.8))
         except Exception:  # noqa: BLE001
             d.add_paragraph("[screenshot could not be embedded; see evidence vault]")
-    d.add_paragraph("You are requested to remove or disable access to the above resource. [Legal Section to insert statutory wording and timelines.]")
+    d.add_paragraph(LEGAL_GAP)
     d.add_paragraph(tpl["authority_block"])
     d.save(str(path))
 
@@ -163,15 +189,15 @@ def _pdf(ctx: dict, ref: str, path: Path) -> None:
              Paragraph(escape(tpl["header"]), st["Heading2"]),
              Paragraph(f"Reference: {ref} &nbsp;&nbsp; Date: {db.now()[:10]}", body),
              Paragraph("To: The Grievance Officer / Nodal Officer of the intermediary concerned", body), Spacer(1, 6),
-             Paragraph(escape(ctx["justification"]), body), Spacer(1, 8)]
+             Paragraph(f"<i>{escape(tpl['opening_status'])}</i>", body), Paragraph(escape(opening(ctx)), body), Spacer(1, 8)]
     data = [[Paragraph(f"<b>{escape(k)}</b>", body), Paragraph(escape(str(v)), body)] for k, v in _lines(ctx)]
     t = Table(data, colWidths=[5 * cm, 11.5 * cm])
     t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.grey), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
     story += [t, Spacer(1, 8)]
     if ctx["flags"]:
-        story.append(Paragraph("Red flags noted (decision support, verified by officer)", st["Heading3"]))
-        for f in ctx["flags"][:15]:
-            story.append(Paragraph(f"• {escape(f['name'])}: {escape(f.get('reason', ''))}", body))
+        story.append(Paragraph(FLAG_HEADING, st["Heading3"]))
+        for line in _bullets(ctx):
+            story.append(Paragraph(f"• {escape(line)}", body))
     shot = config.abs_data(ctx["cap"].get("screenshot_path"))
     if shot and shot.exists():
         try:
@@ -183,6 +209,6 @@ def _pdf(ctx: dict, ref: str, path: Path) -> None:
             story += [Spacer(1, 8), Paragraph("Screenshot (as captured)", st["Heading3"]), Image(str(shot), width=width, height=height, kind="proportional")]
         except Exception:  # noqa: BLE001
             pass
-    story += [Spacer(1, 8), Paragraph("You are requested to remove or disable access to the above resource. [Legal Section to insert statutory wording and timelines.]", body),
+    story += [Spacer(1, 8), Paragraph(LEGAL_GAP, body),
               Spacer(1, 8), Paragraph(escape(tpl["authority_block"]).replace("\n", "<br/>"), body)]
     SimpleDocTemplate(str(path), pagesize=A4, title=f"DRAFT notice {ref}").build(story)

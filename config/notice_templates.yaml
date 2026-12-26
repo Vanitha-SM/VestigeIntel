@@ -6,40 +6,10 @@ authority_block: |
   Cyber Crime Wing, Tamil Nadu Police
   [Address / contact]
 header: "Notice under Section 79(3)(b) of the Information Technology Act, 2000"
-default_template: generic
-templates:
-  generic:
-    justification: >-
-      The resource identified below has been examined by the Cyber Crime Wing in connection with
-      complaints received through the National Cyber Crime Reporting Portal. On human verification it
-      has been classified as "{classification}". The material is being used to facilitate an unlawful act.
-  phishing:
-    justification: >-
-      The resource below imitates a legitimate service to collect credentials or one-time passwords
-      from members of the public. Verified classification: "{classification}".
-  fake_investment:
-    justification: >-
-      The resource below solicits deposits with promises of unrealistic returns and directs payments
-      to accounts not associated with any registered entity. Verified classification: "{classification}".
-  fake_gov:
-    justification: >-
-      The resource below falsely presents itself as a Government or law-enforcement authority.
-      Verified classification: "{classification}".
-  fake_job:
-    justification: >-
-      The resource below recruits members of the public into paid "tasks" and collects fees or deposits
-      under false pretences. Verified classification: "{classification}".
-  fake_loan:
-    justification: >-
-      The resource below offers loans subject to advance fees and is linked to complaints of extortion.
-      Verified classification: "{classification}".
-# website_type id -> template key (unlisted types fall back to default_template)
-type_map:
-  phishing: phishing
-  fake_bank: phishing
-  fake_social_login: phishing
-  fake_investment: fake_investment
-  crypto_scam: fake_investment
-  fake_gov: fake_gov
-  fake_job: fake_job
-  fake_loan: fake_loan
+# DRAFT WORDING, PENDING LEGAL REVIEW. It may state only what an officer has confirmed: {complaints} is filled with the complaint
+# references and {findings} with the confirmed website type and confirmed red flags. Add no accusation of its own here.
+opening_status: "Draft wording, pending legal review."
+opening: >-
+  This notice concerns the URL(s) listed below, reported in complaint(s) {complaints}. On review, the authorised officer has
+  recorded the following: {findings}. You are requested, under Section 79(3)(b) of
+  the IT Act, 2000, to remove or disable access to the listed URL(s).

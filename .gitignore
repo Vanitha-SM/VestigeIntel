@@ -3,5 +3,14 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/
+data-demo/
 bench/results.json
 bench/questions_results.json
+dataset/private/
+bench/suggestions_results.json
+bench/ownership_results.json
+bench/shared_pages_results.json
+training/generated/
+training/runs/
+.venv-train/
+training/models/

@@ -27,7 +27,8 @@ RE_UPI = re.compile(r"\b[a-z0-9][a-z0-9._-]{1,255}@[a-z][a-z0-9]{1,63}\b(?!\.[a-
 RE_PHONE = re.compile(r"(?<![\d+])(?<!\d[\s-])(?:\+?91[\s-]?|0)?(?:[6-9]\d{4}[\s-]?\d{5}|[6-9]\d{2}[\s-]\d{3}[\s-]\d{4}|"
                       r"[6-9]\d{3}[\s-]\d{3}[\s-]\d{3}|[6-9](?:[\s-]\d){9})(?![\s-]?\d)")
 # social links typed without http://
-RE_BARE_SOCIAL = re.compile(r"(?<![\w@./-])(?:t\.me|telegram\.me|wa\.me|instagram\.com|facebook\.com|fb\.com|fb\.me)/[\w.+/-]+", re.I)
+RE_BARE_SOCIAL = re.compile(r"(?<![\w@./-])(?:m\.)?(?:t\.me|telegram\.me|wa\.me|chat\.whatsapp\.com|instagram\.com|facebook\.com|fb\.com|fb\.me|"
+                            r"x\.com|twitter\.com|youtube\.com|linkedin\.com)/[\w.+/@?=&-]+", re.I)
 RE_TOLLFREE = re.compile(r"(?<!\d)(1800(?:[\s-]?\d){6,7})(?!\d)")
 RE_HANDLE = re.compile(r"(?<![\w@.])@([a-z0-9_][a-z0-9_.]{2,31})\b", re.I)
 RE_BTC = re.compile(r"\b(bc1[a-z0-9]{25,59}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b")
@@ -44,6 +45,13 @@ COMPLAINANT_CUE = re.compile(
     r"(?:\w+\s+){0,2}(mobile|number|no|phone|account|a/c|upi|email|mail|id|gpay|phonepe|paytm)\b[^.]{0,6}$|"
     # Tamil script: "my" + number / phone / mobile / account / e-mail
     r"(?<![\u0B80-\u0BFF])(?:என்|என்னுடைய|எனது)\s+(?:[\u0B80-\u0BFF]+\s+)?(?:எண்|தொலைபேசி|மொபைல்|கணக்கு|மின்னஞ்சல்)[^.]{0,6}$", re.I)
+# other ways of saying "this one is mine", right before the value
+OWN_CUE = re.compile(
+    r"\b(?:my|mine is|en|ennoda|ennudaya)\s*$|\bi\s+(?:have\s+)?(?:paid|sent|transferred)\b[^.]{0,25}\bfrom\s*$|"
+    r"\b(?:reach|contact|call|ring|inform|update|reply to|enna contact)\s+(?:me|panna)\s*(?:back\s*)?(?:on|at)?\s*$|\bto me (?:on|at)\s*$|"
+    r"\b(?:i|naan)\s+(?:am |was |have been )?(?:using|use|hold|own)\b[^.]{0,20}$|\b(?:naan|enakku)\s*$|"
+    r"(?<![\u0B80-\u0BFF])(?:என்|என்னுடைய|எனது)\s+(?:(?:UPI|ஐடி|கைபேசி|முகவரி|சிம்)\s+){0,2}$|"
+    r"(?<![\u0B80-\u0BFF])நான்\s+(?:பயன்படுத்தும்\s+(?:எண்\s+)?)?$|என்னைத் தொடர்பு\s?கொள்ள\s*$", re.I)
 SUSPECT_CUE = re.compile(
     r"(his|her|their|fraud(?:ster)?s?|scammer|suspect|accused|caller|avan|aval|avanga|unknown person|"
     r"sent to|transferred to|paid to|pay to|deposit(?:ed)? (?:in)?to|asked (?:me )?to pay|call(?:ed)? from|"
@@ -77,7 +85,14 @@ class Indicator:
         return asdict(self)
 
 
+def is_hosted(key: str) -> bool:
+    """True for a page on a shared platform ("t.me/handle"), as opposed to a domain."""
+    return "/" in (key or "") and "://" not in key
+
+
 def registrable(host: str) -> str:
+    if is_hosted(host):
+        return host.lower()
     host = (host or "").lower().strip(".").split(":")[0]
     if host.startswith("www."):
         host = host[4:]
@@ -230,16 +245,24 @@ class Extractor:
         dom = registrable(host)
         path = urlsplit(nu).path.strip("/")
         if dom in ("t.me", "telegram.me"):
-            add("telegram", s, e, path.lower() or host, 0.95)
+            # t.me/s/name (web preview) and t.me/name/123 (one message) are the same channel as t.me/name
+            name = re.sub(r"^s/", "", path.lower())
+            name = re.sub(r"^([a-z]\w{3,})/\d+$", r"\1", name)
+            add("telegram", s, e, name or host, 0.95)
         elif dom in ("wa.me",) or (dom == "whatsapp.com" and "phone=" in nu):
             digits = re.sub(r"\D", "", path or parse_qs(urlsplit(nu).query).get("phone", [""])[0])
             add("whatsapp", s, e, norm_phone(digits) if len(digits) >= 10 else nu, 0.95)
         elif dom == "whatsapp.com" and host.startswith("chat."):
             add("whatsapp", s, e, nu, 0.95, "WhatsApp group invite")
         elif dom == "instagram.com":
-            add("instagram", s, e, path.split("/")[0].lower() or nu, 0.95)
+            first, _, rest = path.partition("/")
+            if first in ("p", "reel", "reels", "tv", "explore"):      # names a post, not an account
+                add("url", s, e, nu, 0.6, "Instagram post; the account is not named in the link")
+            else:
+                add("instagram", s, e, (rest.split("/")[0] if first == "stories" and rest else first).lower() or nu, 0.95)
         elif dom in ("facebook.com", "fb.com", "fb.me"):
-            add("facebook", s, e, path.lower() or nu, 0.95)
+            number = parse_qs(urlsplit(nu).query).get("id", [""])[0]     # profile.php alone would make every such account equal
+            add("facebook", s, e, f"profile.php?id={number}" if path.lower() == "profile.php" and number else path.lower() or nu, 0.95)
         elif dom in self.gateways or re.search(r"/(pay|payment|checkout)\b", path, re.I):
             add("payment_link", s, e, nu, 0.9, self.gateways.get(dom, "payment path"))
             if dom not in self.gateways and dom not in self.platforms:
@@ -264,10 +287,33 @@ class Extractor:
                 ind.note = (ind.note + "; known helpline").strip("; ")
                 continue
             before = text[max(0, ind.start - 45):ind.start]
-            if COMPLAINANT_CUE.search(before):
+            earlier = text[max(0, ind.start - 160):ind.start]
+            quoted = earlier.count('"') % 2 == 1 or earlier.rfind("“") > earlier.rfind("”")     # "my number is ..." said by someone else
+            if not quoted and (COMPLAINANT_CUE.search(before) or OWN_CUE.search(before)):
                 ind.role = "complainant"
             elif SUSPECT_CUE.search(before) or ind.type in ("url", "domain", "telegram", "crypto_wallet", "payment_link", "apk"):
                 ind.role = "suspect"
+
+
+PROFILE_HOSTS = {"telegram": "t.me", "instagram": "instagram.com", "facebook": "facebook.com"}
+
+
+def page_target(ind: Indicator, known: dict) -> tuple[str, str] | None:
+    """(url to open, domain or "platform/page" key) for an indicator that names a page on the web, else None."""
+    if ind.type in PROFILE_HOSTS:
+        host, name = PROFILE_HOSTS[ind.type], ind.normalized
+        if "://" in name or name == host:
+            return None
+        invite = re.search(r"(?:joinchat/|\+)[\w-]+", ind.value)      # invite codes are case-sensitive
+        return f"https://{host}/{invite.group(0) if ind.type == 'telegram' and invite else name}", f"{host}/{name}"
+    if ind.type not in ("url", "payment_link") or not ind.normalized.startswith("http"):
+        return None
+    p = urlsplit(ind.normalized)
+    dom = registrable(p.hostname or "")
+    if dom in known.get("hosted_pages", []):
+        path = p.path.strip("/") + (f"?{p.query}" if p.query else "")
+        return (ind.normalized, f"{dom}/{path.lower()}") if path else None
+    return None if dom in known.get("platform_domains", []) else (ind.normalized, dom)
 
 
 def _dedupe(found: list[Indicator]) -> list[Indicator]:
@@ -280,6 +326,31 @@ def _dedupe(found: list[Indicator]) -> list[Indicator]:
     return out
 
 
+PROPOSAL_SHAPE = {"upi": RE_UPI, "email": RE_EMAIL, "bank_account": RE_ACCOUNT}
+
+
+def merge_proposals(found: list[Indicator], proposed: list[Indicator]) -> list[Indicator]:
+    """The model's values that the rules have not already read, whatever type the rules gave them."""
+    have = {i.normalized for i in found}
+    return [i for i in proposed if i.normalized not in have]
+
+
+def _normalise_proposal(typ: str, value: str) -> str | None:
+    """Bring a model's value to the same form the rules use, so equal values compare equal. None = not that type."""
+    v = canonical(value)
+    if typ in ("phone", "whatsapp") and "chat.whatsapp.com" not in v:
+        return norm_phone(v) if len(re.sub(r"\D", "", v)) >= 10 else None
+    if typ in ("telegram", "instagram", "facebook"):
+        return re.sub(r"^(?:https?://)?(?:www\.)?(?:t\.me|telegram\.me|instagram\.com|facebook\.com|fb\.com|fb\.me)/", "", v).strip("@/") or None
+    if typ == "domain":
+        host = urlsplit(v if "://" in v else "http://" + v).hostname or ""
+        return registrable(host) if "." in host else None
+    if typ in ("url", "payment_link"):
+        return norm_url(v if "://" in v else "http://" + v)
+    shape = PROPOSAL_SHAPE.get(typ)
+    return v if shape is None or shape.fullmatch(v) else None
+
+
 def ground(llm_items: list[dict], text: str) -> tuple[list[Indicator], list[dict]]:
     """Accept an LLM-proposed value only if it is literally present in the (normalised) source."""
     clean, omap = normalise(text)
@@ -290,16 +361,28 @@ def ground(llm_items: list[dict], text: str) -> tuple[list[Indicator], list[dict
         typ = str(it.get("type", "")).strip().lower()
         if not val or not typ:
             continue
+        val = normalise(val)[0]             # the same de-obfuscation the source text gets
         c = canonical(val)
         idx = clean.lower().find(val.lower())
         if idx < 0 and c not in flat:
             rejected.append({"type": typ, "value": val, "reason": "not found in source text"})
             continue
+        try:
+            normalized = _normalise_proposal(typ, val)
+        except ValueError:                  # not a parseable address
+            normalized = None
+        edge = idx >= 0 and re.search(r"[\w.@-]$", clean[:idx][-1:] or " ") and re.match(r"[\w@]", clean[idx:idx + 1])
+        if normalized and edge:             # "victim@gmail.com" cut out of "me.victim@gmail.com"
+            rejected.append({"type": typ, "value": val, "reason": "only part of a longer value in the source text"})
+            continue
+        if not normalized:
+            rejected.append({"type": typ, "value": val, "reason": f"not a valid {typ}"})
+            continue
         if idx >= 0:
             s, e = span_to_source(omap, idx, idx + len(val), len(text))
         else:
             s, e = 0, 0
-        accepted.append(Indicator(typ, text[s:e] if e else val, c if typ != "phone" else norm_phone(val), s, e,
+        accepted.append(Indicator(typ, text[s:e] if e else val, normalized, s, e,
                                   _context(text, s, e), role=str(it.get("role", "unknown")), method="llm",
                                   confidence=0.7, note="LLM proposal, verified present in source"))
     return accepted, rejected

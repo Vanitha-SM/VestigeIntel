@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 
 from . import config, db, rules
-from .extract import registrable
+from .extract import is_hosted, registrable
 from .kitdna import similarity as kit_similarity
 from .lookalike import brand_match
 from .text import classify
@@ -22,7 +23,8 @@ def build_facts(website: dict, capture: dict | None, analysis: dict | None, inte
     f["domain.age_days"] = s.get("age_days")
     f["domain.privacy_protected"] = s.get("privacy_protected")
     brand = look.get("brand")
-    f["domain.lookalike"] = bool(brand) or bool(look.get("known_variants"))
+    # the platform's own domain says nothing about a page hosted on it
+    f["domain.lookalike"] = None if is_hosted(domain) else bool(brand) or bool(look.get("known_variants"))
     f["domain.lookalike_brand"] = brand["brand"] if brand else (look["known_variants"][0]["domain"] if look.get("known_variants") else None)
     f["domain.lookalike_method"] = brand["method"] if brand else (look["known_variants"][0]["method"] if look.get("known_variants") else None)
     bl = reg.get("blacklist") or {}
@@ -64,7 +66,9 @@ def build_facts(website: dict, capture: dict | None, analysis: dict | None, inte
         official = brand is None and registrable(domain) in [o for offs in config.known().get("protected_brands", {}).values() for o in offs]
         ent = analysis.get("gov_identity") or analysis.get("bank_identity")
         title_brand = None
-        for b in config.known().get("protected_brands", {}):
+        for b, sites in config.known().get("protected_brands", {}).items():
+            if domain.split("/")[0] in sites:
+                continue
             if re.search(rf"\b{re.escape(b)}\b", (analysis.get("title") or "").lower()):
                 title_brand = b
         f["page.impersonated_entity"] = (ent or title_brand) if (ent or title_brand) and not official else None
@@ -84,8 +88,8 @@ def build_facts(website: dict, capture: dict | None, analysis: dict | None, inte
     if capture and not capture.get("failure_reason"):
         f["page.redirect_checked"] = True
         chain = db.unj(capture.get("redirect_chain"), []) or []
-        start = registrable(capture.get("requested_url") or "")
-        final = registrable(capture.get("final_url") or "")
+        start = registrable(urlsplit(capture.get("requested_url") or "").hostname or "")
+        final = registrable(urlsplit(capture.get("final_url") or "").hostname or "")
         cross = final and start and final != start and capture.get("mode") != "demo_replica"
         f["page.cross_domain_redirect"] = bool(cross) or bool(analysis and analysis.get("js_redirect"))
         f["page.cloaking"] = bool(cloaking and cloaking.get("detected"))
@@ -102,14 +106,17 @@ def build_facts(website: dict, capture: dict | None, analysis: dict | None, inte
     # ---- kit DNA
     if kit and kit.get("simhash"):
         f["kit.checked"] = True
-        matches = []
+        matches, verified = [], {}
         for r in db.rows("SELECT c.website_id, c.kit, w.domain FROM captures c JOIN websites w ON w.id=c.website_id "
                          "WHERE c.website_id!=? AND c.kit IS NOT NULL", (website["id"],)):
             other = db.unj(r["kit"], {}) or {}
             if other.get("simhash") and kit_similarity(kit["simhash"], other["simhash"]) >= 0.8 and r["domain"] != domain:
                 if _known_fraud(r["website_id"], r["domain"]):
                     matches.append(r["domain"])
+                    if kind := _verified_type(r["website_id"]):
+                        verified[r["domain"]] = kind
         f["kit.matches_known_fraud"] = ", ".join(sorted(set(matches))[:5]) or None
+        f["kit.verified_types"] = verified or None
     else:
         f["kit.checked"] = None
     # ---- intelligence correlation
@@ -118,6 +125,7 @@ def build_facts(website: dict, capture: dict | None, analysis: dict | None, inte
     f["intel.shared_identifier_flag"] = ("domain", registrable(domain)) in flagged
     f["intel.register_status"] = reg.get("status")
     r_ = reg.get("register") or {}
+    f["intel.register_category"] = r_.get("category") or None
     f["intel.prior_action"] = (r_.get("action_detail") or "Previously actioned") if reg.get("status") == "Previously Actioned" else None
     f["intel.related_checked"] = True
     related = [v["domain"] for v in look.get("known_variants", []) if v.get("status") == "Blacklisted"] + neighbours.get("bad_blacklisted", [])
@@ -128,6 +136,12 @@ def build_facts(website: dict, capture: dict | None, analysis: dict | None, inte
     f["intel.repeated_payment_detail"] = "; ".join(f"{x['value']} in {x['count']} other complaint(s)/site(s)" for x in rep.get("repeated", [])[:4])
     f.update(payment_facts)
     return f
+
+
+def _verified_type(website_id: int) -> str | None:
+    """Website type an officer confirmed for this site, if any."""
+    rv = db.one("SELECT decision, value FROM reviews WHERE target_type='website' AND target_id=? ORDER BY id DESC LIMIT 1", (str(website_id),))
+    return (db.unj(rv["value"], {}) or {}).get("website_type") if rv and rv["decision"] in ("accept", "modify") else None
 
 
 def _known_fraud(website_id: int, domain: str) -> bool:
@@ -175,28 +189,61 @@ def score(facts: dict, dismissed: set[str] | None = None) -> dict:
 
 
 def recommend_type(narrative: str, analysis: dict | None, domain: str, facts: dict, risk: dict, llm_out: dict | None) -> dict:
+    """Suggest a website type and fraud type. `considered` records what each input of requirement (k) contributed.
+    The answer is the rules'. A local model's answer, when there is one, is added under `model`, and `differs` lists where the two disagree."""
     cats = config.load("categories")
-    text = " ".join([narrative or "", (analysis or {}).get("title", ""), (analysis or {}).get("text", "")[:6000], domain.replace("-", " ")])
+    names = {c["id"]: c["name"] for c in cats["website_types"]}
+    considered: list[dict] = []
+
+    def note(source: str, finding: str, effect: str) -> None:
+        considered.append({"input": source, "finding": finding, "effect": effect})
+
+    shared = bool(facts.get("intel.shared_identifier_flag"))        # e.g. a classifieds portal named in unrelated complaints
+    note("Complaint narrative", "domain is shared by unrelated complaints" if shared else "read" if narrative else "none",
+         "not used for the website type" if shared else "keywords counted")
+    text = " ".join(["" if shared else narrative or "", (analysis or {}).get("title", ""), (analysis or {}).get("text", "")[:6000], domain.replace("-", " ")])
     wt = classify(text, "website_types")
     for c in cats["website_types"]:
         if any(facts.get(sig) for sig in c.get("signals", [])) and wt["score"] < 2:
             wt = {"id": c["id"], "name": c["name"], "score": 2.0, "matched": [s for s in c.get("signals", []) if facts.get(s)]}
+    note("Page text, title and URL", "read" if analysis else "page not captured", f"keywords: {', '.join(wt['matched'])}" if wt["matched"] else "no category keywords")
+    if analysis:
+        parts = [label for label, on in (("password/OTP form", facts.get("page.credential_form")), ("payment step", analysis.get("payment_page")),
+                                         ("registration form", analysis.get("registration_form"))) if on]
+        note("Page structure, forms and payment", ", ".join(parts) or "none of note",
+             "counts towards phishing" if facts.get("page.credential_form") else "shown in the risk profile")
+    earlier = [(d, t) for d, t in (facts.get("kit.verified_types") or {}).items() if t in names and t != "benign"]
+    if (cat := facts.get("intel.register_category")) in names and cat != "benign":
+        earlier.append((registrable(domain), cat))
+    for where, kind in earlier[:1]:                                  # an officer's earlier decision weighs as much as three keywords
+        same = kind == wt["id"]
+        if same or wt["score"] < 3:
+            wt = {"id": kind, "name": names[kind], "score": (wt["score"] if same else 0) + 3, "matched": (wt["matched"] if same else []) + [f"earlier record: {where}"]}
+    note("Similar sites and internal records", "; ".join(f"{d}: {names[t]}" for d, t in earlier) or "none on record", "counts towards that type" if earlier else "none")
     ft = classify(narrative + " " + (analysis or {}).get("text", "")[:3000], "fraud_types")
     benign_official = registrable(domain) in [o for offs in config.known().get("protected_brands", {}).values() for o in offs]
     if benign_official or facts.get("intel.register_status") == "Whitelisted or Benign":
         wt = {"id": "benign", "name": "Benign/legitimate website", "score": 3.0, "matched": ["official or whitelisted domain"]}
+    elif wt["score"] == 0 and facts.get("domain.lookalike_brand") and "impersonation" in names:
+        wt = {"id": "impersonation", "name": names["impersonation"], "score": 1.0, "matched": [f"look-alike of {facts['domain.lookalike_brand']}"]}
+    elif wt["score"] == 0 and facts.get("blacklist.status") == "Confirmed Blacklisted" and "other_fraud" in names:
+        wt = {"id": "other_fraud", "name": names["other_fraud"], "score": 1.0, "matched": ["on an authorised blacklist"]}
     elif wt["score"] == 0:
-        wt = ({"id": "undetermined", "name": "Suspicious website – category undetermined", "score": 0.5, "matched": []}
-              if risk["percent"] >= 30 else {"id": "undetermined", "name": "Suspicious website – category undetermined", "score": 0.2, "matched": []})
-    conf = min(0.9, 0.35 + 0.12 * wt["score"])
+        wt = {"id": "undetermined", "name": "Suspicious website – category undetermined", "score": 0.5 if risk["percent"] >= 30 else 0.2, "matched": []}
+    # these inputs say how suspicious the site is, not what kind it is, so they only support an existing suggestion
+    age, support = facts.get("domain.age_days"), 0
+    for source, finding, hit in (("Domain age", f"{age} days" if age is not None else "not available", age is not None and age < 90),
+                                 ("Look-alike check", str(facts.get("domain.lookalike_brand") or "no match"), bool(facts.get("domain.lookalike"))),
+                                 ("Blacklists and threat feeds", str(facts.get("blacklist.status") or "no lists loaded"),
+                                  facts.get("blacklist.status") in ("Confirmed Blacklisted", "Reported", "Suspected")),
+                                 ("Shared infrastructure", f"{facts.get('infra.suspicious_neighbours') or 0} suspicious neighbour(s)", bool(facts.get("infra.suspicious_neighbours")))):
+        support += hit
+        note(source, finding, "supports a fraud type" if hit else "no effect")
+    conf = min(0.9, 0.35 + 0.12 * wt["score"] + (0.03 * support if wt["id"] not in ("benign", "undetermined") else 0))
     rec = {"source": "rules", "website_type": wt["id"], "website_type_name": wt["name"], "fraud_type": ft["id"], "fraud_type_name": ft["name"],
-           "matched": wt.get("matched", []), "fraud_matched": ft.get("matched", []), "confidence": round(conf, 2)}
-    if llm_out and not llm_out.get("rejected"):
-        names = {c["id"]: c["name"] for c in cats["website_types"]}
-        fnames = {c["id"]: c["name"] for c in cats["fraud_types"]}
-        agree = llm_out["website_type"] == wt["id"]
-        rec = {**rec, "source": "local LLM (rules shown for comparison)", "rules_website_type": wt["id"],
-               "website_type": llm_out["website_type"], "website_type_name": names[llm_out["website_type"]],
-               "fraud_type": llm_out["fraud_type"], "fraud_type_name": fnames[llm_out["fraud_type"]],
-               "llm_reason": llm_out.get("reason"), "confidence": round(min(0.95, (llm_out["confidence"] + conf) / 2 + (0.1 if agree else -0.1)), 2)}
+           "matched": wt.get("matched", []), "fraud_matched": ft.get("matched", []), "confidence": round(conf, 2), "considered": considered}
+    if llm_out and llm_out["status"] != "off":                       # beside the rules' answer, never instead of it
+        listed = {"website_type": names, "fraud_type": {c["id"]: c["name"] for c in cats["fraud_types"]}}
+        rec["model"] = {**llm_out, **{f"{k}_name": n[llm_out[k]] for k, n in listed.items() if llm_out.get(k) in n}}
+        rec["differs"] = [k for k in listed if llm_out.get(k) and llm_out[k] != rec[k]]
     return rec

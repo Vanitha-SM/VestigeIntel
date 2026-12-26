@@ -22,7 +22,7 @@ config/                    ALL tunable behaviour (YAML, editable in Admin > Conf
   payment_flags.yaml       the 16 payment red flags
   categories.yaml          website types + fraud types (keywords, signals)
   known_legit.yaml         helplines, platform domains, UPI PSP handles, gateways, CDN ranges, protected brands
-  notice_templates.yaml    draft notice wording (placeholder for the Legal Section)
+  notice_templates.yaml    draft notice wording, pending legal review; one neutral opening for every type
 vestige/
   ingest.py                XLSX/CSV parsing, header detection, NCRP column aliases
   normalize.py             de-obfuscation (hxxp, [.], (dot), (at)) with source-offset mapping
@@ -49,8 +49,8 @@ vestige/
   auth.py                  accounts, PBKDF2, sessions, permissions
   api.py                   FastAPI routes; serves web/
   synth.py                 synthetic complaint generator (demo + benchmark)
-web/                       no-build UI (index.html, app.js, styles.css)
-mock_sites/server.py       fictional replica sites for the offline demo
+web/                       no-build UI (index.html, app.js, ui.js, graph.js, styles.css; design rules in DESIGN.md)
+mock_sites/server.py       fictional replica sites for the offline demo (steps and timings: docs/DEMO.md)
 sample_data/               make_sample.py -> ncrp_sample.xlsx, intel_seed.json, intel_fixtures.json
 bench/evaluate.py          benchmark vs baselines + ablations
 bench/questions.py         officer-question order vs random (dev and held-out seeds)
@@ -64,7 +64,7 @@ tests/                     pytest
 |---|---|
 | Add a website red flag | `scoring.yaml` → `rules:` add `{id, group, name, weight, requires, when, reason}`. Facts available: see `risk.build_facts` and `payments.analyse` (names like `page.sensitive_fields`, `domain.age_days`, `payment.crypto_only`). |
 | Change weights / risk thresholds / floors | `scoring.yaml`, `payment_flags.yaml` |
-| Add a fraud category or website type | `categories.yaml` (also add a notice template mapping in `notice_templates.yaml` if needed) |
+| Add a fraud category or website type | `categories.yaml` |
 | Add a blacklist source | UI: Intelligence → Import authorised blacklist; or `settings.yaml → threat_feeds` for URL feeds |
 | Add a known helpline / platform / PSP handle / brand | `known_legit.yaml` |
 | Tune linking | `linking.yaml` (then run `python -m bench.evaluate` to see the effect) |
@@ -78,18 +78,21 @@ narrow functions without touching the rest:
 | Function | Current implementation | Replace / extend | Training data |
 |---|---|---|---|
 | Indicator extraction from narratives | patterns + context cues (`extract.py`), optional LLM proposals grounded to the source (`llm.propose_indicators` + `extract.ground`) | add a NER model that returns `{type, value, role}` and feed it through `extract.ground` (keeps the "must exist in source" guarantee) | `indicator_labels.jsonl` (officer-rejected extractions are negatives) |
-| Website type / fraud type recommendation | keyword + signal classifier (`risk.recommend_type`), optional LLM (`llm.recommend`) | return the same dict from a classifier; keep it a *recommendation* | `website_labels.jsonl` (officer final labels) |
+| Website type / fraud type recommendation | keyword + signal classifier (`risk.recommend_type`), a fine-tuned local model shown beside it (`llm.types_for`) | point `llm.types.model` at another model after measuring it with `bench/suggestions.py`, and update `measured` | `website_labels.jsonl` (officer final labels) |
 | Linking weights | hand-set in `linking.yaml` | learn per-evidence weights from officer link decisions; write them back into `linking.yaml` | `link_labels.jsonl` |
 
+Human-written complaints are collected with `tools/dataset.py` (see `dataset/README.md`).
 Export the labels at any time: `python tools/export_training_data.py` → `data/training/`.
 Rules of the road: risk scoring stays rule-based and configurable (requirement h/j); the LLM/model only
 recommends website and fraud type; every value a model proposes must be found in the source text.
 
-### Enabling the local LLM
-1. Install Ollama, run `ollama pull llama3.1:8b` (or any instruct model; set `llm.model`).
-2. Measure it first: `python -m bench.extraction --model <name>` compares rules alone with rules plus that model.
-3. `settings.yaml → llm.enabled: true`, restart. The dashboard shows whether it is reachable.
-4. Proposed indicators not literally present in the complaint are rejected and counted on the complaint page.
+### The local model
+**Type suggestions** (`llm.types` in `settings.yaml`, on). Needs Ollama running with `vestige-types:latest`, which is built on this machine
+(see `training/README.md`) and is not in the repository. Without it the rules answer alone and the dashboard says so.
+Both answers are shown when they differ, and an officer confirms one. Its scores come from AI-generated test data only (`MODEL_TEST_PLAN.md`).
+
+**Extra indicators from complaint text** (`llm.enabled`, off). Measure a model first: `python -m bench.extraction --model <name>`. qwen3:4b,
+untrained, did not improve on the rules (`BENCHMARK.md`). Proposed values not literally present in the complaint are rejected and counted.
 
 ## 5. Going live checklist
 1. `demo_hosts.enabled: false` (or delete the block).

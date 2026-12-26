@@ -26,15 +26,15 @@ website_types:
   - {id: benign, name: Benign/legitimate website, keywords: []}
 
 fraud_types:
-  - {id: investment, name: Investment/trading fraud, keywords: [invest, trading, profit, returns, ipo, stock, share market, vip group, double, crypto trading, panam double, laabam]}
-  - {id: task_job, name: Part-time job / task fraud, keywords: [part time, part-time, task, like and earn, rating task, youtube like, prepaid task, work from home, job offer, velai, registration fee]}
-  - {id: loan, name: Loan app / loan fraud, keywords: [loan, processing fee, emi, cibil, loan app, morphed, harass]}
-  - {id: kyc_banking, name: KYC / banking impersonation, keywords: [kyc, pan update, account blocked, otp, debit card, credit card, reward points, bank manager, net banking]}
-  - {id: digital_arrest, name: Digital arrest / authority impersonation, keywords: [digital arrest, cbi, police, customs, narcotics, money laundering, arrest warrant, ed officer, video call]}
-  - {id: courier, name: Courier / parcel fraud, keywords: [courier, parcel, delivery, shipment, fedex, bluedart, customs duty, re-delivery]}
-  - {id: ecommerce, name: Online shopping fraud, keywords: [order, shopping, sale, product, cash on delivery, ordered, mobile phone offer, website la order]}
-  - {id: customer_care, name: Fake customer care, keywords: [customer care, helpline number, refund, google search number, toll free]}
-  - {id: sextortion, name: Sextortion / video call blackmail, keywords: [nude, video call, blackmail, morphed video, viral pannuven]}
-  - {id: lottery, name: Lottery / prize fraud, keywords: [lottery, prize, lucky draw, won, kbc, gift]}
-  - {id: rental, name: Rental / accommodation fraud, keywords: [rent, house owner, advance, flat, accommodation, pg, army officer rent]}
+  - {id: investment, name: Investment/trading fraud, keywords: [invest, trading, profit, returns, ipo, stock, share market, vip group, double, crypto trading, panam double, laabam, முதலீடு, பங்குச் சந்தை, டிரேடிங், லாபம், இரட்டிப்பு]}
+  - {id: task_job, name: Part-time job / task fraud, keywords: [part time, part-time, task, like and earn, rating task, youtube like, prepaid task, work from home, job offer, velai, registration fee, வேலை, டாஸ்க், சம்பாதிக்க]}
+  - {id: loan, name: Loan app / loan fraud, keywords: [loan, processing fee, emi, cibil, loan app, morphed, harass, கடன், லோன்]}
+  - {id: kyc_banking, name: KYC / banking impersonation, keywords: [kyc, pan update, account blocked, otp, debit card, credit card, reward points, bank manager, net banking, வங்கி மேலாளர், அட்டை, வங்கி kyc]}
+  - {id: digital_arrest, name: Digital arrest / authority impersonation, keywords: [digital arrest, cbi, police, customs, narcotics, money laundering, arrest warrant, ed officer, video call, டிஜிட்டல் கைது, சிறை, காவல், நீதிமன்ற, போலீஸ்]}
+  - {id: courier, name: Courier / parcel fraud, keywords: [courier, parcel, delivery, shipment, fedex, bluedart, customs duty, re-delivery, கூரியர், பார்சல்]}
+  - {id: ecommerce, name: Online shopping fraud, keywords: [order, shopping, sale, product, cash on delivery, ordered, mobile phone offer, website la order, ஷாப்பிங், ஆர்டர், பொருள்]}
+  - {id: customer_care, name: Fake customer care, keywords: [customer care, helpline number, refund, google search number, toll free, கஸ்டமர் கேர், ரீஃபண்ட், வாடிக்கையாளர் சேவை]}
+  - {id: sextortion, name: Sextortion / video call blackmail, keywords: [nude, video call, blackmail, morphed video, viral pannuven, நிர்வாண, ஆபாச, பிளாக்மெயில், அந்தரங்க]}
+  - {id: lottery, name: Lottery / prize fraud, keywords: [lottery, prize, lucky draw, won, kbc, gift, லாட்டரி, பரிசு, குலுக்கல்]}
+  - {id: rental, name: Rental / accommodation fraud, keywords: [rent, house owner, advance, flat, accommodation, pg, army officer rent, வாடகை, முன்பணம்]}
   - {id: other, name: Other cyber fraud, keywords: []}
