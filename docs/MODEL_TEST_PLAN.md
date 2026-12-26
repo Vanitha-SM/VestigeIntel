@@ -146,4 +146,4 @@ Model timings were measured on the RTX 5070 laptop with nine demo complaints per
 | Full run on 180 complaints, both tests | About 6 to 15 minutes |
 
 Waiting for the writers decides the calendar. If the workbooks return within a week, the first-look result is possible a day or two later, well before
-the finale on 29 January 2027. It isn't needed for the abstract, which already calls the model "planned".
+the finale on 29 January 2027. The abstract doesn't wait for it: it quotes the AI-generated results and says so.
