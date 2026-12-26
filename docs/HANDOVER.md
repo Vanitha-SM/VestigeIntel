@@ -22,7 +22,7 @@ config/                    ALL tunable behaviour (YAML, editable in Admin > Conf
   payment_flags.yaml       the 16 payment red flags
   categories.yaml          website types + fraud types (keywords, signals)
   known_legit.yaml         helplines, platform domains, UPI PSP handles, gateways, CDN ranges, protected brands
-  notice_templates.yaml    draft notice wording (placeholder for the Legal Section)
+  notice_templates.yaml    draft notice wording, pending legal review; one neutral opening for every type
 vestige/
   ingest.py                XLSX/CSV parsing, header detection, NCRP column aliases
   normalize.py             de-obfuscation (hxxp, [.], (dot), (at)) with source-offset mapping
@@ -64,7 +64,7 @@ tests/                     pytest
 |---|---|
 | Add a website red flag | `scoring.yaml` → `rules:` add `{id, group, name, weight, requires, when, reason}`. Facts available: see `risk.build_facts` and `payments.analyse` (names like `page.sensitive_fields`, `domain.age_days`, `payment.crypto_only`). |
 | Change weights / risk thresholds / floors | `scoring.yaml`, `payment_flags.yaml` |
-| Add a fraud category or website type | `categories.yaml` (also add a notice template mapping in `notice_templates.yaml` if needed) |
+| Add a fraud category or website type | `categories.yaml` |
 | Add a blacklist source | UI: Intelligence → Import authorised blacklist; or `settings.yaml → threat_feeds` for URL feeds |
 | Add a known helpline / platform / PSP handle / brand | `known_legit.yaml` |
 | Tune linking | `linking.yaml` (then run `python -m bench.evaluate` to see the effect) |

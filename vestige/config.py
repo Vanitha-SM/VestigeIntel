@@ -40,7 +40,7 @@ REQUIRED = {
     "payment_flags": ["levels", "flags"],
     "categories": ["website_types", "fraud_types"],
     "known_legit": [],
-    "notice_templates": ["templates", "default_template", "watermark", "header", "authority_block"],
+    "notice_templates": ["opening", "opening_status", "watermark", "header", "authority_block"],
 }
 
 

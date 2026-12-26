@@ -88,7 +88,7 @@ def test_notices_withhold_unconfirmed_and_victim_identifiers(desk):
     wid = db.run("INSERT INTO websites(url,domain,created_at) VALUES('http://bad.xyz','bad.xyz',?)", (db.now(),))
     db.run("INSERT INTO website_complaints VALUES(?, 'C0')", (wid,))
     shown = ["fraud77@ybl", "other@ybl"]
-    assert ownership.for_notice(wid, shown) == (shown, [])
+    assert ownership.for_notice(wid, shown) == ([], shown)                             # even where linking does not wait for an officer
     desk.mode("people")
     assert ownership.for_notice(wid, shown) == ([], shown)
     desk.post("/api/ownership", json={"type": "page", "value": "other@ybl", "role": "suspect", "website_id": wid})

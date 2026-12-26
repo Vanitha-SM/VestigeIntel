@@ -352,9 +352,11 @@ def review_flag(wid: int, flag_id: str, body: FlagIn, user: dict = Depends(requi
     if not rule:
         raise HTTPException(404, "unknown red flag")
     # the risk profile and the payment score both show some findings; one decision covers both
+    a = db.one("SELECT risk, payment FROM assessments WHERE website_id=? AND current=1", (wid,)) or {}
+    shown = {f["id"]: f.get("reason") for f in (db.unj(a.get("risk"), {}) or {}).get("flags", []) + ((db.unj(a.get("payment"), {}) or {}).get("score") or {}).get("flags", [])}
     for r in (r for r in rules_ if r["when"] == rule["when"]):
         db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES(?,?,?,?,?,?,?,?)",
-               ("flag", f"{wid}:{r['id']}", user["username"], db.now(), body.decision, "{}", body.remarks, ""))
+               ("flag", f"{wid}:{r['id']}", user["username"], db.now(), body.decision, db.j({"reason": shown.get(r["id"])}), body.remarks, ""))
     audit.log(user["username"], "review_flag", f"{wid}:{flag_id}", f"{body.decision} {body.remarks}")
     res = pipeline.assess(wid, user["username"])
     return {"ok": True, "risk": res["risk"]}

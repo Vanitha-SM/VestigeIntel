@@ -55,3 +55,29 @@ def test_notice_can_only_be_decided_once_and_needs_current_verification(temp_db)
     db.run(review, (str(wid), "off", db.now(), "benign", json.dumps({"website_type": "benign"})))
     with pytest.raises(ValueError, match="cannot approve"):
         notices.decide(second, "approved", "off")
+
+
+def test_a_notice_states_only_what_an_officer_confirmed(temp_db):
+    """Whatever the type, the opening is the same neutral sentence, and automated findings stay out of the document."""
+    import json
+    from vestige import config, db, notices
+    wid = db.run("INSERT INTO websites(url,domain,created_at) VALUES('http://n.xyz','n.xyz',?)", (db.now(),))
+    db.run("INSERT INTO website_complaints VALUES(?, 'C-7')", (wid,))
+    flags = [{"id": "D1", "name": "Domain recently registered", "reason": "registered 9 days ago"}, {"id": "D2", "name": "Registration hidden", "reason": "privacy"}]
+    pay = {"table": {"Payment Mode": "Crypto", "Gateway Domain": "gate.example", "Payment identifiers": ["x1@ybl"]}, "score": {"flags": []}}
+    db.run("INSERT INTO assessments(website_id,ts,current,risk,payment) VALUES(?,?,1,?,?)", (wid, db.now(), json.dumps({"flags": flags}), json.dumps(pay)))
+    db.run("INSERT INTO domain_intel(domain,ts,data) VALUES('n.xyz',?,?)", (db.now(), json.dumps({"summary": {"registrar": "Reg-Co", "hosting_org": "Host-Co", "ip": "203.0.113.5"}})))
+    db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES('flag',?,'an',?,'confirm',?,'','')",
+           (f"{wid}:D1", db.now(), json.dumps({"reason": "registered 6 days ago"})))
+    for kind in config.load("categories")["website_types"]:
+        if kind["id"] == "benign":
+            continue
+        db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES('website',?,'an',?,'accept',?,'','')",
+               (str(wid), db.now(), json.dumps({"website_type": kind["id"]})))
+        ctx = notices._context(wid)
+        assert notices.opening(ctx) == (
+            f'This intimation concerns the URL(s) listed below, reported in complaint(s) C-7. On review, the authorised officer has recorded the following: '
+            f'website type "{kind["name"]}"; red flags: Domain recently registered. You are requested to act on the listed URL(s) under Section 79(3)(b) of the IT Act, 2000.')
+    said = json.dumps([notices.opening(ctx), notices._lines(ctx), notices._bullets(ctx)])
+    assert "registered 6 days ago" in said and "9 days" not in said                       # as the officer saw it when confirming
+    assert not any(x in said for x in ("Registration hidden", "Crypto", "gate.example", "x1@ybl", "Reg-Co", "Host-Co", "203.0.113.5"))

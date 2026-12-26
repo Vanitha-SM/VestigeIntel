@@ -21,7 +21,7 @@ The demo uses local replica sites and labelled sample domain records. Live captu
 | (l) Officer accepts, rejects or changes the result | Working | `test_l_n_o_…`, `tests/test_api.py` | |
 | (m) Related domains and infrastructure clusters | Partial | `test_m_…`; `pipeline.infrastructure_clusters` | Registrant matches depend on what registration records show, and most are private |
 | (n) Evidence record | Working | `test_d_…`, `test_l_n_o_…` | |
-| (o) Draft Section 79(3)(b) notice, DOCX and PDF | Working | `test_l_n_o_…`, `test_o_…` | Lists only flags an officer confirmed. A second officer approves; the app never sends it. Wording needs legal review |
+| (o) Draft Section 79(3)(b) notice, DOCX and PDF | Working | `test_l_n_o_…`, `test_o_…` | States only the type, flags and payment IDs an officer confirmed, plus the page address, complaint numbers and capture record; hosting and registrar lookups stay in the app. A second officer approves; the app never sends it. Wording needs legal review |
 | (p) Monitoring and alerts | Working | `test_p_…`; `monitor.py` | Automatic checks are off until `monitoring.interval_minutes` is set. The demo change is a labelled button |
 | Consolidated record (section C) | Working | `test_consolidated_record_…` | Suggested and verified types are separate columns |
 

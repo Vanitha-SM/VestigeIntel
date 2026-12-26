@@ -2,7 +2,7 @@
 
 The rules (and later a model) only propose an owner. With `ownership.confirmation` set in settings.yaml, a detail cannot link
 complaints or appear in a notice until an officer has confirmed that it is the suspect's:
-  none    proposals are used directly, except where an officer has decided otherwise
+  none    proposals are used directly for linking, except where an officer has decided otherwise; notices still need confirmation
   people  phones, payment IDs, accounts, e-mails and social handles need confirmation; website domains do not
   all     domains need it too
 Decisions are kept apart from the extracted details, so processing a complaint again does not lose them.
@@ -90,10 +90,13 @@ def queue(limit: int = 200) -> dict:
 
 
 def for_notice(website_id: int, identifiers: list[str]) -> tuple[list[str], list[str]]:
-    """(confirmed as the suspect's, withheld). A value confirmed as the victim's or as neither side's is always withheld."""
+    """(confirmed as the suspect's, withheld), whatever the linking setting: a notice never carries an unconfirmed detail.
+
+    A value confirmed as the victim's or as neither side's is always withheld.
+    """
     scopes = [f"website:{website_id}"] + [r["complaint_id"] for r in db.rows("SELECT complaint_id FROM website_complaints WHERE website_id=?", (website_id,))]
     owners: dict[str, set[str]] = {}
     for r in db.rows(f"SELECT value, role FROM ownership WHERE verified=1 AND scope IN ({','.join('?' * len(scopes))})", scopes):
         owners.setdefault(r["value"], set()).add(r["role"])
-    ok = [i for i in identifiers if not owners.get(canonical(i), set()) - {"suspect"} and (mode() == "none" or "suspect" in owners.get(canonical(i), set()))]
+    ok = [i for i in identifiers if owners.get(canonical(i)) == {"suspect"}]
     return ok, [i for i in identifiers if i not in ok]
