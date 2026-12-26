@@ -24,6 +24,11 @@ and leaves each decision to an officer.
 
 <p align="center"><sub>One suspected campaign and the reason two of its complaints are joined. Every complaint, website and payment ID in these screenshots is invented.</sub></p>
 
+## Demo Video
+
+
+https://github.com/user-attachments/assets/15907e15-567f-4d5c-a46a-e1434ae5d9ff
+
 
 ## Overview
 
