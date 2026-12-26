@@ -77,7 +77,7 @@ def test_a_notice_states_only_what_an_officer_confirmed(temp_db):
         ctx = notices._context(wid)
         assert notices.opening(ctx) == (
             f'This notice concerns the URL(s) listed below, reported in complaint(s) C-7. On review, the authorised officer has recorded the following: '
-            f'website type "{kind["name"]}"; red flags: Domain recently registered. You are requested to remove or disable access to the listed URL(s).')
+            f'website type "{kind["name"]}"; red flags: Domain recently registered. You are requested, under Section 79(3)(b) of the IT Act, 2000, to remove or disable access to the listed URL(s).')
     assert ctx["tpl"]["header"].startswith("Notice under Section 79(3)(b)") and "pending legal review" in ctx["tpl"]["opening_status"]
     said = json.dumps([notices.opening(ctx), notices._lines(ctx), notices._bullets(ctx)])
     assert "registered 6 days ago" in said and "9 days" not in said                       # as the officer saw it when confirming
