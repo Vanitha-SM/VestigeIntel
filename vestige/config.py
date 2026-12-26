@@ -30,7 +30,7 @@ def reload() -> None:
 
 
 LINKING_KEYS = {
-    "decoy": ("hold_shared_pages",),
+    "decoy": ("hold_shared_pages", "corroborating_similarity", "mixed_min_complaints", "mixed_share"),
     "method_similarity": ("min_similarity", "attach_min_campaign", "attach_min_matches"),
     "questions": ("max_script_questions", "min_phrase_complaints", "ignore_names", "likelihood"),
 }

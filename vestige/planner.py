@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import audit, capture, config, db, domain_intel, kitdna, page
-from .extract import is_hosted, registrable
+from .extract import is_hosted, on_shared_host, registrable
 from .text import Corpus
 
 PAY_LINK = re.compile(r"pay|deposit|recharge|checkout|invest|register|apply|signup|sign-up|withdraw|wallet|kyc|verify", re.I)
@@ -186,7 +186,7 @@ def run(website: dict, username: str = "system") -> dict:
     known = config.known()
     dom = website["domain"]
     official = dom in known.get("platform_domains", []) or any(dom in offs for offs in known.get("protected_brands", {}).values())
-    hosted = is_hosted(dom)
+    hosted = is_hosted(dom) or on_shared_host(dom)
     if s.get("enable_domain_lookups", True) and not official and not hosted:
         intel = domain_intel.lookup(dom, force=True)
         note("domain_lookups", "run", "RDAP, DNS, ASN and TLS for a non-whitelisted domain",

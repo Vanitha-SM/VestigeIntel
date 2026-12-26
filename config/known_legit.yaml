@@ -41,6 +41,15 @@ platform_domains:
 # as "platform/page" (t.me/handle, bit.ly/code); the platform's own domain is never treated as a suspect.
 hosted_pages: [tarang.example, t.me, telegram.me, instagram.com, facebook.com, x.com, twitter.com, youtube.com, linkedin.com, bit.ly, tinyurl.com]
 
+# Free hosts that give every customer a name under their own domain. Each name is a separate site: one blacklisted page on vercel.app
+# says nothing about the others. The host's own age, address and certificate are not used as facts about a customer's site.
+shared_hosts: [vercel.app, netlify.app, web.app, firebaseapp.com, github.io, gitlab.io, pages.dev, workers.dev, r2.dev, blogspot.com, blogspot.in,
+               wordpress.com, wixsite.com, wixstudio.com, weebly.com, weeblysite.com, myshopify.com, herokuapp.com, onrender.com, glitch.me, repl.co,
+               replit.app, replit.dev, surge.sh, 000webhostapp.com, ngrok.io, ngrok-free.app, ngrok.app, trycloudflare.com, webflow.io, framer.app,
+               framer.website, carrd.co, square.site, godaddysites.com, azurewebsites.net, cloudfront.net, fly.dev, railway.app, lovable.app,
+               infinityfreeapp.com, epizy.com, rf.gd, neocities.org, tumblr.com, strikingly.com, mystrikingly.com, yolasite.com, jimdosite.com,
+               webnode.page, bubbleapps.io, duckdns.org, mystore.in, dukaan.shop]
+
 # Webmail providers: an email on these domains is still a suspect identifier, but the DOMAIN is not.
 webmail_domains: [gmail.com, yahoo.com, outlook.com, hotmail.com, rediffmail.com, proton.me, protonmail.com, yandex.com]
 

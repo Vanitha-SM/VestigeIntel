@@ -206,6 +206,16 @@ class Linker:
                 return True
             return by_id[a].category != by_id[b].category and s < dec["different_category_similarity"]
 
+        def stories(members: set[str]) -> list[list[str]]:
+            """The different stories told by the complaints that share one identifier; a single group means one story."""
+            groups, mixed = _narrative_groups(sorted(members), clearly_different)
+            if len(groups) == 1 and len(members) >= dec["mixed_min_complaints"] and mixed >= dec["mixed_share"]:
+                by_type: dict[str, list[str]] = defaultdict(list)
+                for m in sorted(members):
+                    by_type[by_id[m].category].append(m)
+                return list(by_type.values()) if len(by_type) > 1 else [[m] for m in sorted(members)]
+            return groups
+
         def describe(etype: str, val: str, groups: list[list[str]]) -> dict:
             key = f"{etype}:{val}"
             return {
@@ -227,7 +237,7 @@ class Linker:
             if (etype, val) in prov and len(sources) <= 1:
                 continue  # every complaint reached this attribute through the same domain: nothing new to flag
             key = f"{etype}:{val}"
-            groups = _narrative_groups(sorted(members), clearly_different)
+            groups = stories(members)
             if len(groups) >= 2:
                 flagged[key] = describe(etype, val, groups)
 
@@ -238,7 +248,7 @@ class Linker:
                 members = index[("kit", v)]
                 if len(members) < dec["min_complaints"] or len(set().union(*prov[("kit", v)].values())) < 2:
                     continue
-                groups = _narrative_groups(sorted(members), clearly_different)
+                groups = stories(members)
                 if len(groups) >= 2:
                     shared_pages[v] = groups
 
@@ -433,7 +443,9 @@ def _noisy_or(ws) -> float:
     return 1 - p
 
 
-def _narrative_groups(members: list[str], clearly_different) -> list[list[str]]:
+def _narrative_groups(members: list[str], clearly_different: Callable[[str, str], bool]) -> tuple[list[list[str]], float]:
+    """(groups connected by pairs that are not clearly different, share of all pairs that are clearly different)"""
+    different = 0
     parent = {m: m for m in members}
 
     def find(x):
@@ -444,12 +456,14 @@ def _narrative_groups(members: list[str], clearly_different) -> list[list[str]]:
 
     for i in range(len(members)):
         for j in range(i + 1, len(members)):
-            if not clearly_different(members[i], members[j]):
+            if clearly_different(members[i], members[j]):
+                different += 1
+            else:
                 parent[find(members[i])] = find(members[j])
     groups = defaultdict(list)
     for m in members:
         groups[find(m)].append(m)
-    return list(groups.values())
+    return list(groups.values()), different / max(1, len(members) * (len(members) - 1) // 2)
 
 
 def _components(nodes: list[str], edges: list[tuple[str, str]]) -> list[list[str]]:

@@ -109,14 +109,24 @@ def is_hosted(key: str) -> bool:
     return "/" in (key or "") and "://" not in key
 
 
+def _shared_hosts() -> list[str]:
+    return config.known().get("shared_hosts") or []
+
+
+def on_shared_host(domain: str) -> bool:
+    """True for a customer's site under a free host ("name.vercel.app"), whose registration and server belong to the host."""
+    return ".".join((domain or "").split(".")[-2:]) in _shared_hosts()
+
+
 def registrable(host: str) -> str:
+    """The part of a host name that one owner controls: the registered domain, or the customer's name under a free host."""
     if is_hosted(host):
         return host.lower()
     host = (host or "").lower().strip(".").split(":")[0]
     if host.startswith("www."):
         host = host[4:]
     parts = host.split(".")
-    if len(parts) >= 3 and ".".join(parts[-2:]) in SECOND_LEVEL:
+    if len(parts) >= 3 and (".".join(parts[-2:]) in SECOND_LEVEL or ".".join(parts[-2:]) in _shared_hosts()):
         return ".".join(parts[-3:])
     return ".".join(parts[-2:]) if len(parts) >= 2 else host
 

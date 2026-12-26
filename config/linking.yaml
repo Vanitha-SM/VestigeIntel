@@ -60,10 +60,15 @@ decoy:
   # It is NOT down-weighted. A link that rests ONLY on a flagged identifier merges campaigns only when
   # corroborated: its endpoints are already joined by other evidence, or their narratives share the same
   # script (similarity >= corroborating_similarity). Otherwise it is held as a pending-review bridge.
+  # The bar is high because among many complaints some unrelated pairs always sound alike by chance.
   min_complaints: 3
   clearly_different_similarity: 0.12    # masked-narrative cosine below this = clearly different
   different_category_similarity: 0.22   # if fraud categories differ, cosine below this = clearly different
-  corroborating_similarity: 0.5
+  corroborating_similarity: 0.8
+  # In a large group every story ends up connected to every other through some in-between complaint, so "separate groups" stops
+  # working. With at least this many complaints, the identifier is also flagged when this share of all pairs is clearly different.
+  mixed_min_complaints: 12
+  mixed_share: 0.65
   # The same rule for page layouts: a fingerprint reached through two or more websites by complaints with clearly different
   # narratives may be a ready-made page. It is flagged, and links resting only on it are held. Measured in docs/BENCHMARK.md.
   hold_shared_pages: true
