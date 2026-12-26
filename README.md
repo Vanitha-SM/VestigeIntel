@@ -24,8 +24,6 @@ and leaves each decision to an officer.
 
 <p align="center"><sub>One suspected campaign and the reason two of its complaints are joined. Every complaint, website and payment ID in these screenshots is invented.</sub></p>
 
-> [!NOTE]
-> Vestige Intel is a working prototype, built for the TN Police Hackathon 2026 problem statement *Agentic AI for Cyber Patrolling & Digital Intelligence*. It has been tested on invented and computer-generated data only, never on real complaints. See [Current limitations](#current-limitations).
 
 ## Overview
 
@@ -307,15 +305,6 @@ Repeat the linking figures with `python -m bench.evaluate` and `python -m bench.
 
 The app makes no claim of forensic certification or legal compliance, and it does not produce the Section 63(4) BSA certificate.
 
-## Current limitations
-
-- **No real data yet.** No real complaints, human-written complaints or officer trials have been used.
-- **Live websites are untested.** Capture has run only on local replicas and a local test server. Social platforms often demand a sign-in, which is recorded as the reason a page was not read.
-- **The model file is not included.** You must train and build it yourself, and hostile text can still influence it. It only suggests.
-- **Tamil support is partial.** Web addresses, numbers and payment IDs are read, but the phrase rules for Tamil are weak, and no native speaker has checked the Tamil training text.
-- **Notice wording is a placeholder** until a legal team approves it.
-- **One desk at a time.** SQLite and a single background worker suit one computer, not several stations.
-
 ## Roadmap
 
 | Stage | Item |
@@ -338,11 +327,7 @@ The app makes no claim of forensic certification or legal compliance, and it doe
 | [Comparison](docs/COMPARISON.md) | Ideas taken from three earlier projects, and what changed |
 | [Product](PRODUCT.md) and [design system](DESIGN.md) | Who it is for and how the interface works |
 
-## Contributing and license
-
-This is a hackathon team project with no public contribution process yet. Team members should start with the [handover guide](docs/HANDOVER.md).
-
-**No license has been chosen**, so no permission to reuse the code is given.
+, so no permission to reuse the code is given.
 
 ## Acknowledgements
 
