@@ -41,7 +41,7 @@ REQUIRED = {
     "payment_flags": ["levels", "flags"],
     "categories": ["website_types", "fraud_types"],
     "known_legit": [],
-    "notice_templates": ["opening", "opening_status", "watermark", "header", "authority_block"],
+    "notice_templates": ["opening", "opening_status", "watermark", "header", "authority_block", "type_grounds"],
 }
 
 
@@ -98,6 +98,10 @@ def validate(name: str, parsed: dict) -> None:
                 re.compile(p)
             except (re.error, TypeError) as e:
                 raise ValueError(f"llm.types.instruction_patterns: {p!r}: {e}")
+    if name == "notice_templates":
+        grounds = parsed["type_grounds"]
+        if not isinstance(grounds, dict) or not all(isinstance(v, str) and v.strip() for v in grounds.values()):
+            raise ValueError("type_grounds must give one sentence for each website type id")
     if name == "categories":
         for kind in ("website_types", "fraud_types"):
             for c in parsed[kind]:
