@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#161616">
 <title>Vestige Intel</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23161616'/%3E%3Cpath d='M8 9l8 14 8-14' fill='none' stroke='%23fff' stroke-width='6'/%3E%3Cpath d='M8 9l8 14 8-14' fill='none' stroke='%23161616' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=0.3.4">
+<link rel="stylesheet" href="styles.css?v=0.3.5">
 </head>
 <body>
 <a class="skip" href="#view" id="skip">Skip to content</a>
@@ -24,7 +24,7 @@
     <label for="lp">Password</label><span class="with-btn"><input id="lp" name="password" type="password" autocomplete="current-password" required><button type="button" class="quiet" id="showPw" aria-pressed="false" aria-controls="lp">Show</button></span>
     <p id="loginErr" class="err" role="alert"></p>
     <button class="primary" type="submit">Sign in</button>
-    <p class="muted">First time on this computer? The passwords are in <code>initial_credentials.txt</code>, in the data folder. Every sign-in is recorded.</p>
+    <p class="muted">Every sign-in is recorded in the audit trail.</p>
   </form>
 </div>
 
@@ -71,11 +71,11 @@
   </form>
 </dialog>
 <dialog id="find" class="finder" aria-label="Find">
-  <div class="finder-in"><span class="find-i"></span><input id="findText" type="search" autocomplete="off" spellcheck="false" aria-label="Find a complaint, website or campaign" placeholder="Number, address, fraud type or district…"><button type="button" class="quiet icon-btn" id="findClose" aria-label="Close"></button></div>
+  <div class="finder-in"><span class="find-i"></span><input id="findText" type="search" autocomplete="off" spellcheck="false" aria-label="Find a complaint, website or campaign"><button type="button" class="quiet icon-btn" id="findClose" aria-label="Close"></button></div>
   <div id="findOut" class="finder-out" aria-live="polite"></div>
 </dialog>
-<script src="ui.js?v=0.3.4"></script>
-<script src="graph.js?v=0.3.4"></script>
-<script src="app.js?v=0.3.4"></script>
+<script src="ui.js?v=0.3.5"></script>
+<script src="graph.js?v=0.3.5"></script>
+<script src="app.js?v=0.3.5"></script>
 </body>
 </html>
