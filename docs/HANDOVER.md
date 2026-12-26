@@ -4,7 +4,7 @@ This is for whoever continues the project. It assumes Python knowledge, nothing 
 
 ## 1. Run it
 ```
-.\setup.ps1                 # or ./setup.sh
+.\setup.ps1                 # or: bash setup.sh
 .venv\Scripts\python.exe run.py
 ```
 `run.py` creates the database and accounts (`data/initial_credentials.txt`), starts the offline replica
