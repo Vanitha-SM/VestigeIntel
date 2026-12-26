@@ -77,13 +77,8 @@ Taken from the running application with its built-in demo data.
 **Notices.** A second person approves or rejects each draft. The system never sends one.
 
 ## Architecture
-<img width="1698" height="2288" alt="image" src="https://github.com/user-attachments/assets/ee94c54c-59a3-4c4a-8ddc-3613e85edb12" />
 
-<img width="924" height="1798" alt="image" src="https://github.com/user-attachments/assets/cf3211cc-2257-49e2-a63a-fe46da63ee52" />
-
-<img width="3298" height="1530" alt="image" src="https://github.com/user-attachments/assets/a5e43945-f314-41a6-a65f-47fe81bbfdc8" />
-<img width="3180" height="752" alt="image" src="https://github.com/user-attachments/assets/d9ab0028-aeb8-4e26-a17d-e2216903c58e" />
-
+<img width="1275" height="1234" alt="f0f53adf-c39b-4f4d-9cd3-f93e456bd5a2" src="https://github.com/user-attachments/assets/283faeab-475a-4320-9c48-3917e2b0b26f" />
 
 ## Investigation workflow
 
