@@ -13,3 +13,27 @@ opening: >-
   This notice concerns the URL(s) listed below, reported in complaint(s) {complaints}. On review, the authorised officer has
   recorded the following: {findings}. You are requested, under Section 79(3)(b) of
   the IT Act, 2000, to remove or disable access to the listed URL(s).
+# One sentence for each website type (the ids in categories.yaml), printed after the opening. DRAFT WORDING, PENDING LEGAL REVIEW.
+# Each sentence says what the type MEANS, because the type is all the officer confirmed. Do not write here what a particular website did:
+# facts about the website come only from the red flags an officer confirmed. A type without a sentence prints none.
+type_grounds:
+  phishing: "A phishing website presents itself as a trusted service in order to obtain passwords, OTPs, card details or other credentials."
+  fake_gov: "A fake government website presents itself as a government department or authority that does not operate it."
+  fake_bank: "A fake banking or financial website presents itself as a bank or financial institution that does not operate it."
+  fake_investment: "A fake investment or trading website invites the public to deposit money for trading or returns that are not genuine."
+  fake_loan: "A fake loan website offers loans that are not genuine in order to collect fees or personal data."
+  fake_job: "A fake job or recruitment website offers work or paid tasks that are not genuine in order to collect money or personal data."
+  fake_ecommerce: "A fake shopping website takes orders and payment for goods it does not intend to supply."
+  fake_support: "A fake customer-care website presents itself as the support desk of an organisation that does not operate it."
+  fake_service: "A fake service-provider website presents itself as a utility, courier or other service provider that does not operate it."
+  fake_social_login: "A fake social media login page imitates the sign-in page of a social media platform in order to obtain account credentials."
+  malware: "A malicious download website distributes software intended to harm a device or take data from it."
+  gambling: "A gambling or betting website offers wagering on games or events to the public."
+  crypto_scam: "A virtual-asset scam website invites the public to transfer cryptocurrency or other virtual assets by deception."
+  fraud_payment: "A fraudulent payment website collects payments by deception about who receives them or what they are for."
+  impersonation: "An impersonation website presents itself as a person, brand or organisation that does not operate it."
+  scam_landing: "A scam landing page draws visitors in with a false offer or claim and leads them to a fraud."
+  illegal_content: "This type covers a website whose content is itself prohibited by law. The provision concerned is to be stated by the Legal Section."
+  fake_website: "A fake website presents an identity or a business that is not genuine."
+  other_fraud: "This type covers a website used in a cyber fraud that does not fall under the other types."
+  undetermined: "The officer recorded the website as suspicious without settling on a type. The reasons are the officer's remarks and the confirmed red flags, if any."

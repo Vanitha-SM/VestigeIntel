@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import config, db
 from .capture import tls_info
-from .extract import is_hosted, registrable
+from .extract import is_hosted, on_shared_host, registrable
 
 FIXTURES = config.ROOT / "sample_data" / "intel_fixtures.json"
 PRIVACY = ("redacted", "privacy", "proxy", "whoisguard", "withheld", "data protected", "not disclosed", "domains by proxy")
@@ -143,7 +143,7 @@ def _asn(ip: str) -> dict:
 
 def lookup(domain: str, force: bool = False) -> dict:
     d = registrable(domain)
-    if is_hosted(d):
+    if is_hosted(d) or on_shared_host(d):
         return {"domain": d, "note": "page on a shared platform; registration and hosting belong to the platform", "summary": {},
                 "_source": "not applicable", "_ts": db.now()}
     cached = db.one("SELECT * FROM domain_intel WHERE domain=?", (d,))

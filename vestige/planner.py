@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import audit, capture, config, db, domain_intel, kitdna, page
-from .extract import is_hosted, registrable
+from .extract import is_hosted, on_shared_host, registrable
 from .text import Corpus
 
 PAY_LINK = re.compile(r"pay|deposit|recharge|checkout|invest|register|apply|signup|sign-up|withdraw|wallet|kyc|verify", re.I)
@@ -40,14 +40,15 @@ def _one_capture(url: str, profile: str) -> dict:
     r["mode"], r["fetch_url"] = mode, fetch_url
     html = r["body"].decode("utf-8", "replace") if r.get("body") else ""
     if not r["failure"]:
-        b = capture.browser_capture(r["final_url"] or fetch_url, mode, profile)
+        b = capture.browser_capture(r["final_url"] or fetch_url, mode, profile, any(h.get("certificate") for h in r["chain"]))
         r["browser"] = b
         if not b.get("error"):
             html = b.get("html") or html
             if b.get("final_url") and b["final_url"] != r["final_url"]:
                 r["chain"].append({"url": b["final_url"], "status": b.get("status"), "client_side": True})
                 r["final_url"] = b["final_url"]
-        key = capture.classify_body(r["status"], html)
+        host = registrable(urlsplit(r["final_url"] or fetch_url).hostname or "")
+        key = capture.classify_body(r["status"], html, platform=host in config.known().get("platform_domains", []))
         r["failure"] = key
     r["html"] = html
     return r
@@ -83,6 +84,8 @@ def run(website: dict, username: str = "system") -> dict:
     cid = db.run("INSERT INTO captures(website_id,ts,mode,profile,requested_url) VALUES(?,?,?,?,?)", (wid, db.now(), r["mode"], "desktop", url))
     note("primary_capture", "run", "every URL gets a read-only capture",
          f"{capture.FAILURES.get(r['failure'], 'ok') if r['failure'] else 'HTTP ' + str(r['status'])} via {r['mode']}")
+    if bad := next((h for h in r["chain"] if h.get("certificate")), None):
+        note("certificate", "run", "the site's certificate cannot be trusted; the page was read anyway and nothing was sent", f"{bad['certificate']}: {urlsplit(bad['url']).hostname}")
     analysis = None
     html_path = html_sha = shot_path = shot_sha = None
     if r.get("html"):
@@ -186,7 +189,7 @@ def run(website: dict, username: str = "system") -> dict:
     known = config.known()
     dom = website["domain"]
     official = dom in known.get("platform_domains", []) or any(dom in offs for offs in known.get("protected_brands", {}).values())
-    hosted = is_hosted(dom)
+    hosted = is_hosted(dom) or on_shared_host(dom)
     if s.get("enable_domain_lookups", True) and not official and not hosted:
         intel = domain_intel.lookup(dom, force=True)
         note("domain_lookups", "run", "RDAP, DNS, ASN and TLS for a non-whitelisted domain",

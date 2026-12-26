@@ -3,8 +3,8 @@
     python -m bench.shared_pages
 
 The rule, the data and the measures below were written and committed before the first run and were not adjusted afterwards. The seeds were not used
-by any earlier benchmark. The app has used the rule since (decoy.hold_shared_pages), and this script now calls the app's own code; it gives the
-same figures as the experiment did.
+by any earlier benchmark. The app has used the rule since (decoy.hold_shared_pages), and this script calls the app's own code. Two other limits
+changed on 26 December 2026 after an outside review; the script keeps the earlier values (AS_MEASURED), so it still gives the experiment's figures.
 
 THE HOLD RULE is the one the app already applies to shared phones and websites, with the same thresholds from config/linking.yaml:
   1. A page fingerprint is flagged when at least decoy.min_complaints complaints reach it, through at least two different websites, and those
@@ -48,9 +48,12 @@ BIG, BIG_SIZE, BIG_SITES = "OP-LARGE", 120, 8
 STOCK_PAGE = hashlib.sha256(b"ready-made page").hexdigest()[:16]
 
 
-def without_safeguard() -> Linker:
+AS_MEASURED = {"corroborating_similarity": 0.5, "mixed_share": 1.01}      # 1.01: the test for large mixed groups did not exist yet
+
+
+def linker_as_measured(hold: bool) -> Linker:
     cfg = copy.deepcopy(config.load("linking"))
-    cfg["decoy"]["hold_shared_pages"] = False
+    cfg["decoy"].update(AS_MEASURED, hold_shared_pages=hold)
     return Linker(cfg)
 
 
@@ -129,7 +132,7 @@ def run_seed(seed: int) -> list[dict]:
             pages = pages_of(data["sites"], seed, share)
             own = {p for d, s in data["sites"].items() if s["operation"] == BIG for p in pages[d]} - {STOCK_PAGE}
             paged = with_pages(items, pages)
-            for name, linker in (("without", without_safeguard()), ("with", Linker())):
+            for name, linker in (("without", linker_as_measured(False)), ("with", linker_as_measured(True))):
                 for when, m in measure(linker, data, paged, own).items():
                     if name == "with" or when == "first":
                         rows.append({"seed": seed, "story": story, "share": share, "safeguard": name if when == "first" else "with, reviewed", **m})

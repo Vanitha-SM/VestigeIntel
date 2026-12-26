@@ -41,8 +41,23 @@ platform_domains:
 # as "platform/page" (t.me/handle, bit.ly/code); the platform's own domain is never treated as a suspect.
 hosted_pages: [tarang.example, t.me, telegram.me, instagram.com, facebook.com, x.com, twitter.com, youtube.com, linkedin.com, bit.ly, tinyurl.com]
 
+# Free hosts that give every customer a name under their own domain. Each name is a separate site: one blacklisted page on vercel.app
+# says nothing about the others. The host's own age, address and certificate are not used as facts about a customer's site.
+shared_hosts: [vercel.app, netlify.app, web.app, firebaseapp.com, github.io, gitlab.io, pages.dev, workers.dev, r2.dev, blogspot.com, blogspot.in,
+               wordpress.com, wixsite.com, wixstudio.com, weebly.com, weeblysite.com, myshopify.com, herokuapp.com, onrender.com, glitch.me, repl.co,
+               replit.app, replit.dev, surge.sh, 000webhostapp.com, ngrok.io, ngrok-free.app, ngrok.app, trycloudflare.com, webflow.io, framer.app,
+               framer.website, carrd.co, square.site, godaddysites.com, azurewebsites.net, cloudfront.net, fly.dev, railway.app, lovable.app,
+               infinityfreeapp.com, epizy.com, rf.gd, neocities.org, tumblr.com, strikingly.com, mystrikingly.com, yolasite.com, jimdosite.com,
+               webnode.page, bubbleapps.io, duckdns.org, mystore.in, dukaan.shop]
+
 # Webmail providers: an email on these domains is still a suspect identifier, but the DOMAIN is not.
 webmail_domains: [gmail.com, yahoo.com, outlook.com, hotmail.com, rediffmail.com, proton.me, protonmail.com, yandex.com]
+
+# Plain words that people type right before a missing space ("lost my money.in total"). With an ending that is also an everyday
+# word, such as .in or .me, they are not read as a website unless words like "site" or "visited" come just before.
+everyday_words: [money, amount, account, bank, rupees, payment, number, call, message, group, mobile, phone, loan, job, work, profit, refund,
+                 police, time, day, today, yesterday, they, them, him, her, it, this, that, there, then, later, lost, paid, sent, received, blocked,
+                 closed, complaint, link, site, website, app, id, otp, card, order, parcel, details, person, me, us, also, back, again, done]
 
 # Recognised UPI PSP handles (suffix after @). Used to tell UPI IDs from emails.
 upi_handles: [ybl, ibl, axl, okaxis, okhdfcbank, okicici, oksbi, paytm, ptyes, ptaxis, pthdfc, ptsbi, apl, yapl, upi, sbi, icici, hdfcbank, axisbank, kotak, idfcfirst, indus, federal, boi, pnb, cnrb, barodampay, unionbank, jupiteraxis, fbl, freecharge, ikwik, mbk, airtel, jio, slice, naviaxis, superyes, abfspay, waicici, wahdfcbank, wasbi, axisb]
@@ -87,6 +102,11 @@ cdn_ip_prefixes:     # simple prefix match on dotted IPv4
 cdn_ns_suffixes: [ns.cloudflare.com, domaincontrol.com, registrar-servers.com, awsdns, googledomains.com, hostinger.com, dns-parking.com, nsone.net]
 
 # Brands that look-alike detection protects (label -> official domains)
+# Names under these endings are given only to government bodies and banks, so a page there is not posing as one.
+restricted_suffixes: [gov.in, nic.in, bank.in]
+# Official sites of banks that are not in protected_brands below.
+official_sites: [kotak.com, canarabank.com, indianbank.in, pnbindia.in, netpnb.com, bankofbaroda.in, bobibanking.com]
+
 protected_brands:
   sbi: [sbi.co.in, onlinesbi.sbi]
   hdfcbank: [hdfcbank.com]

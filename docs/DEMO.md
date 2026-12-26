@@ -53,3 +53,11 @@ Police, Zuvano.
   real brands (look-alike domain and false identity), because invented brands are not on the protected list. The shop page also lost two page-content flags (C2, C10), and the QuickProfit deposit page gained one (C1).
 * **Type suggestions:** the rules changed nowhere. The model changed on one site: the refund portal went from "Fake government website" to "Fake customer-care/support website", so it
   now differs from the rules.
+
+## What changed with the fixes after the outside review (26 December 2026, later)
+The settings were chosen on separate made-up pages, not on these replicas (see "Risk score on made-up pages" in BENCHMARK.md).
+
+* **Risk levels:** Critical 6 → 13, High 10 → 3, Medium 0 → 1, Low 5 → 2, Not assessed 0 → 2. No site needs a fixed minimum to reach its level any more. The shared portal is still Low (26.4%).
+* **Not assessed:** the expired domain and the site that was never captured used to show Low.
+* **If you say one thing about the score:** each red flag adds to it, and nothing the site did *not* do takes anything away.
+* Scores in an existing database are the old ones until they are calculated again: Administration, open the scoring settings and save them (no change needed).

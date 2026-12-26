@@ -30,18 +30,18 @@ def reload() -> None:
 
 
 LINKING_KEYS = {
-    "decoy": ("hold_shared_pages",),
+    "decoy": ("hold_shared_pages", "corroborating_similarity", "mixed_min_complaints", "mixed_share"),
     "method_similarity": ("min_similarity", "attach_min_campaign", "attach_min_matches"),
     "questions": ("max_script_questions", "min_phrase_complaints", "ignore_names", "likelihood"),
 }
 REQUIRED = {
     "settings": ["app", "network", "planner", "roles"],
     "linking": ["tiers", "evidence", "specificity", "method_similarity", "decoy", "questions"],
-    "scoring": ["groups", "levels", "rules"],
-    "payment_flags": ["levels", "flags"],
+    "scoring": ["groups", "levels", "low_needs", "rules"],
+    "payment_flags": ["levels", "full", "flags"],
     "categories": ["website_types", "fraud_types"],
     "known_legit": [],
-    "notice_templates": ["opening", "opening_status", "watermark", "header", "authority_block"],
+    "notice_templates": ["opening", "opening_status", "watermark", "header", "authority_block", "type_grounds"],
 }
 
 
@@ -85,8 +85,13 @@ def validate(name: str, parsed: dict) -> None:
                 rules.validate_condition(r["when"])
             except ValueError as e:
                 raise ValueError(f"rule {r['id']}: {e}")
+    if name == "payment_flags" and not (isinstance(parsed["full"], (int, float)) and parsed["full"] > 0):
+        raise ValueError("full must be a number above 0")
     if name == "scoring":
         from . import rules
+        for g, x in parsed["groups"].items():
+            if not isinstance(x, dict) or not all(isinstance(x.get(k), (int, float)) for k in ("most", "full")) or not 0 < x["most"] <= 1 or x["full"] <= 0:
+                raise ValueError(f"group {g} needs most (above 0, at most 1) and full (above 0)")
         for fl in parsed.get("floors", []) or []:
             try:
                 rules.validate_condition(fl["when"])
@@ -98,6 +103,10 @@ def validate(name: str, parsed: dict) -> None:
                 re.compile(p)
             except (re.error, TypeError) as e:
                 raise ValueError(f"llm.types.instruction_patterns: {p!r}: {e}")
+    if name == "notice_templates":
+        grounds = parsed["type_grounds"]
+        if not isinstance(grounds, dict) or not all(isinstance(v, str) and v.strip() for v in grounds.values()):
+            raise ValueError("type_grounds must give one sentence for each website type id")
     if name == "categories":
         for kind in ("website_types", "fraud_types"):
             for c in parsed[kind]:

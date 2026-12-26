@@ -37,7 +37,23 @@ def ensure_initial_users() -> list[tuple[str, str, str]] | None:
     return created
 
 
+class Locked(Exception):
+    pass
+
+
+def _locked(username: str) -> bool:
+    """Too many wrong passwords in a row for this name, counted from the audit log. The same for names that do not exist, so it reveals nothing."""
+    app = config.settings()["app"]
+    since = (datetime.now(timezone.utc) - timedelta(minutes=int(app.get("lock_minutes", 15)))).isoformat()
+    last = db.one("SELECT MAX(id) n FROM audit WHERE username=? AND action='login'", (username,))["n"] or 0
+    n = db.one("SELECT COUNT(*) n FROM audit WHERE username=? AND action='login_failed' AND ts>? AND id>?", (username, since, last))["n"]
+    return n >= int(app.get("max_failed_logins", 5))
+
+
 def login(username: str, password: str) -> str | None:
+    if _locked(username or "?"):
+        audit.log(username or "?", "login_refused", "", "too many wrong passwords")
+        raise Locked(f"Too many wrong passwords. Try again in {int(config.settings()['app'].get('lock_minutes', 15))} minutes.")
     u = db.one("SELECT * FROM users WHERE username=? AND active=1", (username,))
     if not u or not hmac.compare_digest(u["pw_hash"], _hash(password, u["salt"])):
         audit.log(username or "?", "login_failed", "", "")

@@ -15,7 +15,14 @@ from .normalize import normalise, span_to_source, canonical
 TLDS = ("com|in|net|org|co|xyz|top|site|online|shop|store|info|live|app|vip|club|click|io|me|biz|cc|ly|"
         "pro|win|bet|cash|money|finance|tech|space|website|fun|icu|buzz|link|today|world|life|trade|"
         "loan|work|jobs|ltd|asia|us|uk|ru|cn|tk|ml|ga|cf|gq|pw|su|ws|to|gg|ai|dev|cloud|group|digital|"
-        "services|support|help|news|email|biz|mobi|tv|best|rest|sbs|cfd|bond|homes|lat|quest")
+        "services|support|help|news|email|biz|mobi|tv|best|rest|sbs|cfd|bond|homes|lat|quest|"
+        "cyou|monster|boats|beauty|autos|yachts|lol|pics|bid|stream|download|review|racing|webcam|cam|"
+        "ink|wiki|press|host|agency|center|company|solutions|systems|network|media|studio|zone|market|markets|trading|"
+        "capital|fund|credit|exchange|investments|loans|insure|casino|games|gold|ltda|xin|eu|ph|vn|sg|ae|pk|lk|np|hk")
+# endings that are also everyday words: "lost my money.in total" is a missing space, not a website
+WORD_TLDS = {"in", "me", "to", "us", "live", "today", "work", "life", "help", "support", "news", "cash", "money", "group", "link", "best", "win",
+             "world", "space", "rest", "credit", "review", "company", "market", "online"}
+WEB_CUE = re.compile(r"(?:web\s?site|site|link|url|domain|web\s?page|visit(?:ed)?|open(?:ed)?|click(?:ed)?|log(?:ged)? ?in(?:to)?|www|portal|browser)\W{0,6}(?:\w+\W+){0,2}$", re.I)
 SECOND_LEVEL = {"co.in", "gov.in", "org.in", "net.in", "ac.in", "nic.in", "res.in", "firm.in", "gen.in",
                 "ind.in", "co.uk", "org.uk", "com.au", "co.za", "com.br", "com.sg"}
 
@@ -31,6 +38,11 @@ RE_BARE_SOCIAL = re.compile(r"(?<![\w@./-])(?:m\.)?(?:t\.me|telegram\.me|wa\.me|
                             r"x\.com|twitter\.com|youtube\.com|linkedin\.com)/[\w.+/@?=&-]+", re.I)
 RE_TOLLFREE = re.compile(r"(?<!\d)(1800(?:[\s-]?\d){6,7})(?!\d)")
 RE_HANDLE = re.compile(r"(?<![\w@.])@([a-z0-9_][a-z0-9_.]{2,31})\b", re.I)
+# handles written without @, only right beside the platform's name and only when they look like a handle ("_" or a digit)
+_PLATFORM = r"(telegram|insta(?:gram)?|facebook|fb)"
+_HANDLE = r"(?<![\w@./-])((?=[a-z0-9_.]*[a-z])(?=[a-z0-9_.]*[_\d])[a-z0-9_][a-z0-9_.]{2,30}[a-z0-9_])(?![\w@/-])"
+RE_NAMED_HANDLE = re.compile(r"\b" + _PLATFORM + r"\s*(?:(?:channel|group|id|handle|username|user|account|page|name|profile|was|is|called|named)\b\s*){0,3}[:=-]?\s*" + _HANDLE, re.I)
+RE_HANDLE_ON = re.compile(_HANDLE + r"\s+(?:on|in|via)\s+" + _PLATFORM + r"\b", re.I)
 RE_BTC = re.compile(r"\b(bc1[a-z0-9]{25,59}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})\b")
 RE_ETH = re.compile(r"\b0x[a-fA-F0-9]{40}\b")
 RE_TRON = re.compile(r"\bT[1-9A-HJ-NP-Za-km-z]{33}\b")
@@ -67,6 +79,13 @@ CTX = {
 }
 
 
+# cells that say there is nothing to read
+EMPTY_CELL = re.compile(r"(?:n\W?a|nil|none|null|no|not? (?:known|available|applicable|provided)|unknown|[-–—.0\s]*)", re.I)
+# words around a handle in a social media column
+SOCIAL_FILLER = re.compile(r"\b(?:telegram|tele|tg|insta(?:gram)?|ig|facebook|fb|twitter|x|youtube|linkedin|snapchat|social media|social|media|"
+                           r"id|ids|handle|username|user|name|channel|group|page|profile|account|is|on|the)\b(?![._])|[:=()\[\]-]", re.I)
+
+
 @dataclass
 class Indicator:
     type: str
@@ -90,14 +109,24 @@ def is_hosted(key: str) -> bool:
     return "/" in (key or "") and "://" not in key
 
 
+def _shared_hosts() -> list[str]:
+    return config.known().get("shared_hosts") or []
+
+
+def on_shared_host(domain: str) -> bool:
+    """True for a customer's site under a free host ("name.vercel.app"), whose registration and server belong to the host."""
+    return ".".join((domain or "").split(".")[-2:]) in _shared_hosts()
+
+
 def registrable(host: str) -> str:
+    """The part of a host name that one owner controls: the registered domain, or the customer's name under a free host."""
     if is_hosted(host):
         return host.lower()
     host = (host or "").lower().strip(".").split(":")[0]
     if host.startswith("www."):
         host = host[4:]
     parts = host.split(".")
-    if len(parts) >= 3 and ".".join(parts[-2:]) in SECOND_LEVEL:
+    if len(parts) >= 3 and (".".join(parts[-2:]) in SECOND_LEVEL or ".".join(parts[-2:]) in _shared_hosts()):
         return ".".join(parts[-3:])
     return ".".join(parts[-2:]) if len(parts) >= 2 else host
 
@@ -137,6 +166,7 @@ class Extractor:
         self.upi_handles = set(h.lower() for h in k.get("upi_handles", []))
         self.platforms = set(k.get("platform_domains", []))
         self.gateways = {d.lower(): n for d, n in (k.get("payment_gateways") or {}).items()}
+        self.everyday = {str(w).lower() for w in k.get("everyday_words", [])}
         self.helplines = set(norm_phone(h) if len(re.sub(r"\D", "", h)) >= 10 else h for h in k.get("helplines", []))
 
     # ------------------------------------------------------------------ public
@@ -193,6 +223,9 @@ class Extractor:
             dom = registrable(host)
             if dom in self.platforms:
                 continue
+            label, _, ending = host.rpartition(".")
+            if ending in WORD_TLDS and label in self.everyday and not WEB_CUE.search(clean[max(0, m.start() - 40):m.start()]):
+                continue
             add("domain", m.start(), m.end(), dom, 0.85)
             add("url", m.start(), m.end(), "http://" + host, 0.6, "bare domain; scheme assumed", claim=False)
         for m in RE_TOLLFREE.finditer(clean):
@@ -224,12 +257,77 @@ class Extractor:
                 if CTX[typ].search(ctx):
                     add(typ, m.start(), m.end(), m.group(1).lower(), 0.8, "handle with platform context")
                     break
+        for regex, platform, name in ((RE_NAMED_HANDLE, 1, 2), (RE_HANDLE_ON, 2, 1)):
+            for m in regex.finditer(clean):
+                if free(m.start(name), m.end(name)):
+                    word = m.group(platform).lower()
+                    add("telegram" if word == "telegram" else "instagram" if word.startswith("insta") else "facebook",
+                        m.start(name), m.end(name), m.group(name).lower(), 0.7, "handle written without @ beside the platform's name")
         for m in RE_APK.finditer(clean):
             add("apk", m.start(), m.end(), m.group(1).lower(), 0.8, claim=False)
         for m in RE_GIFT.finditer(clean):
             add("gift_card", m.start(), m.end(), m.group(1).lower(), 0.6, "payment requested by gift card/voucher", claim=False)
 
         self._assign_roles(text, found, complainant_values or set())
+        return _dedupe(found)
+
+    def extract_field(self, value: str, column: str, narrative: str = "") -> list[Indicator]:
+        """Read one cell of a suspect column. The column already says what the value is, so no cue words are needed around it.
+
+        A handle whose platform is not named in the cell takes the one platform the complaint text names; otherwise it is kept as
+        "social_handle" and only matches other handles without a platform.
+        """
+        found = self.extract(value, source=f"suspect_{column}")
+        if not value or EMPTY_CELL.fullmatch(value.strip()):
+            return found
+        clean, omap = normalise(value)
+
+        def add(typ: str, s: int, e: int, normalized: str, conf: float = 0.9, note: str = "", claim: bool = True) -> None:
+            ss, se = span_to_source(omap, s, e, len(value))
+            found.append(Indicator(typ, value[ss:se], normalized, ss, se, _context(value, ss, se), "suspect", f"suspect_{column}", confidence=conf,
+                                   note=note or "read from its own column"))
+
+        def seen(s: int, e: int, *types: str) -> bool:
+            ss, se = span_to_source(omap, s, e, len(value))
+            return any(i.start < se and ss < i.end and (not types or i.type in types) for i in found)
+
+        parts = [(m.start(), m.group(0)) for m in re.finditer(r"(?:(?!\sand\s|\sor\s)[^,;|\n])+", clean, re.I)]
+        if column == "account":
+            for at, part in parts:
+                if re.search(r"mobile|phone|\bph\b|whats\s?app", part, re.I):
+                    continue
+                spans = [m.span() for m in re.finditer(r"(?<![\w@.])\d{9,18}(?![\w@])", part)]
+                if not spans:                                      # "1234 5678 9012": one number written in groups
+                    spans = [m.span() for m in re.finditer(r"(?<![\w@.])\d{2,6}(?:[ -]\d{2,6}){1,8}(?![\w@])", part)
+                             if 9 <= len(re.sub(r"\D", "", m.group(0))) <= 18]
+                for s, e in spans:
+                    if not seen(at + s, at + e, "bank_account"):
+                        ss, se = span_to_source(omap, at + s, at + e, len(value))
+                        found[:] = [i for i in found if i.type not in ("phone", "whatsapp") or i.end <= ss or se <= i.start]   # the column wins
+                        add("bank_account", at + s, at + e, re.sub(r"\D", "", part[s:e]))
+        elif column == "upi":
+            for m in RE_UPI.finditer(clean):
+                if not seen(m.start(), m.end()):
+                    add("upi", m.start(), m.end(), m.group(0).lower())
+        elif column == "url":
+            for m in re.finditer(r"(?<![\w@./-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}(?:/[^\s,;]*)?(?![\w@-])", clean, re.I):
+                if not seen(m.start(), m.end()):
+                    self._classify_url("http://" + m.group(0), m.start(), m.end(), add)
+        elif column == "social":
+            for at, part in parts:
+                if seen(at, at + len(part)):
+                    continue
+                left = SOCIAL_FILLER.sub(lambda m: " " * len(m.group(0)), part)
+                names = list(re.finditer(r"(?<!\S)@?([a-z0-9_][a-z0-9_.]{2,31})(?!\S)", left, re.I))
+                tagged = [m for m in names if m.group(0).startswith("@")]
+                if not tagged and len(left.split()) != 1:          # "Rahul Sharma" is a person's name, not an account
+                    continue
+                named = [t for t in ("telegram", "instagram", "facebook") if CTX[t].search(part)]
+                near = named or [t for t in ("telegram", "instagram", "facebook") if CTX[t].search(narrative)]
+                kind, note = (near[0], "" if named else "platform taken from the complaint text") if len(near) == 1 else ("social_handle", "platform not stated")
+                for m in tagged or names:
+                    if not EMPTY_CELL.fullmatch(m.group(1)):
+                        add(kind, at + m.start(1), at + m.end(1), m.group(1).lower().rstrip("."), 0.8, note)
         return _dedupe(found)
 
     # ----------------------------------------------------------------- helpers

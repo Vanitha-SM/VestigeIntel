@@ -14,6 +14,7 @@ from .audit import sha256_file
 
 
 FLAG_HEADING = "Red flags confirmed by the reviewing officer"
+TAMIL_FONT = "Nirmala UI"                                        # part of Windows; joins Tamil letters and vowel signs correctly
 LEGAL_GAP = "[Legal Section to insert statutory wording and timelines.]"
 
 
@@ -53,7 +54,7 @@ def _context(wid: int) -> dict:
     identifiers, withheld = ownership.for_notice(wid, (pay.get("table") or {}).get("Payment identifiers", []))
     return {"identifiers": identifiers, "withheld": withheld, "w": w, "review": rv, "verified": val, "risk": risk, "pay": pay, "cap": cap,
             "complaints": complaints, "flags": confirmed_flags, "tpl": tpl,
-            "type_name": names.get(type_id, type_id)}
+            "type_id": type_id, "type_name": names.get(type_id, type_id)}
 
 
 def opening(ctx: dict) -> str:
@@ -63,6 +64,11 @@ def opening(ctx: dict) -> str:
         findings += "; red flags: " + ", ".join(f["name"] for f in ctx["flags"])
     ids = ", ".join(ctx["complaints"]) or "[no complaint reference recorded]"
     return ctx["tpl"]["opening"].replace("{complaints}", ids).replace("{findings}", findings).strip()
+
+
+def grounds(ctx: dict) -> str:
+    """What the confirmed website type means, in the wording kept for that type. It says nothing about this website beyond its type."""
+    return (ctx["tpl"]["type_grounds"].get(ctx["type_id"]) or "").strip()
 
 
 def _bullets(ctx: dict) -> list[str]:
@@ -143,9 +149,11 @@ def decide(nid: int, decision: str, username: str, remarks: str = "") -> dict:
 
 def _docx(ctx: dict, ref: str, path: Path) -> None:
     from docx import Document
+    from docx.oxml.ns import qn
     from docx.shared import Pt, Inches, RGBColor
     tpl = ctx["tpl"]
     d = Document()
+    d.styles["Normal"].element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:cs"), TAMIL_FONT)
     p = d.add_paragraph()
     r = p.add_run(tpl["watermark"])
     r.bold, r.font.color.rgb, r.font.size = True, RGBColor(0xC0, 0x1B, 0x1B), Pt(10)
@@ -154,6 +162,8 @@ def _docx(ctx: dict, ref: str, path: Path) -> None:
     d.add_paragraph("To: The Grievance Officer / Nodal Officer of the intermediary concerned")
     d.add_paragraph().add_run(tpl["opening_status"]).italic = True
     d.add_paragraph(opening(ctx))
+    if grounds(ctx):
+        d.add_paragraph(grounds(ctx))
     t = d.add_table(rows=0, cols=2)
     t.style = "Table Grid"
     for k, v in _lines(ctx):
@@ -175,13 +185,65 @@ def _docx(ctx: dict, ref: str, path: Path) -> None:
     d.save(str(path))
 
 
+def _drawable(text: str) -> bool:
+    """True if the PDF library's built-in fonts have every character. Tamil, Hindi and the rupee sign are not in them."""
+    try:
+        text.encode("cp1252")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
 def _pdf(ctx: dict, ref: str, path: Path) -> None:
+    """Notices in Latin letters use the PDF library. Others are printed by the browser used for screenshots, which can join Tamil letters."""
+    everything = [opening(ctx), grounds(ctx), *_bullets(ctx), *(str(v) for _, v in _lines(ctx)), *(ctx["tpl"][k] for k in ("watermark", "header", "opening_status", "authority_block"))]
+    if all(map(_drawable, everything)):
+        return _pdf_basic(ctx, ref, path)
+    try:
+        _pdf_browser(ctx, ref, path)
+    except Exception as e:  # noqa: BLE001 - no browser: say which text is missing instead of printing boxes
+        audit.log("system", "notice_pdf_fallback", ref, f"{type(e).__name__}: {str(e)[:150]}")
+        _pdf_basic(ctx, ref, path)
+
+
+def _pdf_browser(ctx: dict, ref: str, path: Path) -> None:
+    import base64
+    from html import escape
+    from playwright.sync_api import sync_playwright
+    from .capture import BROWSER_ARGS
+    tpl = ctx["tpl"]
+    rows = "".join(f"<tr><th>{escape(k)}</th><td>{escape(str(v))}</td></tr>" for k, v in _lines(ctx))
+    flags = f"<h3>{FLAG_HEADING}</h3><ul>{''.join(f'<li>{escape(x)}</li>' for x in _bullets(ctx))}</ul>" if ctx["flags"] else ""
+    shot = config.abs_data(ctx["cap"].get("screenshot_path"))
+    image = (f"<h3>Screenshot (as captured)</h3><img src='data:image/png;base64,{base64.b64encode(shot.read_bytes()).decode()}'>" if shot and shot.exists() else "")
+    page_html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>DRAFT notice {escape(ref)}</title><style>
+      body{{font:10pt/1.4 Arial,'{TAMIL_FONT}',sans-serif;margin:0}} h2{{font-size:14pt;margin:8pt 0}} h3{{font-size:12pt;margin:10pt 0 4pt}} p{{margin:5pt 0}}
+      table{{border-collapse:collapse;width:100%;margin:8pt 0}} th,td{{border:.4pt solid #808080;padding:3pt 5pt;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
+      th{{width:30%}} tr,img{{break-inside:avoid}} h3{{break-after:avoid}} img{{max-width:15cm;max-height:16cm}} .mark{{color:#c01b1b;font-weight:bold}}</style></head><body>
+      <p class="mark">{escape(tpl['watermark'])}</p><h2>{escape(tpl['header'])}</h2><p>Reference: {escape(ref)} &nbsp;&nbsp; Date: {db.now()[:10]}</p>
+      <p>To: The Grievance Officer / Nodal Officer of the intermediary concerned</p><p><i>{escape(tpl['opening_status'])}</i></p>
+      <p>{escape(opening(ctx))}</p><p>{escape(grounds(ctx))}</p><table>{rows}</table>{flags}{image}
+      <p>{escape(LEGAL_GAP)}</p><p style="white-space:pre-line">{escape(tpl['authority_block'])}</p></body></html>"""
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True, args=BROWSER_ARGS)
+        try:
+            tab = b.new_context(java_script_enabled=False, offline=True).new_page()
+            tab.set_content(page_html)
+            tab.pdf(path=str(path), format="A4", margin={k: "2cm" for k in ("top", "right", "bottom", "left")})
+        finally:
+            b.close()
+
+
+def _pdf_basic(ctx: dict, ref: str, path: Path) -> None:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import cm
     from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-    from xml.sax.saxutils import escape
+    from xml.sax.saxutils import escape as xml_escape
+
+    def escape(text: str) -> str:
+        return xml_escape(text if _drawable(text) else "[This text is not in Latin letters and could not be drawn here. See the Word version of this notice.]")
     tpl = ctx["tpl"]
     st = getSampleStyleSheet()
     body = st["BodyText"]
@@ -189,7 +251,9 @@ def _pdf(ctx: dict, ref: str, path: Path) -> None:
              Paragraph(escape(tpl["header"]), st["Heading2"]),
              Paragraph(f"Reference: {ref} &nbsp;&nbsp; Date: {db.now()[:10]}", body),
              Paragraph("To: The Grievance Officer / Nodal Officer of the intermediary concerned", body), Spacer(1, 6),
-             Paragraph(f"<i>{escape(tpl['opening_status'])}</i>", body), Paragraph(escape(opening(ctx)), body), Spacer(1, 8)]
+             Paragraph(f"<i>{escape(tpl['opening_status'])}</i>", body), Paragraph(escape(opening(ctx)), body)]
+    story += [Paragraph(escape(grounds(ctx)), body)] if grounds(ctx) else []
+    story.append(Spacer(1, 8))
     data = [[Paragraph(f"<b>{escape(k)}</b>", body), Paragraph(escape(str(v)), body)] for k, v in _lines(ctx)]
     t = Table(data, colWidths=[5 * cm, 11.5 * cm])
     t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.grey), ("VALIGN", (0, 0), (-1, -1), "TOP")]))

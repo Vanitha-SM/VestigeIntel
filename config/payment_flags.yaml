@@ -1,5 +1,7 @@
 # The 16 payment red flags from requirement (g), scored per requirement (h).
-# Weights are relative; percentage = fired weight / applicable weight. Not-evaluable flags are listed, not counted.
+# Payment risk score = weight of the flags found / `full`, at most 100%. Flags that do not apply never lower it.
+# Flags that could not be checked are listed, not counted.
+full: 16
 levels: {Low: 0, Medium: 25, High: 50, Critical: 75}
 
 flags:

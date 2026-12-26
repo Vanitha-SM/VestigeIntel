@@ -6,11 +6,18 @@
 # "Not assessed is not clean": a rule whose required facts are unknown is excluded from the
 # denominator and listed under "could not be assessed".
 
-groups:            # group -> weight in the overall score
-  domain: 0.25
-  content: 0.30
-  payment: 0.25
-  intel: 0.20
+# Risk score. Each area is as strong as the weight of its red flags: `full` is the weight at which it counts completely, and `most` is the
+# highest share of the score it can give alone. Areas then add up: score = 1 - (1 - content)(1 - domain)(1 - payment)(1 - intel).
+# So one area can be enough, a second one raises the score, and an area with nothing in it never lowers it.
+# The red-flag percentage (weight of the flags found / weight of the criteria that apply) is shown beside it and does not set the level.
+groups:
+  domain:  {most: 0.50, full: 10}
+  content: {most: 0.75, full: 12}
+  payment: {most: 0.60, full: 10}
+  intel:   {most: 0.60, full: 8}
+
+# "Low" needs these facts. Without them a score below Medium is shown as "Not assessed".
+low_needs: [page.available]
 
 levels:            # lower bound of each risk level (percent)
   Low: 0
@@ -24,6 +31,7 @@ actions:
   Medium: Verify
   High: Verify / Notice
   Critical: Block / Notice
+  Not assessed: Capture the page, then verify
 
 # Decisive signals raise the overall percentage to at least this floor (listed in the UI and notice).
 # Floors never apply to domains the Wing has whitelisted as benign.
@@ -32,7 +40,11 @@ floors:
   - {id: F2, when: {fact: intel.prior_action, op: truthy}, min_percent: 60, reason: "Previous blocking/takedown action recorded."}
   - {id: F3, when: {all: [{fact: domain.lookalike, op: truthy}, {fact: page.credential_form, op: truthy}]}, min_percent: 75, reason: "Look-alike domain collecting credentials."}
   - {id: F4, when: {all: [{fact: intel.repeated_payment_ids, op: gte, value: 1}, {fact: intel.register_status, op: ne, value: Whitelisted or Benign}]}, min_percent: 55, reason: "Payment identifier also appears in other complaints/sites."}
-  - {id: F5, when: {all: [{fact: intel.prior_complaints, op: gte, value: 3}, {fact: intel.register_status, op: ne, value: Whitelisted or Benign}, {not: {fact: intel.shared_identifier_flag, op: truthy}}]}, min_percent: 55, reason: "Domain named in 3 or more complaints (and not flagged as a shared/decoy identifier)."}
+  - {id: F5, when: {all: [{fact: intel.prior_complaints, op: gte, value: 3}, {fact: intel.register_status, op: ne, value: Whitelisted or Benign}, {not: {fact: intel.shared_identifier_flag, op: truthy}}]}, min_percent: 30, reason: "Domain named in 3 or more complaints (and not flagged as a shared/decoy identifier)."}
+  # complaints alone ask for a check; with a sign on the site itself they make it High. A long-running marketplace is named in complaints too.
+  - {id: F6, when: {all: [{fact: intel.prior_complaints, op: gte, value: 3}, {fact: intel.register_status, op: ne, value: Whitelisted or Benign}, {not: {fact: intel.shared_identifier_flag, op: truthy}},
+     {any: [{fact: domain.age_days, op: lt, value: 180}, {fact: domain.lookalike, op: truthy}, {fact: page.impersonated_entity, op: truthy}, {fact: page.unrealistic_offer, op: truthy}, {fact: page.urgent_payment, op: truthy}, {fact: kit.matches_known_fraud, op: truthy}]}]},
+     min_percent: 55, reason: "Domain named in 3 or more complaints, and the site itself shows a sign of fraud."}
 
 rules:
   # ---------------- Domain & infrastructure ----------------
@@ -51,14 +63,14 @@ rules:
   - {id: D7, group: domain, name: Blacklist / threat-intelligence match, weight: 4, requires: [blacklist.status],
      when: {fact: blacklist.status, op: in, value: [Confirmed Blacklisted, Reported, Suspected]}, reason: "Blacklist status: {blacklist.status} ({blacklist.source})."}
   - {id: D8, group: domain, name: Suspicious SSL/certificate characteristics, weight: 1, requires: [tls.checked],
-     when: {any: [{fact: tls.self_signed, op: truthy}, {fact: tls.hostname_mismatch, op: truthy}, {fact: tls.expired, op: truthy}, {fact: tls.cert_age_days, op: lt, value: 14}, {fact: tls.missing, op: truthy}]},
+     when: {any: [{fact: tls.self_signed, op: truthy}, {fact: tls.hostname_mismatch, op: truthy}, {fact: tls.expired, op: truthy}, {fact: tls.cert_age_days, op: lt, value: 14}, {fact: tls.missing, op: truthy}, {fact: tls.untrusted, op: truthy}]},
      reason: "Certificate issue: {tls.summary}."}
   - {id: D9, group: domain, name: Frequent DNS/IP changes, weight: 1, requires: [infra.ip_change_count],
      when: {fact: infra.ip_change_count, op: gte, value: 2}, reason: "Resolved IP changed {infra.ip_change_count} times."}
 
   # ---------------- Website content ----------------
   - {id: C1, group: content, name: False or misleading claims, weight: 2, requires: [page.available],
-     when: {fact: page.misleading_claims, op: truthy}, reason: "Page text: {page.misleading_claims}."}
+     when: {all: [{fact: page.misleading_claims, op: truthy}, {not: {fact: page.official, op: truthy}}]}, reason: "Page text: {page.misleading_claims}."}
   - {id: C2, group: content, name: Fake government / financial / institutional identity, weight: 4, requires: [page.available],
      when: {fact: page.impersonated_entity, op: truthy}, reason: "Presents itself as '{page.impersonated_entity}' on a non-official domain."}
   - {id: C3, group: content, name: Unrealistic offers or returns, weight: 3, requires: [page.available],
@@ -70,7 +82,10 @@ rules:
   - {id: C6, group: content, name: Fake customer-support / contact information, weight: 2, requires: [page.available],
      when: {all: [{fact: page.impersonated_entity, op: truthy}, {fact: page.personal_contact, op: truthy}]}, reason: "Support contact is a personal number/handle: {page.personal_contact}."}
   - {id: C7, group: content, name: Fake login or credential collection page, weight: 4, requires: [page.available],
-     when: {fact: page.credential_form, op: truthy}, reason: "Page contains a password/OTP collection form."}
+     # an ordinary sign-in box on an official site, or on one that is over a year old and shows no other sign, is not a fake login
+     when: {all: [{fact: page.credential_form, op: truthy}, {not: {fact: page.official, op: truthy}},
+       {any: [{not: {fact: domain.age_days, op: gte, value: 365}}, {fact: page.impersonated_entity, op: truthy}, {fact: domain.lookalike, op: truthy}, {fact: page.unrealistic_offer, op: truthy}, {fact: page.urgent_payment, op: truthy}]}]},
+     reason: "Page contains a password/OTP collection form."}
   - {id: C8, group: content, name: Inconsistent branding / domain identity, weight: 2, requires: [page.available],
      when: {fact: page.brand_mismatch, op: truthy}, reason: "Branding '{page.brand_mismatch}' does not match the domain."}
   - {id: C9, group: content, name: Suspicious redirects or cloaking, weight: 2, requires: [page.redirect_checked],

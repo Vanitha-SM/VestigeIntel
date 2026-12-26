@@ -15,7 +15,7 @@
 1. **Linking that explains itself and resists decoys** — typed, specificity-weighted evidence; payment IDs never down-weighted; flagged-but-not-down-weighted decoys; corroboration rule that holds uncorroborated bridges for review; suspected/strong tiers; officer remove/confirm and decoy/genuine controls.
 2. **No double counting**: hosting attributes reached through the same domain do not add independent evidence (this alone was producing false "strong" links in our first version).
 3. **Bounded planner** that logs fixed vs. chosen steps (mobile profile for cloaking, payment page, QR, lookups) with reasons.
-4. **Measured**: F1 0.906 vs 0.745 (identifier-only CC), 0.164 (any-shared-value CC) and 0.123 (infra-only); 1.6 misplaced complaints vs 18.8 / 120.2 / 75.8; ablations show what each part contributes.
+4. **Measured**: F1 0.906 vs 0.745 (identifier-only CC), 0.164 (any-shared-value CC) and 0.123 (infra-only); 0.0 misplaced complaints vs 18.8 / 120.2 / 75.8; ablations show what each part contributes.
 5. **Ranked officer questions**: unsettled links become questions that preview what each answer would merge or split. None of the three projects describes this. In simulation it beats random order, but not a simple largest-group-first order ([BENCHMARK.md](BENCHMARK.md)).
 6. **Hand-over ready**: config-only extension, relative evidence paths, training-data export for whoever adds models.
 

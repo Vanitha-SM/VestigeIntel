@@ -25,9 +25,9 @@ async function run(btn, fn) {
 const runSummary = (r) => !r || typeof r !== "object" ? "" : r.complaints !== undefined ? `${plural(r.complaints, "complaint")}, ${plural(r.websites, "website")}, ${plural(r.campaigns, "suspected campaign")}.` : r.websites !== undefined ? `${plural(r.websites, "website")} checked.` : "";
 
 const EVIDENCE = { url: "Same web address", domain: "Same website", upi: "Same UPI ID", bank_account: "Same bank account", crypto_wallet: "Same crypto wallet", phone: "Same phone number", whatsapp: "Same phone number", email: "Same e-mail",
-  telegram: "Same Telegram handle", instagram: "Same Instagram handle", facebook: "Same Facebook page", payment_link: "Same payment link", kit_exact: "Identical page layout", kit_near: "Similar page layout", method: "Same story wording",
+  telegram: "Same Telegram handle", instagram: "Same Instagram handle", facebook: "Same Facebook page", social_handle: "Same social media handle", payment_link: "Same payment link", kit_exact: "Identical page layout", kit_near: "Similar page layout", method: "Same story wording",
   lookalike_sibling: "Look-alike website names", ip: "Same hosting address", nameserver_set: "Same name servers", cert_fingerprint: "Same security certificate" };
-const TYPES = { url: "Web address", domain: "Website", upi: "UPI ID", bank_account: "Bank account", crypto_wallet: "Crypto wallet", phone: "Phone", whatsapp: "WhatsApp", email: "E-mail", telegram: "Telegram", instagram: "Instagram", facebook: "Facebook",
+const TYPES = { url: "Web address", domain: "Website", upi: "UPI ID", bank_account: "Bank account", crypto_wallet: "Crypto wallet", phone: "Phone", whatsapp: "WhatsApp", email: "E-mail", telegram: "Telegram", instagram: "Instagram", facebook: "Facebook", social_handle: "Social media handle",
   payment_link: "Payment link", kit_exact: "Page layout", kit_near: "Similar layout", ip: "Hosting address", nameserver_set: "Name servers", cert_fingerprint: "Certificate" };
 const words = (s) => { const t = String(s ?? "").replace(/_/g, " ").replace(/\b(kyc|upi|ip|url)\b/g, (x) => x.toUpperCase()); return t.charAt(0).toUpperCase() + t.slice(1); };
 const typeName = (t) => TYPES[t] || words(t);
@@ -157,7 +157,7 @@ function watchJob(id, label, done) {
 }
 
 // ------------------------------------------------------------------ overview
-const LEVELS = ["Critical", "High", "Medium", "Low"];
+const LEVELS = ["Critical", "High", "Medium", "Low", "Not assessed"];
 async function viewDashboard(v) {
   const [s, cd] = await Promise.all([page("/api/summary"), page("/api/campaigns")]);
   const m = s.mode, ls = s.linking_stats || {}, cs = cd.campaigns || [], top = Math.max(1, ...LEVELS.map((k) => s.risk_levels[k] || 0));
@@ -181,14 +181,14 @@ async function viewDashboard(v) {
    <div class="cols">${intake}${setup}</div>` : `
    <div class="cols lead">
     ${officerPanel("Waiting for an officer", waiting.length ? `<ol class="todo">${waiting.map(([n, to, what, why]) => `<li><a href="#/${to}"><b>${n}</b><span><strong>${what}</strong><small>${why}</small></span>${icon("arrow")}</a></li>`).join("")}</ol>` : `<p>Nothing is waiting. New work appears here after an import or a site check.</p>`)}
-    ${panel("Websites by risk level", `<div class="bars">${LEVELS.map((k) => { const n = s.risk_levels[k] || 0; return `<a href="#/queue?risk=${k}"><span>${k}</span><i class="track"><i class="${k}" style="width:${(n / top) * 100}%"></i></i><b>${n}</b></a>`; }).join("")}</div><p class="muted">A low score is not a clearance.</p>`)}
+    ${panel("Websites by risk level", `<div class="bars">${LEVELS.map((k) => { const n = s.risk_levels[k] || 0; return `<a href="#/queue?risk=${encodeURIComponent(k)}"><span>${k}</span><i class="track"><i class="${k}" style="width:${(n / top) * 100}%"></i></i><b>${n}</b></a>`; }).join("")}</div><p class="muted">A low score is not a clearance. "Not assessed" means the page could not be read.</p>`)}
    </div>
    ${panel("Largest suspected campaigns", table(["Campaign", "Complaints", "Type of fraud", "Links", "Held", "Evidence found"], cs.slice(0, 5).map((c) => `<tr><td>${campaignLink(c.id)}</td><td class="n">${c.size}</td><td>${esc(Object.keys(c.categories).map(words).join(", "))}</td><td>${rel("strong", c.strong_links + " strong")} ${c.links > c.strong_links ? rel("suspected", c.links - c.strong_links + " suspected") : ""}</td><td>${c.pending_bridges.length ? rel("held", c.pending_bridges.length) : "—"}</td><td>${esc(c.evidence_kinds.map(kindName).join(", "))}</td></tr>`), { empty: "No campaigns yet.", label: "Largest suspected campaigns" }), { actions: `<a class="button quiet" href="#/campaigns">All ${cs.length} campaigns</a>` })}
    <div class="cols">${intake}${panel("Linking", kv([["Links in use", ls.active ?? "—"], ["Held for an officer", ls.held ?? "—"], ["Removed by officers", ls.removed ?? "—"], ["Identifiers flagged as shared or decoy", s.flagged_identifiers], ["Last run", esc(runSummary(s.last_run)) || "—"]]))}</div>
    ${panel("Recent imports", table(["No.", "File", "Imported", "New", "Duplicates", "By", "SHA-256 of the file"], s.batches.map((b) => `<tr><td class="n">${b.id}</td><td>${esc(b.filename)}</td><td class="nowrap">${when(b.ingested_at)}</td><td class="n">${b.imported}</td><td class="n">${b.skipped}</td><td>${esc(b.username)}</td><td class="mono hash" title="${esc(b.sha256)}">${esc(cut(b.sha256, 24))}</td></tr>`), { empty: "Nothing imported yet.", label: "Recent imports" }))}
    ${setup}`);
   const after = (r) => {
-    $("#ingestOut").innerHTML = notice(r.problems.length ? "warn" : "ok", `Imported <b>${r.imported.length}</b>, ${plural(r.duplicates.length, "duplicate")}.${r.problems.length ? `<br>Not read: ${esc(r.problems.slice(0, 5).map((p) => (p.row ? "row " + p.row + ": " : "") + p.reason).join("; "))}${r.problems.length > 5 ? ` and ${r.problems.length - 5} more` : ""}` : ""}<details><summary>Columns matched</summary>${esc(Object.entries(r.column_map).map(([k, c]) => `${k} from "${c}"`).join(", "))}</details>`);
+    $("#ingestOut").innerHTML = notice(r.problems.length ? "warn" : "ok", `Imported <b>${r.imported.length}</b>, ${plural(r.duplicates.length, "duplicate")}${r.updated.length ? `, ${r.updated.length} of them with new suspect details` : ""}.${r.problems.length ? `<br>To check: ${esc(r.problems.slice(0, 5).map((p) => (p.row ? "row " + p.row + ": " : "") + p.reason).join("; "))}${r.problems.length > 5 ? ` and ${r.problems.length - 5} more` : ""}` : ""}<details><summary>Columns matched</summary>${esc(Object.entries(r.column_map).map(([k, c]) => `${k} from "${c}"`).join(", "))}</details>`);
     watchJob(r.job, "Processing the import.", () => refreshIf("dashboard", "queue", "campaigns", "complaints", "ownership"));
   };
   $("#up").onclick = (e) => { const f = $("#file").files[0]; if (!f) { $("#file").focus(); return toast("Choose an export file first."); } const fd = new FormData(); fd.append("file", f); run(e.currentTarget, async () => after(await post("/api/ingest", fd))); };
@@ -208,10 +208,10 @@ async function viewQueue(v) {
     const hit = rows.filter((r) => (!ql || JSON.stringify(r).toLowerCase().includes(ql)) && (!fv || r["Human Verification"].startsWith(fv)) && (!fr || r["Risk Level"] === fr));
     $("#found").textContent = `${hit.length} of ${plural(rows.length, "website")}`;
     $("#out").innerHTML = table(["Risk", "Website", "Suggested type", "Payment", "Known as", "Campaign", "Complaints", "Decision", "Action"], hit.map((r) => { const model = r["Model Website Type (unconfirmed)"]; return `<tr>
-      <td>${badge(r["Risk Level"], r["Red-Flag Percentage"])}</td>
+      <td>${badge(r["Risk Level"], r["Risk Score"])}</td>
       <td class="wide"><a class="strong" href="#/website/${r.website_id}">${esc(r.URL)}</a>${r["Final URL"] && r["Final URL"] !== r.URL ? `<small>opens ${esc(r["Final URL"])}</small>` : ""}</td>
       <td>${esc(r["Website Type"])}<small>rules' confidence ${esc(r["AI Confidence"])}</small>${model && model !== r["Website Type"] ? `<small class="differs">Model says: ${esc(model)}</small>` : ""}</td>
-      <td>${esc(r["Payment Mode"] || "—")}<small>payment risk ${esc(r["Payment Risk %"])}%</small></td>
+      <td>${esc(r["Payment Mode"] || "—")}<small>payment risk ${r["Payment Risk %"] === "" ? "not assessed" : esc(r["Payment Risk %"]) + "%"}</small></td>
       <td>${esc(r["Domain Status"])}${r["Blacklist Status"] === "Yes" || r["Blacklist Source"] ? `<small>blacklist: ${esc(r["Blacklist Status"])}${r["Blacklist Source"] ? ", " + esc(r["Blacklist Source"]) : ""}</small>` : ""}</td>
       <td>${r.Campaign ? campaignLink(r.Campaign) : "—"}</td><td class="n">${r.complaints.length}</td><td>${verification(r["Human Verification"])}</td><td>${esc(r["Action Recommended"])}</td></tr>`; }),
       { cls: "long queue", id: "t", label: "Websites to review", empty: rows.length ? "No website matches these filters." : `No websites yet. <a href="#/dashboard">Import complaints</a> to fill the queue.` });
@@ -311,10 +311,10 @@ function noticePanel(d, p, decided, listed) {
 }
 
 function evidencePane(d, cap) {
-  const shot = cap.has_shot && can("view_evidence");
+  const shot = cap.has_shot && can("view_evidence"), bad = (cap.redirect_chain || []).find((h) => h.certificate);
   return `<div class="cols shot-cols">${panel("Captured page", `${cap.mode === "demo_replica" ? notice("info", "Captured from an offline demo replica, not a live site.") : ""}
      ${shot ? `<a href="/api/evidence/${cap.id}/screenshot" target="_blank" rel="noopener" title="Open full size"><img class="shot" src="/api/evidence/${cap.id}/screenshot" alt="Screenshot of the captured page"></a>` : `<p class="muted">${cap.failure_reason ? "No screenshot: " + esc(cap.failure_reason) : can("view_evidence") ? "No screenshot was taken." : "Your role cannot open evidence files."}</p>`}`)}
-    <div>${panel("Where it came from", `${kv([["Address asked for", `<span class="mono">${esc(cap.requested_url)}</span>`], ["Address reached", `<span class="mono">${esc(cap.final_url)}</span>`], ["Answer", `${esc(cap.status_code ?? "—")} over ${(cap.requested_url || "").startsWith("https") ? "HTTPS" : "HTTP"}`], ["Captured", when(cap.ts)], ["Outcome", esc(cap.failure_reason || "Captured")], ["Page title", esc(cap.title)],
+    <div>${panel("Where it came from", `${kv([["Address asked for", `<span class="mono">${esc(cap.requested_url)}</span>`], ["Address reached", `<span class="mono">${esc(cap.final_url)}</span>`], ["Answer", `${esc(cap.status_code ?? "—")} over ${(cap.requested_url || "").startsWith("https") ? "HTTPS" : "HTTP"}${bad ? `. Its certificate cannot be trusted: ${esc(bad.certificate)}` : ""}`], ["Captured", when(cap.ts)], ["Outcome", esc(cap.failure_reason || "Captured")], ["Page title", esc(cap.title)],
        ["Redirects", (cap.redirect_chain || []).map((h) => `<div class="mono">${esc(h.status)} ${esc(h.url)}${h.client_side ? " (by the page itself)" : ""}</div>`).join("")],
        ["Screenshot SHA-256", `<span class="mono">${esc(cap.screenshot_sha256 || "—")}</span>`], ["HTML SHA-256", `<span class="mono">${esc(cap.html_sha256 || "—")}</span>`], ["Layout fingerprint", `<span class="mono">${esc((cap.kit || {}).simhash || "—")}</span>`]])}
        ${cap.html_sha256 && can("view_evidence") ? `<p><a href="/api/evidence/${cap.id}/html" target="_blank" rel="noopener">Open the captured HTML as text ${icon("external")}</a></p>` : ""}`)}</div></div>
@@ -341,8 +341,9 @@ const dismissedList = (fl, rev) => (fl.length ? `<h3>Dismissed by an officer</h3
 const notAssessed = (fl) => !fl.length ? "" : `<details><summary>${fl.length} could not be assessed; not counted as clean</summary><ul class="plain">${fl.map((f) => `<li>${esc(f.name)} <span class="muted">${esc(f.id)}${(f.missing || []).length ? ", missing " + esc(f.missing.join(", ")) : ""}</span></li>`).join("")}</ul></details>`;
 function riskPane(r, flagRev) {
   if (!r || !r.groups) return emptyState("Not assessed yet", "The risk profile appears after the website has been captured.");
-  return `<div class="cols side">${panel("Risk score", `<p class="figure"><b>${esc(r.percent)}%</b> ${badge(r.level)}</p>${kv([["Red flags", `${r.red_flags} of ${r.applicable_criteria} criteria that apply`], ["Weighted score", esc(r.weighted_score)], ["Recommended action", esc(r.action)]])}
-     <h3>By area</h3><div class="bars plain">${Object.entries(r.groups).map(([k, x]) => `<div><span>${esc({ intel: "Intelligence" }[k] || words(k))}</span><i class="track"><i style="width:${x.percent || 0}%"></i></i><b>${x.percent === null ? "Not assessed" : esc(x.percent) + "%"}</b></div>`).join("")}</div>
+  return `<div class="cols side">${panel("Risk score", `<p class="figure"><b>${r.percent === null ? "—" : esc(r.percent) + "%"}</b> ${badge(r.level)}</p>${r.level === "Not assessed" ? `<p class="muted">The page has not been read, so a low score cannot be given.</p>` : ""}${r.last_check ? `<p>Last check ${when(r.last_check.ts)}: ${esc(r.last_check.problem)}. ${r.last_check.copy_from ? `This score uses the copy saved on ${when(r.last_check.copy_from)}.` : "No earlier copy of the page is saved."}</p>` : ""}
+     ${kv([["Red flags", `${r.red_flags} of ${r.applicable_criteria} criteria that apply`], ["Red-flag weight", `${esc(r.weighted_score)}${r.flag_percent === undefined || r.flag_percent === null ? "" : ` (${esc(r.flag_percent)}%)`}`], ["Recommended action", esc(r.action)]])}
+     <h3>Strength by area</h3><div class="bars plain">${Object.entries(r.groups).map(([k, x]) => `<div><span>${esc({ intel: "Intelligence" }[k] || words(k))}</span><i class="track"><i style="width:${x.percent || 0}%"></i></i><b>${x.percent === null ? "Not read" : esc(x.percent) + "%"}</b></div>`).join("")}</div>
      ${r.floors.length ? `<h3>Minimum scores applied</h3><ul class="plain">${r.floors.map((f) => `<li>${esc(f.reason)} <span class="muted">${esc(f.id)}, at least ${esc(f.min_percent)}%</span></li>`).join("")}</ul>` : ""}`)}
    ${panel("Red flags and reasons", `${flagList(r.flags, flagRev, "No red flags were found.")}${dismissedList(r.dismissed, flagRev)}${notAssessed(r.not_assessed)}`, { note: "Only the ones you confirm can appear in a notice." })}</div>`;
 }
@@ -352,7 +353,7 @@ function paymentPane(p, flagRev) {
   const rows = ["Payment Mode", "Payment Gateway", "Gateway Domain", "Beneficiary Information", "Anonymous Payment Indicator", "Suspicious Payment Indicator", "Illegal/Unauthorised Gateway Indicator"];
   const ids = t["Payment identifiers"] || [];
   return `${ids.length ? officerPanel("Payment details on the page", `<ul class="rows">${ids.map((x) => { const known = ni.mode === "none" && allowed.includes(x); return `<li><span class="mono">${esc(x)}</span>${known ? "" : `${allowed.includes(x) ? mark("confirmed", "Confirmed for notices") : mark("waiting", "Left out of notices until confirmed")}${can("review") ? `<span class="actions">${allowed.includes(x) ? "" : `<button type="button" class="small approve" data-pid="${esc(x)}" data-r="suspect">Suspect's</button>`}<button type="button" class="small" data-pid="${esc(x)}" data-r="reference">Not theirs</button></span>` : ""}`}</li>`; }).join("")}</ul>`, { note: "A notice names a payment detail only after an officer confirms it is the suspect's." }) : ""}
-   <div class="cols side">${panel("How the page takes money", `<p class="figure"><b>${esc(sc.percent ?? "—")}${sc.percent === undefined ? "" : "%"}</b> ${badge(sc.level)}</p>${kv([...rows.map((k) => [esc(words(k.toLowerCase())), esc(t[k])]), ["Payment red flags", `${sc.count ?? 0} of ${sc.applicable ?? 0} that apply`], ["Officer check", esc(p.verification || "Pending")], ["QR code payees", (t["QR payees"] || []).map((q) => `<div><span class="mono">${esc(q.upi)}</span> ${esc(q.name || "no payee name")}</div>`).join("")]])}`, { note: "Read from the page only. No payment is ever attempted." })}
+   <div class="cols side">${panel("How the page takes money", `<p class="figure"><b>${sc.percent == null ? "—" : esc(sc.percent) + "%"}</b> ${badge(sc.level)}</p>${kv([...rows.map((k) => [esc(words(k.toLowerCase())), esc(t[k])]), ["Payment red flags", `${sc.count ?? 0} of ${sc.applicable ?? 0} that apply`], ["Officer check", esc(p.verification || "Pending")], ["QR code payees", (t["QR payees"] || []).map((q) => `<div><span class="mono">${esc(q.upi)}</span> ${esc(q.name || "no payee name")}</div>`).join("")]])}`, { note: "Read from the page only. No payment is ever attempted." })}
    ${panel("Payment red flags", `${flagList(sc.flags || [], flagRev, "No payment red flags were found.")}${dismissedList(sc.dismissed || [], flagRev)}${notAssessed(sc.not_assessed || [])}`)}</div>`;
 }
 function intelPane(intel, s) {
@@ -658,7 +659,7 @@ async function viewNotices(v) {
 // ------------------------------------------------------------------ records
 async function viewRecords(v) {
   const rows = await page("/api/records");
-  const cols = ["Complaint ID", "URL", "Final URL", "Domain", "Website Type", "Fraud Type", "Blacklist Status", "Blacklist Source", "Domain Age", "Hosting/IP", "Payment Mode", "Payment Gateway", "Anonymous Transfer", "Suspicious Payment Indicator", "Payment Red Flags", "Website Red Flags", "Red-Flag Percentage", "Risk Level", "AI Confidence", "Evidence Available", "Human Verification", "Reviewer Remarks", "Action Recommended", "Date/Time"];
+  const cols = ["Complaint ID", "URL", "Final URL", "Domain", "Website Type", "Fraud Type", "Blacklist Status", "Blacklist Source", "Domain Age", "Hosting/IP", "Payment Mode", "Payment Gateway", "Anonymous Transfer", "Suspicious Payment Indicator", "Payment Red Flags", "Website Red Flags", "Risk Score", "Red-Flag Percentage", "Risk Level", "AI Confidence", "Evidence Available", "Human Verification", "Reviewer Remarks", "Action Recommended", "Date/Time"];
   const long = new Set(["Payment Red Flags", "Website Red Flags", "Reviewer Remarks"]);
   v.innerHTML = pageHead("Records", { sub: `One row for each website in each complaint, in the format of Section C. ${plural(rows.length, "row")}.`, actions: `<a class="button" href="/api/export/records.csv">Export CSV</a><a class="button primary" href="/api/export/records.xlsx">Export XLSX</a>` }) +
    table(cols, rows.map((r) => `<tr>${cols.map((c) => `<td class="${c === "Complaint ID" ? "pin" : ""}">${c === "Risk Level" ? badge(r[c]) : c === "Complaint ID" ? complaintLink(r[c]) : long.has(c) ? `<div class="clip" title="${esc(r[c])}">${esc(r[c])}</div>` : esc(r[c])}</td>`).join("")}</tr>`), { cls: "long records", empty: "No records yet.", label: "Records, scrolls sideways" });

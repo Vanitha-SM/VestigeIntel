@@ -8,7 +8,7 @@ from . import db, payments, pipeline
 
 FIELDS = ["Complaint ID", "URL", "Final URL", "Domain", "Website Type", "Fraud Type", "Blacklist Status", "Blacklist Source",
           "Domain Age", "Hosting/IP", "Payment Mode", "Payment Gateway", "Anonymous Transfer", "Suspicious Payment Indicator",
-          "Payment Red Flags", "Website Red Flags", "Red-Flag Percentage", "Risk Level", "AI Confidence", "Evidence Available",
+          "Payment Red Flags", "Website Red Flags", "Risk Score", "Red-Flag Percentage", "Risk Level", "AI Confidence", "Evidence Available",
           "Human Verification", "Reviewer Remarks", "Action Recommended", "Date/Time", "Campaign", "Domain Status",
           "Screenshot SHA-256", "Payment Risk %",
           "Verified Website Type", "Verified Fraud Type", "Payment Verification",
@@ -48,12 +48,12 @@ def records() -> list[dict]:
                 "Anonymous Transfer": table.get("Anonymous Payment Indicator", ""), "Suspicious Payment Indicator": table.get("Suspicious Payment Indicator", ""),
                 "Payment Red Flags": "; ".join(f["name"] for f in pscore.get("flags", [])),
                 "Website Red Flags": "; ".join(f["name"] for f in risk.get("flags", [])),
-                "Red-Flag Percentage": risk.get("percent", ""), "Risk Level": risk.get("level", ""),
+                "Risk Score": "" if risk.get("percent") is None else risk["percent"], "Red-Flag Percentage": "" if risk.get("flag_percent") is None else risk["flag_percent"], "Risk Level": risk.get("level", ""),
                 "AI Confidence": cls.get("confidence", ""), "Evidence Available": "Yes" if cap.get("screenshot_sha256") or cap.get("html_sha256") else "No",
                 "Human Verification": VERDICT.get(rv["decision"], "Pending") if rv else "Pending",
                 "Reviewer Remarks": rv["remarks"] if rv else "", "Action Recommended": rval.get("action") or risk.get("action", ""),
                 "Date/Time": cap.get("ts") or "", "Campaign": camp_of.get(cid, ""), "Domain Status": cls.get("register_status", ""),
-                "Screenshot SHA-256": cap.get("screenshot_sha256") or "", "Payment Risk %": pscore.get("percent", ""),
+                "Screenshot SHA-256": cap.get("screenshot_sha256") or "", "Payment Risk %": "" if pscore.get("percent") is None else pscore["percent"],
                 "Verified Website Type": rval.get("website_type_name") or "" if verified else "",
                 "Verified Fraud Type": rval.get("fraud_type_name") or "" if verified and rv["decision"] != "benign" else "",
                 "Model Website Type (unconfirmed)": (cls.get("model") or {}).get("website_type_name", ""),
@@ -63,12 +63,12 @@ def records() -> list[dict]:
     return out
 
 
-LEVELS = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
+LEVELS = {"Critical": 0, "High": 1, "Medium": 2, "Not assessed": 3, "Low": 4}   # an unread page comes before one that was read and found quiet
 
 
 def queue_order(record: dict) -> tuple:
     """Highest risk first. Only the risk assessment counts: a suggested type, "benign" included, never moves a site."""
-    return LEVELS.get(record["Risk Level"], 9), -(record["Red-Flag Percentage"] or 0), record["website_id"]
+    return LEVELS.get(record["Risk Level"], 9), -(record["Risk Score"] or 0), record["website_id"]
 
 
 def _cell(value: object) -> object:

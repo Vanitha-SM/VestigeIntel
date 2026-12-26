@@ -21,13 +21,17 @@ SENSITIVE = {
 }
 CLAIMS = {
     "unrealistic": r"(guaranteed|assured|fixed)\s+(profit|returns?|income)|\d{1,3}\s?%\s*(daily|per day|weekly|monthly)\s*(profit|returns?)?|double your money|earn\s+(rs\.?|₹|inr)?\s?\d[\d,]*\s*(per|a)\s*day|risk.?free",
-    "urgent": r"within\s+\d+\s*(minutes|hours|mins|hrs)|immediately|last chance|account will be (blocked|suspended|closed)|pay now to avoid|today only|limited (time|slots)|urgent",
+    "urgent": r"within\s+\d+\s*(minutes|hours|mins|hrs)|immediately|last chance|account will be (blocked|suspended|closed)|pay now to avoid|today only|limited (time|slots)|\burgent(ly)?\b",
     "misleading": r"government approved|rbi approved|sebi registered|100% (safe|genuine|legal)|official (partner|website)|certified by|ministry of|refund (will be|is) (processed|credited)",
 }
 GOV = r"government of india|police department|cyber ?crime|ministry|income tax department|uidai|customs department|tamil nadu police|\bcbi\b|enforcement directorate"
 BANKS = r"state bank of india|\bsbi\b|hdfc bank|icici bank|axis bank|kotak|canara bank|indian bank|punjab national|bank of baroda|net ?banking"
+# A page that takes net banking, or runs a bank's card offer, is not claiming to be the bank. It poses as one if the name is in the title,
+# a heading, the logo or a welcome line, or if the page also asks for something only the bank or office should ask for.
+INSTITUTION = f"{GOV}|{BANKS}".replace("|net ?banking", "")
+SECRETS = {"OTP", "card number", "CVV", "card expiry", "Aadhaar", "PAN"}
 LOGIN = r"\blog ?in\b|sign ?in|verify your account|re-?activate|kyc update"
-PAYMENT = r"pay now|make payment|scan (and|&|to) pay|upi id|payment details|deposit|recharge|add funds|checkout|bank transfer|neft|imps|rtgs|(processing|registration|claim|advance) fee"
+PAYMENT = r"pay now|make payment|scan (and|&|to) pay|upi id|payment details|deposit|recharge|add funds|checkout|bank transfer|\bneft\b|\bimps\b|\brtgs\b|(processing|registration|claim|advance) fee"
 
 
 class _Parser(HTMLParser):
@@ -35,6 +39,8 @@ class _Parser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.text_parts: list[str] = []
         self.title = ""
+        self.headings: list[str] = []
+        self._in_heading = False
         self._in_title = False
         self._skip = 0
         self.forms: list[dict] = []
@@ -65,6 +71,8 @@ class _Parser(HTMLParser):
                     self.scripts.append(a["src"])
                 else:
                     self._in_script = True
+        if tag in ("h1", "h2"):
+            self._in_heading = True
         if tag == "title":
             self._in_title = True
         elif tag == "form":
@@ -94,6 +102,8 @@ class _Parser(HTMLParser):
         if tag in ("script", "style", "noscript"):
             self._skip = max(0, self._skip - 1)
             self._in_script = False
+        if tag in ("h1", "h2"):
+            self._in_heading = False
         if tag == "title":
             self._in_title = False
         if tag in self._stack:
@@ -107,6 +117,8 @@ class _Parser(HTMLParser):
             self.inline_scripts.append(data)
         elif not self._skip and data.strip():
             self.text_parts.append(data.strip())
+            if self._in_heading:
+                self.headings.append(data.strip())
 
 
 def parse(html: str) -> _Parser:
@@ -124,20 +136,31 @@ def _match(pattern: str, text: str) -> str | None:
     return m.group(0) if m else None
 
 
+def _sensitive(fields: list[dict]) -> list[str]:
+    return sorted({label for f in fields for label, pat in SENSITIVE.items()
+                   if re.search(pat, " ".join([f["name"], f["id"], f["placeholder"], f["autocomplete"], f["type"]]), re.I)
+                   or (label == "password" and f["type"] == "password")})
+
+
+def asks_for_secrets(p: _Parser) -> bool:
+    """Does the page itself have a box for a password, OTP, card or identity number?"""
+    return bool((SECRETS | {"password"}) & set(_sensitive([f for form in p.forms for f in form["fields"]] + p.inputs_outside)))
+
+
 def analyze(html: str, url: str) -> dict:
     p = parse(html)
     text = re.sub(r"\s+", " ", " ".join(p.text_parts))
     low = text.lower()
     host = registrable(urlsplit(url).hostname or "")
     fields = [f for form in p.forms for f in form["fields"]] + p.inputs_outside
-    sensitive = sorted({label for f in fields for label, pat in SENSITIVE.items()
-                        if re.search(pat, " ".join([f["name"], f["id"], f["placeholder"], f["autocomplete"], f["type"]]), re.I)
-                        or (label == "password" and f["type"] == "password")})
+    sensitive = _sensitive(fields)
     abs_links = [urljoin(url, h) for h in p.links if not h.startswith(("javascript:", "#", "mailto:", "tel:"))]
     ext_domains = sorted({registrable(urlsplit(h).hostname or "") for h in abs_links if urlsplit(h).hostname} - {host})
     inds = Extractor().extract(text + " " + " ".join(p.links), source="page")
     contacts = {t: sorted({i.normalized for i in inds if i.type == t}) for t in ("phone", "whatsapp", "email", "telegram", "upi", "crypto_wallet", "bank_account", "payment_link", "instagram", "facebook")}
     js = " ".join(p.inline_scripts)
+    claimed = " . ".join([p.title, *p.headings, *(i["alt"] for i in p.images if "logo" in (i["src"] + i["alt"] + i["cls"]).lower()),
+                          *re.findall(r"welcome to [^.!?]{0,60}", low)])
     js_redirect = _match(r"(window\.)?location(\.href)?\s*=\s*['\"][^'\"]+|location\.replace\([^)]*\)", js)
     qr_images = [urljoin(url, i["src"]) for i in p.images if re.search(r"qr|scan|upi|pay", i["src"] + i["alt"] + i["cls"], re.I)]
     payment_imgs = [urljoin(url, i["src"]) for i in p.images if re.search(r"bank|account|upi|payment|details", i["src"] + i["alt"], re.I)]
@@ -155,6 +178,7 @@ def analyze(html: str, url: str) -> dict:
         "claims": {k: _match(v, low) for k, v in CLAIMS.items()},
         "gov_identity": _match(GOV, low + " " + p.title.lower()),
         "bank_identity": _match(BANKS, low + " " + p.title.lower()),
+        "posing_as": _match(INSTITUTION, claimed) or (_match(INSTITUTION, text) if SECRETS & set(sensitive) else None),
         "external_domains": ext_domains[:50],
         "links": abs_links[:300],
         "scripts": [urljoin(url, s) for s in p.scripts][:100],

@@ -40,9 +40,11 @@ flowchart LR
 6. Officer overrides (remove/confirm link; genuine, shared or decoy identifier) are applied; **campaigns** = connected components over active suspected/strong links. Each campaign reports key identifiers, rotated identifiers, evidence kinds, confidence and pending bridges.
 
 ## Risk scoring (`risk.score`)
-* Rules grouped into domain, content, payment, intel. Group % = fired weight / applicable weight; overall = weighted mean of groups that could be assessed.
+* Rules are grouped into domain, content, payment and intelligence. An area is as strong as the weight of its red flags (`full` = the weight at which it counts completely), and `most` is the highest share of the score it can give alone. Areas add up: score = 1 − (1 − content)(1 − domain)(1 − payment)(1 − intelligence). An area with nothing in it never lowers the score.
+* The **red-flag percentage** (weight found / weight that applies) is shown separately and does not set the level.
+* **Not assessed**: a site whose page was never read cannot be called Low. If a later check meets a block, error or parking page, the score keeps using the last saved copy of the real page and says so.
 * Rules whose facts are unknown are **not assessed** (excluded from the denominator and listed).
-* **Floors** lift the score for decisive signals (blacklist, prior action, look-alike credential page, repeated payment ID, named in ≥3 complaints) except for whitelisted domains and shared/decoy-flagged domains.
+* **Floors** lift the score for decisive signals (blacklist, prior action, look-alike credential page, repeated payment ID, named in ≥3 complaints with a sign of fraud on the site; complaints alone give Medium) except for whitelisted domains and shared/decoy-flagged domains.
 * Officer-dismissed flags are removed from the score and listed separately.
 
 ## Data model (SQLite, `db.py`)

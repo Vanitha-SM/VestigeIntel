@@ -20,7 +20,7 @@ no model training required.
 |---|---|---|
 | **Typed, specificity-weighted links** | Each link lists its evidence (type, value, weight). Known helplines, platform domains, the Wing's whitelist, CDN IPs and mass-hosting nameservers count for little. | `vestige/linking.py`, `config/linking.yaml` |
 | **Repeated payment IDs stay strong** | A UPI ID in 40 complaints is the strongest sign of a large operation, so payment identifiers are never down-weighted for frequency. | `linking.yaml: decoy.exempt_kinds` |
-| **Decoy flagging without down-weighting** | An identifier that joins complaints with clearly different narratives is *flagged* for officer review, and so is a page layout that several websites share. A link resting **only** on a flagged identifier merges campaigns only if corroborated (already joined by other evidence, or the same narrative script); otherwise it is held as a **pending-review bridge**. | `Linker.run` steps 2 and 5 |
+| **Decoy flagging without down-weighting** | An identifier that joins complaints with clearly different narratives is *flagged* for officer review, and so is a page layout that several websites share. A link resting **only** on a flagged identifier merges campaigns only if corroborated (already joined by other evidence, or nearly identical wording); otherwise it is held as a **pending-review bridge**. | `Linker.run` steps 2 and 5 |
 | **Tiered links** | One strong identifier = *suspected*; two independent kinds of evidence = *strong*. Weak links are shown for context only. | `Linker._tier` |
 | **Following rotation** | Kit DNA (text-free page-structure fingerprint), look-alike sibling domains and identifier-masked narrative similarity link waves of an operation that rotated its identifiers. Site attributes reached through the *same* domain are not double-counted. | `kitdna.py`, `lookalike.py`, `text.py` |
 | **Ranked officer questions** | Links the system can't settle become questions, ordered by expected effect. Each shows exactly which complaints either answer would merge or split. Similar wording alone never merges two groups; it raises a question. | `vestige/questions.py`, Campaigns screen |
@@ -32,13 +32,13 @@ no model training required.
 
 | System | Precision | Recall | F1 | Misplaced complaints |
 |---|---:|---:|---:|---:|
-| **Vestige (tiered, decoy-aware)** | **0.993** | 0.838 | **0.906** | **1.6** |
+| **Vestige (tiered, decoy-aware)** | **1.000** | 0.833 | **0.906** | **0.0** |
 | Connected-component (any shared value) | 0.091 | 0.899 | 0.164 | 120.2 |
 | Connected-component (complaint identifiers only) | 0.687 | 0.814 | 0.745 | 18.8 |
 | Infrastructure-only | 0.079 | 0.288 | 0.123 | 75.8 |
 
-In a simulation on 20 held-out datasets, five officer answers in ranked order lifted F1 from 0.922 to 0.961, against 0.941 in random order.
-A simple largest-group-first order did the same (0.960). Ablations, method and caveats (we wrote the generator too) are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+In a simulation on 20 held-out datasets, five officer answers in ranked order lifted F1 from 0.909 to 0.951, against 0.929 in random order.
+A simple largest-group-first order did nearly the same (0.947). On one generated file of 1,000 complaints, F1 was 0.917. Ablations, method and caveats (we wrote the generator too) are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ---
 
@@ -97,8 +97,10 @@ Edit `config/settings.yaml`: remove/disable `demo_hosts`, set `allow_live_lookup
 
 ## Tests
 ```
-.venv\Scripts\python.exe -m pytest -q      # 185 tests: requirement items (a) to (p), replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
+.venv\Scripts\python.exe -m pytest -q      # 256 tests: requirement items (a) to (p), risk score, notice text, capture faults, replica sites, local model type suggestions and injected text, training text and model scoring, detail ownership, live lookup failures, extraction, browser check, dataset collection, linking, officer questions, scoring, API gates, capture policy, config validation
 .venv\Scripts\python.exe -m bench.evaluate # linking benchmark + ablations
 .venv\Scripts\python.exe -m bench.questions # officer-question order: ranked vs. random
+.venv\Scripts\python.exe -m bench.large_sets # linking up to 1,000 complaints
+.venv\Scripts\python.exe -m bench.risk_pages # risk score on made-up fraud and honest pages
 .venv\Scripts\python.exe -m bench.extraction # messy English / Tanglish / Tamil text
 ```

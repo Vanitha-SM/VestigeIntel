@@ -57,7 +57,7 @@ def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]
             comp_values.add(canonical(ind.normalized))
     inds = ex.extract(c["narrative"] or "", "narrative", comp_values)
     for field, val in suspect.items():
-        inds += ex.extract(val, source=f"suspect_{field}")
+        inds += ex.extract_field(val, field, c["narrative"] or "")
     llm_note = None
     proposals = llm.propose_indicators(c["narrative"] or "")
     if proposals is not None:
@@ -93,6 +93,20 @@ def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]
 # ------------------------------------------------------------------ assessment
 def _latest_primary(wid: int) -> dict | None:
     return db.one("SELECT * FROM captures WHERE website_id=? AND profile='desktop' ORDER BY id DESC LIMIT 1", (wid,))
+
+
+# A block, error or parking page is the host's or a protection service's, so its layout says nothing about who built the site.
+NOT_THE_SITE = {FAILURES[k] for k in ("denied", "captcha", "geo", "unavailable", "suspended", "expired")}
+
+
+def _readable(cap: dict | None) -> bool:
+    """Did this capture reach the site's own page? A block, error or parking page is somebody else's."""
+    return bool(cap) and cap.get("failure_reason") not in NOT_THE_SITE and _analysis_from_capture(cap) is not None
+
+
+def _last_readable(wid: int) -> dict | None:
+    rows = db.rows("SELECT * FROM captures WHERE website_id=? AND profile='desktop' AND html_path IS NOT NULL ORDER BY id DESC", (wid,))
+    return next((c for c in rows if _readable(c)), None)
 
 
 def _analysis_from_capture(cap: dict | None) -> dict | None:
@@ -184,16 +198,20 @@ def _model_types(complaint_ids: list[str], analysis: dict | None, facts: dict) -
 
 def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict:
     w = db.one("SELECT * FROM websites WHERE id=?", (wid,))
-    cap = _latest_primary(wid)
-    analysis = (plan or {}).get("analysis") if plan else _analysis_from_capture(cap)
-    if cap and plan is None:
+    latest = cap = _latest_primary(wid)
+    read_now = (plan["analysis"] is not None and (cap or {}).get("failure_reason") not in NOT_THE_SITE) if plan else _readable(cap)
+    if not read_now:                                                 # blocked, offline or parked now: judge the last copy of the real page, if any
+        cap = _last_readable(wid)
+    fresh = plan if read_now else None
+    analysis = fresh["analysis"] if fresh else _analysis_from_capture(cap)
+    if cap and fresh is None:
         followups = db.unj(cap.get("followups"), []) or []
         qr = (db.unj(cap.get("payment"), {}) or {}).get("qr", [])
         kit = db.unj(cap.get("kit"), None)
     else:
-        followups, qr, kit = (plan or {}).get("followups", []), (plan or {}).get("qr", []), (plan or {}).get("kit")
-    cloaking = (plan or {}).get("cloaking") if plan else (db.kv_get(f"cloaking:{wid}") or None)
-    if plan is not None:
+        followups, qr, kit = (fresh or {}).get("followups", []), (fresh or {}).get("qr", []), (fresh or {}).get("kit")
+    cloaking = fresh.get("cloaking") if fresh else (db.kv_get(f"cloaking:{wid}") or None)
+    if fresh is not None:
         db.kv_set(f"cloaking:{wid}", cloaking)
     complaints = [r["complaint_id"] for r in db.rows("SELECT complaint_id FROM website_complaints WHERE website_id=?", (wid,))]
     narrative = " ".join((db.one("SELECT narrative FROM complaints WHERE complaint_id=?", (c,)) or {}).get("narrative", "") for c in complaints[:5])
@@ -203,7 +221,7 @@ def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict
     hist_caps = db.rows("SELECT payment FROM captures WHERE website_id=? AND profile='desktop' ORDER BY id", (wid,))
     history_ids = [set((db.unj(h["payment"], {}) or {}).get("page_identifiers", [])) for h in hist_caps]
     pay = payments.analyse(analysis, w["domain"], qr, followups, history_ids,
-                           (analysis or {}).get("gov_identity") or (analysis or {}).get("bank_identity") or (analysis or {}).get("title"))
+                           (analysis or {}).get("posing_as") or (analysis or {}).get("title"))
     decisions = flag_decisions(wid)
     dismissed = {flag for flag, decision in decisions.items() if decision == "dismiss"}
     pscore = payments.score(pay["facts"], dismissed)
@@ -214,6 +232,8 @@ def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict
     facts = risk.build_facts(w, cap, analysis, intel, reg, look, pay["facts"], kit, cloaking, neighbours,
                              domain_intel.history(w["domain"]), repeats)
     rsk = risk.score(facts, dismissed)
+    if latest and (not cap or cap["id"] != latest["id"]):
+        rsk["last_check"] = {"ts": latest["ts"], "problem": latest.get("failure_reason") or "no page was saved", "copy_from": cap["ts"] if cap else None}
     llm_out = _model_types(sorted(complaints), analysis, facts)
     cls = risk.recommend_type(narrative, analysis, w["domain"], facts, rsk, llm_out)
     db.run("UPDATE assessments SET current=0 WHERE website_id=?", (wid,))
@@ -253,8 +273,6 @@ def analyse_website(wid: int, username: str = "system") -> dict:
 
 
 # ------------------------------------------------------------------ linking
-# A block, error or parking page is the host's or a protection service's, so its layout says nothing about who built the site.
-NOT_THE_SITE = {FAILURES[k] for k in ("denied", "captcha", "geo", "unavailable", "suspended", "expired")}
 
 
 def linking_items() -> tuple[list[Item], dict]:

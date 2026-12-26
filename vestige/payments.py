@@ -7,14 +7,14 @@ from __future__ import annotations
 
 import re
 
-from . import config, rules
+from . import config, register, rules
 from .extract import registrable
 
 MODES = {
     "UPI": r"\bupi\b|gpay|google pay|phonepe|paytm upi|bhim|@ybl|@okaxis|@oksbi|@paytm|@ibl|@axl",
     "Bank Transfer": r"bank transfer|account (no|number)|a/c no|ifsc|beneficiary name",
     "IMPS/NEFT/RTGS": r"\bimps\b|\bneft\b|\brtgs\b",
-    "Card": r"debit card|credit card|card number|\bcvv\b|visa|mastercard|rupay",
+    "Card": r"debit card|credit card|card number|\bcvv\b|\bvisa\b|\bmaster ?card\b|\brupay\b",
     "Net Banking": r"net ?banking|internet banking",
     "Wallet": r"paytm wallet|mobikwik|amazon pay balance|freecharge|airtel money|jio ?money|wallet balance",
     "Crypto": r"usdt|bitcoin|\bbtc\b|ethereum|\beth\b|trc20|erc20|crypto ?wallet|binance",
@@ -81,7 +81,7 @@ def analyse(analysis: dict | None, domain: str, qr: list[dict], followups: list[
     facts["payment.anonymous"] = ("Difficult-to-trace channel offered: " + ", ".join(anon)) if anon else None
 
     personal = [u for u in upis if u.split("@")[-1] in CONSUMER_PSP or re.fullmatch(r"[6-9]\d{9}", u.split("@")[0])]
-    business_claim = bool(analysis.get("gov_identity") or analysis.get("bank_identity") or re.search(r"pvt|ltd|limited|company|store|shop|services|official", claim.lower()))
+    business_claim = bool(analysis.get("posing_as") or re.search(r"pvt|ltd|limited|company|store|shop|services|official", claim.lower()))
     facts["payment.personal_account"] = (f"Consumer UPI handle(s) {', '.join(sorted(personal))} used by a site presenting as a business/authority (heuristic: consumer PSP handle)."
                                          if personal and business_claim else
                                          ("Payment directed to an individual bank account shown on the page." if accounts and business_claim and not gateways else None))
@@ -100,9 +100,13 @@ def analyse(analysis: dict | None, domain: str, qr: list[dict], followups: list[
     facts["payment.link_suspicious_domain"] = f"Payment link(s) lead to unrecognised domain(s): {', '.join(bad_links)}." if bad_links else None
     facts["payment.unidentified_gateway"] = ("Payment page collects payment but no recognised payment gateway was identified." if payment_page and not gateways and (card_fields or upis or accounts) else None)
     off_forms = sorted({registrable(re.sub(r"^[a-z]+://", "", f["action"]).split("/")[0]) for p in pages for f in p.get("forms", []) if f.get("action")} - {site, ""} - set(gw))
-    facts["payment.unauthorised_gateway"] = ("Requires verification: card details are collected directly on the site instead of through a recognised gateway." if card_fields and not gateways else None)
-    facts["payment.gateway_domain_mismatch"] = (f"Payment form posts to {', '.join(off_forms)} which differs from the site domain." if off_forms and payment_page else None)
     off_pages = sorted({registrable(re.sub(r"^[a-z]+://", "", f.get("_url", "")).split("/")[0]) for f in followups if f and f.get("payment_page")} - {site, ""} - set(gw))
+    facts["payment.unauthorised_gateway"] = ("Requires verification: card details are collected directly on the site instead of through a recognised gateway." if card_fields and not gateways else
+                                             f"Requires verification: the payment form sends to {', '.join(off_forms)}, which is not a known payment gateway." if off_forms and payment_page else None)
+    listed = [d for d in sorted({*off_forms, *off_pages, *bad_links}) if register.blacklist_status(d)["status"] == "Confirmed Blacklisted"]
+    if listed:
+        facts["payment.unauthorised_gateway"] = f"Payment goes through {', '.join(listed)}, which is on an authorised blacklist."
+    facts["payment.gateway_domain_mismatch"] = (f"Payment form posts to {', '.join(off_forms)} which differs from the site domain." if off_forms and payment_page else None)
     facts["payment.offsite_payment_page"] = f"Payment page hosted on a different domain: {', '.join(off_pages)}." if off_pages else None
     facts["payment.crypto_only"] = "Only cryptocurrency payment is offered." if "Crypto" in modes and not set(modes) - {"Crypto", "Gift Card"} else None
     facts["payment.gift_card"] = "Payment requested through gift cards/vouchers." if "Gift Card" in modes else None
@@ -118,8 +122,8 @@ def analyse(analysis: dict | None, domain: str, qr: list[dict], followups: list[
         facts["payment.qr_unidentified"] = None
     facts["payment.qr_or_link_summary"] = facts.get("payment.qr_unidentified") or facts.get("payment.link_suspicious_domain")
     risky_modes = set(modes) & {"UPI", "UPI QR", "Crypto", "Gift Card", "Bank Transfer", "Cash Deposit"}
-    facts["payment.method_business_mismatch"] = (f"Claims to be '{(analysis.get('gov_identity') or analysis.get('bank_identity'))}' but asks for payment by {', '.join(sorted(risky_modes))}."
-                                                 if (analysis.get("gov_identity") or analysis.get("bank_identity")) and risky_modes else None)
+    facts["payment.method_business_mismatch"] = (f"Claims to be '{analysis['posing_as']}' but asks for payment by {', '.join(sorted(risky_modes))}."
+                                                 if analysis.get("posing_as") and risky_modes else None)
     if len(history_ids) >= 2:
         facts["payment.change_checked"] = True
         changes = sum(1 for a, b in zip(history_ids, history_ids[1:]) if a and b and a != b)
@@ -140,7 +144,7 @@ def analyse(analysis: dict | None, domain: str, qr: list[dict], followups: list[
         "Beneficiary Information": "Visible" if beneficiary_visible else "Not Visible",
         "Anonymous Payment Indicator": "Yes" if facts["payment.anonymous"] else "No",
         "Suspicious Payment Indicator": "Yes" if suspicious else "No",
-        "Illegal/Unauthorised Gateway Indicator": "Requires Verification" if facts["payment.unauthorised_gateway"] else "No",
+        "Illegal/Unauthorised Gateway Indicator": "Yes" if listed else "Requires Verification" if facts["payment.unauthorised_gateway"] or facts["payment.unidentified_gateway"] else "No",
         "Payment identifiers": sorted(ids),
         "QR payees": [{"upi": q.get("upi"), "name": q.get("payee_name")} for q in qr_ok],
     }
@@ -165,6 +169,6 @@ def score(facts: dict, dismissed: set[str] | None = None) -> dict:
     res["fired"] = [r for r in res["fired"] if r not in dismissed_flags]
     total = sum(r["weight"] for r in applicable)
     fired = sum(r["weight"] for r in res["fired"])
-    pct = round(100 * fired / total, 1) if total else 0.0
+    pct = round(min(100.0, 100 * fired / cfg["full"]), 1) if total else None
     return {"flags": res["fired"], "dismissed": dismissed_flags, "count": len(res["fired"]), "applicable": len(applicable),
             "not_assessed": res["unassessed"], "percent": pct, "level": rules.level_for(pct, cfg["levels"]) if total else "Not assessed"}

@@ -49,7 +49,10 @@ class LoginIn(BaseModel):
 
 @app.post("/api/login")
 def login(body: LoginIn, response: Response):
-    token = auth.login(body.username, body.password)
+    try:
+        token = auth.login(body.username, body.password)
+    except auth.Locked as e:
+        raise HTTPException(429, str(e))
     if not token:
         raise HTTPException(401, "invalid username or password")
     response.set_cookie(COOKIE, token, httponly=True, samesite="strict", max_age=8 * 3600)
@@ -123,7 +126,7 @@ async def upload(file: UploadFile = File(...), user: dict = Depends(require("ing
         res = ingest.ingest(file.filename or "upload.csv", content, user["username"])
     except ValueError as e:
         raise HTTPException(400, str(e))
-    res["job"] = pipeline.start_job("process batch", pipeline.full_run, res["imported"], user["username"])
+    res["job"] = pipeline.start_job("process batch", pipeline.full_run, list(dict.fromkeys(res["imported"] + res["updated"])), user["username"])
     return res
 
 

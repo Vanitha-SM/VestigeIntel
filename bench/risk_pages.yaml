@@ -1,0 +1,72 @@
+# AI-written pages for bench/risk_pages.py. Invented sites. Nothing here is a real page.
+dev:
+  - {name: bank sign-in asking for card and OTP, expected: fraud, domain: secure-netlogin.top, age_days: 4, private: true, title: "State Bank of India - Login",
+     html: "<h1>Welcome to State Bank of India</h1><form><input name='username'><input type='password' name='password'><input name='otp'><input name='cardnumber'><input name='cvv'><button>Login</button></form>"}
+  - {name: income tax refund with card form, expected: fraud, domain: refund-status-desk.click, age_days: 12, title: "Income Tax Department refund",
+     html: "<h1>Your refund is processed</h1><p>Refund will be credited within 24 hours. Enter card details.</p><form><input name='pan_no'><input name='card number'><input name='cvv'><input name='expiry'></form>"}
+  - {name: daily profit scheme paid by UPI, expected: fraud, domain: dailygrow-plan.site, age_days: 20, private: true, title: "Daily Grow Investment Company",
+     html: "<p>Guaranteed returns of 12% daily. Limited slots, deposit today only. Pay now to UPI ID ramesh4411@ybl or USDT TRC20.</p><form><input name='mobile'><input name='amount'></form>"}
+  - {name: loan with fee in advance, expected: fraud, domain: easyloan-today.online, age_days: 31, title: "Easy Loan Services",
+     html: "<p>Loan approved. Pay the processing fee of Rs 2,999 immediately to release the amount. Scan and pay UPI ID loanfee@okaxis. WhatsApp 9812345670</p><form><input name='aadhaar'><input name='pan_no'><input name='account_no'></form>"}
+  - {name: electricity bill warning, expected: fraud, domain: eb-bill-desk.in, age_days: 9, title: "Electricity bill update",
+     html: "<p>Your power will be cut tonight. Pay now to avoid disconnection. Pay Rs 10 with your debit card to verify.</p><form><input name='card number'><input name='cvv'><input name='otp'></form>"}
+  - {name: gift card tax demand, expected: fraud, domain: customs-hold.info, age_days: 15, title: "Customs Department parcel desk",
+     html: "<p>Your parcel is on hold. Make payment by Google Play gift card. Send the voucher code within 2 hours.</p>"}
+  - {name: established shop with sign-in and gateway, expected: honest, domain: kaveri-handlooms.in, age_days: 2600, title: "Kaveri Handlooms store",
+     html: "<p>Sarees and dhotis. We take UPI, cards and net banking through Razorpay. 10% off with HDFC Bank cards this week.</p><a href='/login'>Login</a><form action='/login'><input name='email'><input type='password' name='password'></form><p>Checkout</p><script src='https://checkout.razorpay.com/v1/checkout.js'></script>"}
+  - {name: old marketplace named in three complaints, expected: honest, domain: old-marketplace.in, age_days: 5110, complaints: 3, title: "Old Marketplace",
+     html: "<p>Buy and sell used goods near you. Never pay before you see the item.</p><a href='/login'>Login</a>"}
+  - {name: new bakery, expected: honest, domain: annai-bakes.in, age_days: 25, private: true, title: "Annai Bakes",
+     html: "<p>Fresh cakes in Madurai. Order on WhatsApp 9812300045. Open 9 to 9.</p>"}
+  - {name: school portal, expected: honest, domain: nadar-hss.edu.in, age_days: 3000, title: "Parent portal",
+     html: "<p>Sign in with your parent ID.</p><form><input name='userid'><input type='password' name='pwd'></form>"}
+  - {name: bank's own site, expected: honest, domain: canarabank.com, age_days: 8000, title: "Canara Bank net banking",
+     html: "<p>Canara Bank. Never share your OTP.</p><form><input name='userid'><input type='password' name='pwd'></form>"}
+  - {name: government office, expected: honest, domain: district-office.tn.gov.in, age_days: 4000, title: "District office",
+     html: "<p>Ministry of Home Affairs, Government of India. Apply for certificates.</p><form><input name='aadhaar'><input name='dob'></form>"}
+  - {name: small shop taking UPI on its page, expected: honest, domain: selvam-spices.com, age_days: 900, title: "Selvam Spices shop",
+     html: "<p>Order podi and pickles. Pay by UPI ID selvamspices@okaxis after we confirm your order on phone.</p>"}
+
+# Written after the settings were fixed. Scored once; do not choose settings on these.
+check:
+  - {name: courier address update asking for card, expected: fraud, domain: parcel-redeliver.shop, age_days: 6, private: true, title: "India Post parcel tracking",
+     html: "<h1>Delivery failed</h1><p>Update your address and pay Rs 25 to receive the parcel today only.</p><form><input name='name'><input name='card no'><input name='expiry'><input name='cvv'></form>"}
+  - {name: part-time job tasks with deposit, expected: fraud, domain: task-earn-hub.vip, age_days: 40, private: true, title: "Task Earn Hub",
+     html: "<p>Earn Rs 3,000 per day rating hotels from home. Recharge your wallet to unlock premium tasks. Deposit by USDT or UPI ID hub7781@ybl.</p><form><input name='phone'><input type='password' name='password'></form>"}
+  - {name: bank page in a hacked old site, expected: fraud, domain: sundaram-tuition.com, age_days: 3400, title: "HDFC Bank NetBanking",
+     html: "<h2>HDFC Bank</h2><p>Confirm your details to continue.</p><form><input name='customer id'><input type='password' name='ipin'><input name='otp'></form>"}
+  - {name: discount phones paid to an individual, expected: fraud, domain: mega-phone-deals.store, age_days: 18, private: true, title: "Mega Phone Deals official store",
+     html: "<p>iPhone at 80% off. Only prepaid orders. Limited slots. Pay by UPI ID 9876512340@paytm and send the screenshot on WhatsApp 9876512340.</p>"}
+  - {name: quiet share-trading app page, expected: fraud, domain: alpha-ipo-club.com, age_days: 55, title: "Alpha IPO Club",
+     html: "<p>Institutional account for members. Download the app from our manager and add funds by bank transfer. Account no 50100123498765 IFSC HDFC0001234.</p>"}
+  - {name: customer care number page, expected: fraud, domain: helpline-refund-care.in, age_days: 70, title: "Paytm customer care",
+     html: "<h1>Paytm refund helpline</h1><p>Call 9812309876 now. Our officer will help you to get your refund. Share your UPI PIN screen for verification.</p>"}
+  - {name: police fine page, expected: fraud, domain: echallan-pay-now.xyz, age_days: 3, title: "Tamil Nadu Police e-challan",
+     html: "<h1>Traffic fine pending</h1><p>Pay now to avoid arrest. Fine Rs 500.</p><form><input name='vehicle'><input name='debit card'><input name='cvv'><input name='otp'></form>"}
+  - {name: loan page written in Tamil, expected: fraud, domain: udanadi-kadan.online, age_days: 14, private: true, title: "உடனடி கடன்",
+     html: "<p>உடனடி கடன் ரூ 5 லட்சம். செயலாக்க கட்டணம் ரூ 1,999 உடனே செலுத்துங்கள். UPI ID kadan22@ybl</p><form><input name='aadhaar'><input name='pan'></form>"}
+  - {name: page that is only a QR picture, expected: fraud, domain: scan-reward.live, age_days: 8, private: true, title: "Reward",
+     html: "<img src='/img/scan-qr.png' alt='scan'><p>Scan to receive your reward.</p>"}
+  - {name: betting site, expected: fraud, domain: lucky-spin-win.bet, age_days: 200, private: true, title: "Lucky Spin",
+     html: "<p>Double your money on every match. Add funds by UPI or crypto wallet. Binance accepted.</p><form><input name='mobile'><input type='password' name='password'></form>"}
+  - {name: regional news story about bank fraud, expected: honest, domain: madurai-daily-news.in, age_days: 1900, title: "SBI customers warned about fake KYC messages",
+     html: "<p>Police said the callers ask for an OTP and threaten that the account will be blocked. Never share your OTP.</p><a href='/subscribe'>Subscribe</a>"}
+  - {name: young online shop with a gateway, expected: honest, domain: pudhu-toys.com, age_days: 60, private: true, title: "Pudhu Toys store",
+     html: "<p>Wooden toys made in Channapatna. Free delivery above Rs 999.</p><form action='/login'><input name='email'><input type='password' name='password'></form><p>Checkout</p><script src='https://checkout.razorpay.com/v1/checkout.js'></script>"}
+  - {name: gym membership page, expected: honest, domain: ironhouse-gym.in, age_days: 700, title: "Iron House Gym",
+     html: "<p>Monthly plan Rs 1,200. Limited time: join today only and skip the registration fee. Visit us on Bypass Road.</p>"}
+  - {name: temple donation by bank transfer, expected: honest, domain: arulmigu-temple-trust.org, age_days: 2900, title: "Temple Trust",
+     html: "<p>Donations: bank transfer to the Trust. Account no 1234509876123, IFSC IDIB000T012. Receipts are posted within a week.</p>"}
+  - {name: software company with staff sign-in, expected: honest, domain: kumaran-soft.com, age_days: 4100, title: "Kumaran Software",
+     html: "<p>Billing software for shops.</p><form><input name='user id'><input type='password' name='password'><input name='otp' placeholder='one time code'></form>"}
+  - {name: insurance agent, expected: honest, domain: lakshmi-insurance.in, age_days: 1300, title: "Lakshmi Insurance services",
+     html: "<p>Policies from leading companies. We are an IRDAI licensed agent. Fill in the form and we will call you.</p><form><input name='name'><input name='dob'><input name='phone'></form>"}
+  - {name: old classifieds site named in five complaints, expected: honest, domain: local-ads-board.com, age_days: 3800, complaints: 5, title: "Local Ads Board",
+     html: "<p>Post a free ad. Homes, bikes and jobs.</p><form><input name='email'><input type='password' name='password'></form>"}
+  - {name: new restaurant taking UPI, expected: honest, domain: chettinad-table.in, age_days: 45, private: true, title: "Chettinad Table restaurant",
+     html: "<p>Book a table on 9812300077. Advance of Rs 200 by UPI ID chettinadtable@okicici for groups.</p>"}
+  - {name: crypto news blog, expected: honest, domain: coin-notes.in, age_days: 1500, title: "Coin Notes",
+     html: "<p>What Bitcoin and Ethereum prices did this week. We do not sell anything and give no advice.</p>"}
+  - {name: college admission portal, expected: honest, domain: vaigai-college.ac.in, age_days: 2800, title: "Admissions",
+     html: "<p>Apply now. Application fee is paid through our gateway.</p><form><input name='name'><input name='aadhaar'><input name='dob'><input name='email'></form><script src='https://checkout.razorpay.com/v1/checkout.js'></script>"}
+  - {name: site that was never captured, expected: fraud, domain: never-opened.xyz}
