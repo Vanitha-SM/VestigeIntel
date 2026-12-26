@@ -189,7 +189,8 @@ def score(facts: dict, dismissed: set[str] | None = None) -> dict:
 
 
 def recommend_type(narrative: str, analysis: dict | None, domain: str, facts: dict, risk: dict, llm_out: dict | None) -> dict:
-    """Suggest a website type and fraud type. `considered` records what each input of requirement (k) contributed."""
+    """Suggest a website type and fraud type. `considered` records what each input of requirement (k) contributed.
+    The answer is the rules'. A local model's answer, when there is one, is added under `model`, and `differs` lists where the two disagree."""
     cats = config.load("categories")
     names = {c["id"]: c["name"] for c in cats["website_types"]}
     considered: list[dict] = []
@@ -241,12 +242,8 @@ def recommend_type(narrative: str, analysis: dict | None, domain: str, facts: di
     conf = min(0.9, 0.35 + 0.12 * wt["score"] + (0.03 * support if wt["id"] not in ("benign", "undetermined") else 0))
     rec = {"source": "rules", "website_type": wt["id"], "website_type_name": wt["name"], "fraud_type": ft["id"], "fraud_type_name": ft["name"],
            "matched": wt.get("matched", []), "fraud_matched": ft.get("matched", []), "confidence": round(conf, 2), "considered": considered}
-    if llm_out and not llm_out.get("rejected"):
-        names = {c["id"]: c["name"] for c in cats["website_types"]}
-        fnames = {c["id"]: c["name"] for c in cats["fraud_types"]}
-        agree = llm_out["website_type"] == wt["id"]
-        rec = {**rec, "source": "local LLM (rules shown for comparison)", "rules_website_type": wt["id"],
-               "website_type": llm_out["website_type"], "website_type_name": names[llm_out["website_type"]],
-               "fraud_type": llm_out["fraud_type"], "fraud_type_name": fnames[llm_out["fraud_type"]],
-               "llm_reason": llm_out.get("reason"), "confidence": round(min(0.95, (llm_out["confidence"] + conf) / 2 + (0.1 if agree else -0.1)), 2)}
+    if llm_out and llm_out["status"] != "off":                       # beside the rules' answer, never instead of it
+        listed = {"website_type": names, "fraud_type": {c["id"]: c["name"] for c in cats["fraud_types"]}}
+        rec["model"] = {**llm_out, **{f"{k}_name": n[llm_out[k]] for k, n in listed.items() if llm_out.get(k) in n}}
+        rec["differs"] = [k for k in listed if llm_out.get(k) and llm_out[k] != rec[k]]
     return rec

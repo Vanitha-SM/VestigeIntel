@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+import re
 from pathlib import Path
 from typing import Any
 
@@ -90,6 +91,12 @@ def validate(name: str, parsed: dict) -> None:
                 rules.validate_condition(fl["when"])
             except (ValueError, KeyError) as e:
                 raise ValueError(f"floor {fl.get('id', '?')}: {e}")
+    if name == "settings":
+        for p in ((parsed.get("llm") or {}).get("types") or {}).get("instruction_patterns") or []:
+            try:
+                re.compile(p)
+            except (re.error, TypeError) as e:
+                raise ValueError(f"llm.types.instruction_patterns: {p!r}: {e}")
     if name == "categories":
         for kind in ("website_types", "fraud_types"):
             for c in parsed[kind]:

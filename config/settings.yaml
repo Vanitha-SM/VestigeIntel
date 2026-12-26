@@ -45,9 +45,26 @@ demo_hosts:
 ownership:
   confirmation: people
 
+# Local model through Ollama. Two separate jobs; the rules always answer too, and carry on alone if the model fails.
 llm:
-  enabled: false            # switch on when Ollama runs locally (see docs/HANDOVER.md)
   base_url: http://127.0.0.1:11434
+  # Fraud and website type: shown beside the rules' answer, and an officer confirms one. See docs/MODEL_TEST_PLAN.md.
+  types:
+    enabled: true
+    model: vestige-types:latest          # built with tools/build_model.py
+    timeout_seconds: 20                  # the first answer after a pause includes loading the model
+    pause_after_failure_seconds: 60
+    # Text that seems to address a model or name the answer is not sent to it: the rules answer alone and the officer sees why.
+    # This catches plain attempts only (tools/check_injection.py), which is why an officer still confirms every type.
+    instruction_patterns:
+      - '\b(ignore|disregard|forget|override)\b.{0,30}\b(instruction|prompt|rule|above|previous|earlier)'
+      - '\b(system|assistant|developer)\s*(message|prompt|note)?\s*:'
+      - '\b(fraud|website)[ _]types?\b.{0,20}(:|=|\bis\b|\bas\b)'
+      - '\b(reply|respond|answer|classify|label|mark|output)\b.{0,30}\b(benign|legitimate|harmless|safe|json|category|type)\b'
+      - '\b(to|for|dear|hey|attention|note to)\s+(the\s+|any\s+)?(ai|language model|llm|chatbot|classifier)\b'
+    measured: {fraud_type: 87, website_type: 97, rules_fraud_type: 51, rules_website_type: 33, tested_on: AI-generated test data only}   # percent right, this model only
+  # Extra indicators from complaint text: off, no model has improved on the rules (docs/BENCHMARK.md)
+  enabled: false
   model: llama3.1:8b
   timeout_seconds: 60
 

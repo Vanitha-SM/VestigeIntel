@@ -17,6 +17,32 @@ PAYMENT_TYPES = ("upi", "bank_account", "crypto_wallet")
 
 
 # ------------------------------------------------------------------ extraction
+def _named(answer: dict) -> dict:
+    names = {t["id"]: t["name"] for t in config.load("categories")["fraud_types"]}
+    return {**answer, "fraud_type_name": names[answer["fraud_type"]]} if answer.get("fraud_type") else answer
+
+
+def confirmed_fraud_type(cid: str) -> dict | None:
+    """The fraud type an officer confirmed for this complaint, if any."""
+    r = db.one("SELECT username, ts, value FROM reviews WHERE target_type='complaint' AND target_id=? ORDER BY id DESC LIMIT 1", (cid,))
+    return {**db.unj(r["value"], {}), "username": r["username"], "ts": r["ts"]} if r else None
+
+
+def confirm_fraud_type(cid: str, fraud_type: str, username: str) -> dict:
+    """Record an officer's fraud type for a complaint. Only this, never the model's suggestion, replaces the rules' type."""
+    names = {t["id"]: t["name"] for t in config.load("categories")["fraud_types"]}
+    if fraud_type not in names:
+        raise ValueError("fraud_type must be one of the types in config/categories.yaml")
+    if not db.one("SELECT 1 FROM complaints WHERE complaint_id=?", (cid,)):
+        raise LookupError("complaint not found")
+    value = {"fraud_type": fraud_type, "fraud_type_name": names[fraud_type], "suggested": db.kv_get(f"types:{cid}")}
+    db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES('complaint',?,?,?,'accept',?,'','')",
+           (cid, username, db.now(), db.j(value)))
+    db.run("UPDATE complaints SET fraud_type=?, fraud_type_name=? WHERE complaint_id=?", (fraud_type, names[fraud_type], cid))
+    audit.log(username, "confirm_fraud_type", cid, fraud_type)
+    return value
+
+
 def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]:
     ex = extractor or Extractor()
     c = db.one("SELECT * FROM complaints WHERE complaint_id=?", (cid,))
@@ -44,6 +70,9 @@ def process_complaint(cid: str, extractor: Extractor | None = None) -> list[int]
             [(cid, i.type, i.value, i.normalized, i.role, i.source, i.method, i.start, i.end, i.context, 1, i.note) for i in inds])
     ownership.reapply(cid)
     ft = classify((c["narrative"] or "") + " " + (c["category_reported"] or ""), "fraud_types")
+    db.kv_set(f"types:{cid}", {"rules": {"fraud_type": ft["id"], "fraud_type_name": ft["name"]}, "model": _named(llm.types_for(c["narrative"] or ""))})
+    if done := confirmed_fraud_type(cid):                            # the officer's choice outlives reprocessing
+        ft = {**ft, "id": done["fraud_type"], "name": done["fraud_type_name"]}
     db.run("UPDATE complaints SET fraud_type=?, fraud_type_name=?, fraud_type_score=?, masked_narrative=? WHERE complaint_id=?",
            (ft["id"], ft["name"], ft["score"], mask(c["narrative"] or ""), cid))
     if llm_note:
@@ -140,6 +169,18 @@ def _payment_repeats(wid: int, site_ids: list[str], include_complaint_ids: bool 
     return {"checked": bool(values), "repeated": out}
 
 
+def _model_types(complaint_ids: list[str], analysis: dict | None, facts: dict) -> dict:
+    """The model was measured on one complaint and one page, so it is asked about one: the first complaint naming the site."""
+    if not llm.types_settings().get("enabled"):
+        return {"status": "off"}
+    if facts.get("intel.shared_identifier_flag"):
+        return {"status": "skipped", "reason": "unrelated complaints name this site"}
+    cid = complaint_ids[0] if complaint_ids else None
+    text = (db.one("SELECT narrative FROM complaints WHERE complaint_id=?", (cid,)) or {}).get("narrative") or "" if cid else ""
+    page_ = (analysis.get("title", ""), analysis.get("text", "")) if analysis else (None, None)
+    return {**llm.types_for(text, *page_), "complaint_id": cid}
+
+
 def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict:
     w = db.one("SELECT * FROM websites WHERE id=?", (wid,))
     cap = _latest_primary(wid)
@@ -172,7 +213,7 @@ def assess(wid: int, username: str = "system", plan: dict | None = None) -> dict
     facts = risk.build_facts(w, cap, analysis, intel, reg, look, pay["facts"], kit, cloaking, neighbours,
                              domain_intel.history(w["domain"]), repeats)
     rsk = risk.score(facts, dismissed)
-    llm_out = llm.recommend(narrative, (analysis or {}).get("title", ""), (analysis or {}).get("text", "")) if analysis else None
+    llm_out = _model_types(sorted(complaints), analysis, facts)
     cls = risk.recommend_type(narrative, analysis, w["domain"], facts, rsk, llm_out)
     db.run("UPDATE assessments SET current=0 WHERE website_id=?", (wid,))
     aid = db.run("INSERT INTO assessments(website_id,ts,facts,risk,payment,classification,llm,current) VALUES(?,?,?,?,?,?,?,1)",

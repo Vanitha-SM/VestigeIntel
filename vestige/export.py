@@ -11,7 +11,8 @@ FIELDS = ["Complaint ID", "URL", "Final URL", "Domain", "Website Type", "Fraud T
           "Payment Red Flags", "Website Red Flags", "Red-Flag Percentage", "Risk Level", "AI Confidence", "Evidence Available",
           "Human Verification", "Reviewer Remarks", "Action Recommended", "Date/Time", "Campaign", "Domain Status",
           "Screenshot SHA-256", "Payment Risk %",
-          "Verified Website Type", "Verified Fraud Type", "Payment Verification"]
+          "Verified Website Type", "Verified Fraud Type", "Payment Verification",
+          "Model Website Type (unconfirmed)", "Model Fraud Type (unconfirmed)"]
 VERDICT = {"accept": "Confirmed", "modify": "Confirmed (modified)", "reject": "Rejected", "further": "Requires Further Examination",
            "benign": "Rejected (Benign/False Positive)"}
 
@@ -55,6 +56,8 @@ def records() -> list[dict]:
                 "Screenshot SHA-256": cap.get("screenshot_sha256") or "", "Payment Risk %": pscore.get("percent", ""),
                 "Verified Website Type": rval.get("website_type_name") or "" if verified else "",
                 "Verified Fraud Type": rval.get("fraud_type_name") or "" if verified and rv["decision"] != "benign" else "",
+                "Model Website Type (unconfirmed)": (cls.get("model") or {}).get("website_type_name", ""),
+                "Model Fraud Type (unconfirmed)": (cls.get("model") or {}).get("fraud_type_name", ""),
                 "Payment Verification": payments.verification(pscore, pipeline.flag_decisions(w["id"]), rv["decision"] if rv else None),
             })
     return out

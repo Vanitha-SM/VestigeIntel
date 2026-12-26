@@ -30,11 +30,11 @@ The demo uses local replica sites and labelled sample domain records. Live captu
 | Condition | Status | Proof |
 |---|---|---|
 | Runs locally | Working | Demo needs no internet; `settings.yaml` keeps live capture off |
-| Local language model | Partial | `llm.py` connects to a local model and is off by default. A fine-tuned model passes the limits for type suggestions on AI-generated text only, fails them for suspect or victim, and is not switched on or wired in; see `MODEL_TEST_PLAN.md` |
+| Local language model | Working for type suggestions only | `llm.types_for` suggests a fraud and website type beside the rules' answer; an officer confirms one, and the rules carry on alone if it fails (`tests/test_type_suggestions.py`). Measured on AI-generated test data only. Suspect or victim stays with the rules; see `MODEL_TEST_PLAN.md` |
 | Reasons shown for every score and suggestion | Working | `test_i_j_…`, `test_k_…` |
 | Evidence integrity and role-based access | Working | `tests/test_api.py`, `tests/test_guards.py` |
 | Rules, weights and categories changed without code | Working | `config/*.yaml`, `tests/test_guards.py` |
-| Officer decides before any notice | Working | `tests/test_api.py`, `test_l_n_o_…` |
+| Officer decides before any notice | Working; the notice leaves out the automated risk score, campaign links and every unconfirmed suggestion | `tests/test_api.py`, `test_l_n_o_…`, `tests/test_type_suggestions.py` |
 | Officer confirms whose a detail is before it links or is noticed | Working, on by default for phones, payment IDs, accounts, e-mails and handles; website domains link without it | `tests/test_ownership.py`; `ownership.confirmation` in `settings.yaml`; effect on linking in `BENCHMARK.md` |
 
 ## Beyond the requirement

@@ -173,8 +173,25 @@ def complaint(cid: str, user: dict = Depends(require("view"))):
     return {**{k: c[k] for k in ("complaint_id", "reported_at", "district", "category_reported", "narrative", "fraud_type", "fraud_type_name")},
             "complainant": comp, "suspect": db.unj(c["suspect"], {}),
             "indicators": inds,
-            "llm": db.kv_get(f"llm_extract:{cid}"), "websites": webs, "campaign": _campaign_of().get(cid),
+            "llm": db.kv_get(f"llm_extract:{cid}"), "types": {**(db.kv_get(f"types:{cid}") or {}), "confirmed": pipeline.confirmed_fraud_type(cid)},
+            "fraud_types": config.load("categories")["fraud_types"], "model_scores": llm.types_settings().get("measured"), "websites": webs, "campaign": _campaign_of().get(cid),
             "links": sorted(links, key=lambda l: -l["score"])[:40]}
+
+
+class FraudTypeIn(BaseModel):
+    fraud_type: str
+
+
+@app.post("/api/complaints/{cid}/type")
+def confirm_type(cid: str, body: FraudTypeIn, user: dict = Depends(require("review"))):
+    try:
+        pipeline.confirm_fraud_type(cid, body.fraud_type, user["username"])
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    pipeline.recompute_campaigns(user["username"])
+    return {"ok": True}
 
 
 class IndicatorReview(BaseModel):
@@ -258,7 +275,7 @@ def website(wid: int, user: dict = Depends(require("view"))):
             "reviews": db.rows("SELECT * FROM reviews WHERE (target_type='website' AND target_id=?) OR (target_type='flag' AND target_id LIKE ?) ORDER BY id DESC", (str(wid), f"{wid}:%")),
             "notices": db.rows("SELECT id, ts, created_by, status, decided_by, decided_at, docx_sha256, pdf_sha256 FROM notices WHERE website_id=? ORDER BY id DESC", (wid,)),
             "alerts": db.rows("SELECT * FROM alerts WHERE website_id=? ORDER BY id DESC LIMIT 50", (wid,)),
-            "categories": config.load("categories")}
+            "categories": config.load("categories"), "model_scores": llm.types_settings().get("measured")}
 
 
 @app.post("/api/websites/{wid}/recapture")
@@ -292,10 +309,18 @@ def review(wid: int, body: ReviewIn, user: dict = Depends(require("review"))):
     fnames = {c["id"]: c["name"] for c in cats["fraud_types"]}
     if body.decision == "modify" and (body.website_type not in wnames or (body.fraud_type and body.fraud_type not in fnames)):
         raise HTTPException(400, "modify requires a valid website_type (and optional fraud_type) from config/categories.yaml")
-    wt = body.website_type if body.decision == "modify" else ("benign" if body.decision == "benign" else cls.get("website_type"))
-    ft = (body.fraud_type or cls.get("fraud_type")) if body.decision == "modify" else cls.get("fraud_type")
+    model = cls.get("model") or {}
+    for key, picked in (("website_type", body.website_type), ("fraud_type", body.fraud_type)):
+        if body.decision in ("accept", "modify") and not picked and key in cls.get("differs", []):
+            raise HTTPException(400, f"the rules and the model give a different {key.replace('_', ' ')}; choose one")
+        if body.decision == "accept" and picked and picked not in (cls.get(key), model.get(key)):
+            raise HTTPException(400, f"that {key.replace('_', ' ')} was not suggested; use modify to choose another")
+    chosen = body.decision in ("accept", "modify")
+    wt = "benign" if body.decision == "benign" else (body.website_type if chosen else None) or cls.get("website_type")
+    ft = (body.fraud_type if chosen else None) or cls.get("fraud_type")
     value = {"website_type": wt, "website_type_name": wnames.get(wt, wt), "fraud_type": ft, "fraud_type_name": fnames.get(ft, ft),
-             "ai_recommendation": {k: cls.get(k) for k in ("website_type", "fraud_type", "confidence", "source")}, "action": body.action}
+             "ai_recommendation": {k: cls.get(k) for k in ("website_type", "fraud_type", "confidence", "source")},
+             "model_suggestion": {k: model.get(k) for k in ("status", "model", "website_type", "fraud_type")} if model else None, "action": body.action}
     db.run("INSERT INTO reviews(target_type,target_id,username,ts,decision,value,remarks,evidence) VALUES(?,?,?,?,?,?,?,?)",
            ("website", str(wid), user["username"], db.now(), body.decision, db.j(value), body.remarks, body.evidence))
     if body.decision == "benign":

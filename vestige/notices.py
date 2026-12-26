@@ -30,12 +30,15 @@ def _context(wid: int) -> dict:
     if not rv or rv["decision"] not in ("accept", "modify"):
         raise NotVerified("A notice can only be drafted after an officer accepts or modifies the classification.")
     val = db.unj(rv["value"], {}) or {}
-    if val.get("website_type") == "benign":
+    names = {c["id"]: c["name"] for c in config.load("categories")["website_types"]}
+    type_id = val.get("website_type")
+    if type_id not in names:                                         # never filled in from the suggestion
+        raise NotVerified("The officer's decision has no website type; record the decision again.")
+    if type_id == "benign":
         raise NotVerified("The verified classification is Benign; no notice can be drafted.")
     a = db.one("SELECT * FROM assessments WHERE website_id=? AND current=1", (wid,)) or {}
     risk = db.unj(a.get("risk"), {}) or {}
     pay = db.unj(a.get("payment"), {}) or {}
-    cls = db.unj(a.get("classification"), {}) or {}
     cap = db.one("SELECT * FROM captures WHERE website_id=? AND profile='desktop' ORDER BY id DESC LIMIT 1", (wid,)) or {}
     intel = db.one("SELECT data FROM domain_intel WHERE domain=?", (w["domain"],))
     summary = ((db.unj(intel["data"], {}) if intel else {}) or {}).get("summary") or {}
@@ -45,16 +48,12 @@ def _context(wid: int) -> dict:
     confirmed_flags = [f for f in risk.get("flags", []) + (pay.get("score") or {}).get("flags", []) if decisions.get(f["id"]) == "confirm"]
     confirmed_flags = list({f.get("reason") or f["name"]: f for f in confirmed_flags}.values())
     tpl = config.load("notice_templates")
-    type_id = val.get("website_type") or cls.get("website_type")
-    names = {c["id"]: c["name"] for c in config.load("categories")["website_types"]}
     key = tpl.get("type_map", {}).get(type_id, tpl.get("default_template", "generic"))
     justification = tpl["templates"].get(key, tpl["templates"]["generic"])["justification"].format(classification=names.get(type_id, type_id))
-    linking = db.kv_get("linking", {}) or {}
-    campaign = next((c for c in linking.get("campaigns", []) if set(complaints) & set(c["members"])), None)
     identifiers, withheld = ownership.for_notice(wid, (pay.get("table") or {}).get("Payment identifiers", []))
     return {"identifiers": identifiers, "withheld": withheld, "w": w, "review": rv, "verified": val, "risk": risk, "pay": pay, "cap": cap, "summary": summary,
             "complaints": complaints, "flags": confirmed_flags, "tpl": tpl, "justification": justification,
-            "type_name": names.get(type_id, type_id), "campaign": campaign}
+            "type_name": names.get(type_id, type_id)}
 
 
 def _lines(ctx: dict) -> list[tuple[str, str]]:
@@ -74,9 +73,7 @@ def _lines(ctx: dict) -> list[tuple[str, str]]:
         ("Supporting evidence recorded", ctx["review"]["evidence"] or "—"),
         ("Payment methods / gateway displayed", f"{pay.get('Payment Mode') or '—'} / {pay.get('Gateway Domain') or '—'}"),
         ("Payment identifiers displayed", ", ".join(ctx["identifiers"]) or ("none confirmed by an officer" if ctx["withheld"] else "—")),
-        ("Automated risk assessment (decision support)", f"{ctx['risk'].get('level')} ({ctx['risk'].get('percent')}%), {ctx['risk'].get('red_flags')} red flags"),
         ("NCRP complaint references", ", ".join(ctx["complaints"][:20])),
-        ("Linked campaign", f"{ctx['campaign']['id']} ({ctx['campaign']['size']} complaints)" if ctx["campaign"] else "—"),
     ]
 
 

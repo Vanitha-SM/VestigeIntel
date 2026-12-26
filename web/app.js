@@ -88,7 +88,7 @@ async function viewDashboard(v) {
     <span class="tag">${m.external_capture ? "External capture ON" : "External capture OFF"}</span>
     ${m.demo_replicas ? `<span class="tag">Demo replica sites enabled</span>` : ""}
     <span class="tag">${m.browser.available ? "Screenshots: working" : "Screenshots not working: " + esc(m.browser.reason)}</span>
-    <span class="tag">Local LLM: ${m.llm.enabled ? (m.llm.reachable ? "reachable (" + esc(m.llm.model) + ")" : "enabled but not reachable") : "off (rules carry all results)"}</span>
+    <span class="tag">Local model for type suggestions: ${!m.llm.types.enabled ? "off, rules only" : m.llm.types.installed ? "ready (" + esc(m.llm.types.model) + ")" : m.llm.types.reachable ? "not installed, rules only" : "not running, rules only"}</span>
   </div>
   <div class="grid g6">
     <div class="card stat"><b>${s.complaints}</b><span>Complaints</span></div>
@@ -139,14 +139,14 @@ async function viewQueue(v) {
     <input id="q" placeholder="Filter (domain, type, status…)" style="width:280px">
     <select id="fv"><option value="">All verification states</option><option>Pending</option><option>Confirmed</option><option>Rejected</option><option>Requires Further Examination</option></select></div>
   <p class="muted">AI output is a recommendation. Every row needs an officer decision before any notice.</p>
-  <table id="t"><thead><tr><th>Risk</th><th>URL</th><th>Domain status</th><th>Blacklist</th><th>Website type (AI)</th><th>Payment</th><th>Campaign</th><th>Complaints</th><th>Verification</th><th>Action</th></tr></thead><tbody></tbody></table>`;
+  <table id="t"><thead><tr><th>Risk</th><th>URL</th><th>Domain status</th><th>Blacklist</th><th>Suggested website type</th><th>Payment</th><th>Campaign</th><th>Complaints</th><th>Verification</th><th>Action</th></tr></thead><tbody></tbody></table>`;
   const draw = () => {
     const q = $("#q").value.toLowerCase(), fv = $("#fv").value;
     $("#t tbody").innerHTML = rows.filter((r) => (!q || JSON.stringify(r).toLowerCase().includes(q)) && (!fv || r["Human Verification"].startsWith(fv))).map((r) => `
       <tr class="click" data-id="${r.website_id}"><td>${badge(r["Risk Level"], r["Red-Flag Percentage"])}</td>
       <td><b>${esc(r.URL)}</b>${r["Final URL"] && r["Final URL"] !== r.URL ? `<br><span class="muted small">→ ${esc(r["Final URL"])}</span>` : ""}</td>
       <td>${esc(r["Domain Status"])}</td><td>${esc(r["Blacklist Status"])}${r["Blacklist Source"] ? `<br><span class="small muted">${esc(r["Blacklist Source"])}</span>` : ""}</td>
-      <td>${esc(r["Website Type"])}<br><span class="small muted">conf ${esc(r["AI Confidence"])}</span></td>
+      <td>${esc(r["Website Type"])}${r["Model Website Type (unconfirmed)"] && r["Model Website Type (unconfirmed)"] !== r["Website Type"] ? `<br><span class="small">model says: ${esc(r["Model Website Type (unconfirmed)"])}</span>` : ""}<br><span class="small muted">rules' confidence ${esc(r["AI Confidence"])}</span></td>
       <td>${esc(r["Payment Mode"] || "—")}<br><span class="small muted">payment risk ${esc(r["Payment Risk %"])}%</span></td>
       <td>${r.Campaign ? `<a href="#/campaign/${esc(r.Campaign)}">${esc(r.Campaign)}</a>` : "—"}</td><td>${r.complaints.length}</td>
       <td>${esc(r["Human Verification"])}</td><td>${esc(r["Action Recommended"])}</td></tr>`).join("");
@@ -154,6 +154,23 @@ async function viewQueue(v) {
   };
   $("#q").oninput = draw; $("#fv").onchange = draw; draw();
 }
+
+// ------------------------------------------------------------------ type suggestions: the rules' answer and the model's, side by side
+const TYPE_ROWS = [["website_type", "Website type", "wt"], ["fraud_type", "Fraud type", "ft"]];
+function suggestions(rules, model, scores, rows) {
+  const m = model || {}, answered = m.status === "answered";
+  const differ = (k) => answered && m[k] && m[k] !== rules[k];
+  const cell = (src, k, sel) => src[k] ? `${esc(src[k + "_name"])}${differ(k) && can("review") ? ` <button data-use="${sel}" data-v="${esc(src[k])}">Use</button>` : ""}` : "—";
+  return `<table><tr><th></th><th>Rules</th>${answered ? "<th>Local model</th><th></th>" : ""}</tr>
+   ${rows.map(([k, label, sel]) => `<tr><td>${label}</td><td>${cell(rules, k, sel)}</td>${answered ? `<td>${cell(m, k, sel)}</td><td>${differ(k) ? `<span class="tag flag">they differ</span>` : m[k] ? "same" : ""}</td>` : ""}</tr>`).join("")}</table>
+   ${m.status === "failed" || m.status === "skipped" ? `<p class="small muted">Rules only: ${esc(m.reason)}.</p>` : ""}
+   ${answered && scores ? `<p class="small muted">Measured right answers, ${rows.map(([k, label]) => `${label.toLowerCase()}: rules ${esc(scores["rules_" + k])}%, model ${esc(scores[k])}%`).join("; ")}. <b>${esc(scores.tested_on)}</b>, not real complaints.</p>` : ""}`;
+}
+const typeOptions = (types, rules, model, k) => {
+  const differ = model && model.status === "answered" && model[k] && model[k] !== rules[k];
+  return `${differ ? `<option value="" selected>Choose…</option>` : ""}${types.map((x) => `<option value="${esc(x.id)}" ${!differ && x.id === rules[k] ? "selected" : ""}>${esc(x.name)}</option>`).join("")}`;
+};
+const bindUse = () => document.querySelectorAll("[data-use]").forEach((b) => (b.onclick = () => ($("#" + b.dataset.use).value = b.dataset.v)));
 
 // ------------------------------------------------------------------ website detail
 async function viewWebsite(v, id) {
@@ -200,18 +217,18 @@ async function viewWebsite(v, id) {
    <section data-p="4" class="hidden">${correlationPane(c, d.facts || {}, cap)}</section>
    <section data-p="5" class="hidden">
     <div class="grid g2">
-     <div class="card"><h3>AI recommendation (decision support)</h3><div class="kv">
-      <div>Website type</div><div><b>${esc(c.website_type_name)}</b></div><div>Fraud type</div><div>${esc(c.fraud_type_name)}</div>
-      <div>Confidence</div><div>${esc(c.confidence)}</div><div>Source</div><div>${esc(c.source)}</div>
-      <div>Evidence terms</div><div>${esc((c.matched || []).join(", ") || "—")}</div>${c.llm_reason ? `<div>LLM reason</div><div>${esc(c.llm_reason)}</div>` : ""}
+     <div class="card"><h3>Suggested types (an officer decides)</h3>
+      ${suggestions(c, c.model, d.model_scores, TYPE_ROWS)}<div class="kv">
+      <div>Rules' confidence</div><div>${esc(c.confidence)}</div>
+      <div>Rules' evidence</div><div>${esc((c.matched || []).join(", ") || "—")}</div>
       <div>Recommended action</div><div>${esc(r.action)}</div></div>
-      ${(c.considered || []).length ? `<details><summary>What the suggestion is based on</summary><table><tr><th>Input</th><th>Found</th><th>Effect</th></tr>${c.considered.map((x) => `<tr><td>${esc(x.input)}</td><td>${esc(x.finding)}</td><td>${esc(x.effect)}</td></tr>`).join("")}</table></details>` : ""}
+      ${(c.considered || []).length ? `<details><summary>What the rules' suggestion is based on</summary><table><tr><th>Input</th><th>Found</th><th>Effect</th></tr>${c.considered.map((x) => `<tr><td>${esc(x.input)}</td><td>${esc(x.finding)}</td><td>${esc(x.effect)}</td></tr>`).join("")}</table></details>` : ""}
       <h3 style="margin-top:12px">Officer decision</h3>
       ${latestReview ? `<div class="note info small">Latest: <b>${esc(latestReview.decision)}</b> by ${esc(latestReview.username)} at ${when(latestReview.ts)} – ${esc(latestReview.remarks)}</div>` : `<div class="note small">Pending human verification.</div>`}
       <div class="grid" style="margin-top:8px">
-       <label>Decision <select id="dec"><option value="accept">Accept AI classification</option><option value="modify">Modify / select another category</option><option value="reject">Reject AI classification</option><option value="further">Requires further examination</option><option value="benign">Benign / false positive</option></select></label>
-       <label>Website type <select id="wt">${wt.map((x) => `<option value="${esc(x.id)}" ${x.id === c.website_type ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
-       <label>Fraud type <select id="ft">${ft.map((x) => `<option value="${esc(x.id)}" ${x.id === c.fraud_type ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>
+       <label>Decision <select id="dec"><option value="accept">Accept a suggestion</option><option value="modify">Choose another type</option><option value="reject">Reject the suggestions</option><option value="further">Requires further examination</option><option value="benign">Benign / false positive</option></select></label>
+       <label>Website type <select id="wt">${typeOptions(wt, c, c.model, "website_type")}</select></label>
+       <label>Fraud type <select id="ft">${typeOptions(ft, c, c.model, "fraud_type")}</select></label>
        <label>Action <select id="act">${["Monitor", "Verify", "Block", "Notice", "Other"].map((x) => `<option>${x}</option>`).join("")}</select></label>
        <label>Remarks <textarea id="rem" rows="2"></textarea></label>
        <label>Supporting evidence (reference/notes) <textarea id="evd" rows="2"></textarea></label>
@@ -219,7 +236,7 @@ async function viewWebsite(v, id) {
       </div>
      </div>
      <div class="card"><h3>Draft Section 79(3)(b) notice</h3>
-      <p class="muted small">Available only after an officer accepts or modifies the classification. Drafts go to the specially authorised officer; the system never sends anything.</p>
+      <p class="muted small">Available only after an officer records a type. Only the confirmed type and confirmed red flags are used, never a suggestion. Drafts go to the specially authorised officer; the system never sends anything.</p>
       <p class="small">Confirmed red flags that will be listed: <b>${Object.entries(d.flag_decisions || {}).filter(([k, x]) => x === "confirm" && [...(r.flags || []), ...((p.score || {}).flags || [])].some((f) => f.id === k)).map(([k]) => esc(k)).join(", ") || "none yet"}</b>. Confirm them on the Risk profile and Payment tabs.</p>
       <button id="notice" ${can("review") ? "" : "disabled"}>Generate draft (DOCX + PDF)</button>
       <table style="margin-top:10px"><tr><th>#</th><th>Created</th><th>Status</th><th>Files</th></tr>
@@ -236,6 +253,7 @@ async function viewWebsite(v, id) {
     document.querySelectorAll("#panes section").forEach((sct) => sct.classList.toggle("hidden", sct.dataset.p !== b.dataset.t));
   }));
   $("#recap").onclick = async () => { try { const j = await api(`/api/websites/${id}/recapture`, { method: "POST" }); watchJob(j.job, "Re-capture", () => route()); } catch (e) { fail(e); } };
+  bindUse();
   $("#save").onclick = async () => {
     try {
       await api(`/api/websites/${id}/review`, { method: "POST", body: { decision: $("#dec").value, website_type: $("#wt").value, fraud_type: $("#ft").value, action: $("#act").value, remarks: $("#rem").value, evidence: $("#evd").value } });
@@ -501,7 +519,7 @@ function highlight(text, inds) {
 
 async function viewComplaint(v, id) {
   const c = await api("/api/complaints/" + encodeURIComponent(id));
-  v.innerHTML = `<div class="row"><h2>${esc(c.complaint_id)}</h2><span class="tag">${esc(c.fraud_type_name)}</span>${c.campaign ? `<a href="#/campaign/${esc(c.campaign)}" class="tag strong">${esc(c.campaign)}</a>` : ""}</div>
+  v.innerHTML = `<div class="row"><h2>${esc(c.complaint_id)}</h2><span class="tag">${esc(c.fraud_type_name)}${c.types.confirmed ? " (confirmed)" : ""}</span>${c.campaign ? `<a href="#/campaign/${esc(c.campaign)}" class="tag strong">${esc(c.campaign)}</a>` : ""}</div>
   <div class="grid g2"><div class="card"><h3>Crime Additional Information</h3><div class="narr">${highlight(c.narrative || "", c.indicators)}</div>
    <p class="small muted"><mark class="t-upi">payment</mark> <mark class="t-url">web</mark> <mark class="t-phone">contact</mark> <mark class="r-complainant">complainant's own (never used for linking)</mark></p>
    <div class="kv small"><div>Reported</div><div>${esc(c.reported_at)} · ${esc(c.district)} · ${esc(c.category_reported)}</div>
@@ -512,8 +530,17 @@ async function viewComplaint(v, id) {
    <div class="card"><h3>Extracted indicators</h3><table><tr><th>Type</th><th>Value</th><th>Role</th><th>Also in</th><th>Source</th><th>Method</th><th></th></tr>
    ${c.indicators.map((i) => `<tr style="${i.verified ? "" : "opacity:.5;text-decoration:line-through"}"><td>${esc(i.type)}</td><td class="mono">${esc(i.normalized)}${i.note ? `<br><span class="small muted">${esc(i.note)}</span>` : ""}</td><td>${esc(i.role)}</td><td class="small">${(i.also_in || []).length ? `<span title="${esc(i.also_in.slice(0, 20).join(", "))}"><b>${i.also_in.length}</b> other complaint(s)</span>` : "—"}</td><td class="small">${esc(i.source)}</td><td class="small">${esc(i.method)}</td>
    <td>${can("review") ? `<select data-ind="${i.id}"><option value="">review…</option><option value="ok">correct</option><option value="bad">wrong extraction</option><option value="complainant">is complainant's</option><option value="suspect">is suspect's</option></select>` : ""}</td></tr>`).join("")}</table></div></div>
+  ${c.types.rules ? `<div class="card" style="margin-top:14px"><h3>Suggested fraud type (an officer decides)</h3>
+   ${suggestions(c.types.rules, c.types.model, c.model_scores, [TYPE_ROWS[1]])}
+   ${c.types.confirmed ? `<div class="note info small">Confirmed: <b>${esc(c.types.confirmed.fraud_type_name)}</b> by ${esc(c.types.confirmed.username)} at ${when(c.types.confirmed.ts)}</div>` : `<div class="note small">Pending human verification.</div>`}
+   ${can("review") ? `<p><select id="ft">${typeOptions(c.fraud_types, c.types.rules, c.types.model, "fraud_type")}</select> <button class="primary" id="confirmType">Confirm fraud type</button></p>` : ""}</div>` : ""}
   <div class="card" style="margin-top:14px"><h3>Links to other complaints</h3><table><tr><th>Other complaint</th><th>Tier</th><th>Status</th><th>Explanation</th></tr>
   ${c.links.map((l) => { const o = l.a === c.complaint_id ? l.b : l.a; return `<tr><td><a href="#/complaint/${esc(o)}">${esc(o)}</a></td><td>${tier(l.tier)}</td><td>${tier(l.status)}</td><td class="small">${esc(l.explanation)}${l.hold_reason ? `<br><i>${esc(l.hold_reason)}</i>` : ""}</td></tr>`; }).join("") || `<tr><td colspan=4 class="muted">No links.</td></tr>`}</table></div>`;
+  bindUse();
+  if ($("#confirmType")) $("#confirmType").onclick = async () => {
+    if (!$("#ft").value) return toast("Choose a fraud type first");
+    try { await api(`/api/complaints/${encodeURIComponent(id)}/type`, { method: "POST", body: { fraud_type: $("#ft").value } }); toast("Fraud type confirmed"); route(); } catch (e) { fail(e); }
+  };
   document.querySelectorAll("select[data-ind]").forEach((s) => (s.onchange = async () => {
     const m = { ok: { verified: true }, bad: { verified: false }, complainant: { verified: true, role: "complainant" }, suspect: { verified: true, role: "suspect" } }[s.value];
     if (!m) return; try { await api("/api/indicators/" + s.dataset.ind, { method: "POST", body: m }); toast("Saved. Recompute campaigns to apply to linking."); route(); } catch (e) { fail(e); }
